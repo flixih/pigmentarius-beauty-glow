@@ -19,19 +19,8 @@ import pg06 from "@/assets/pg-06.webp";
 import pg07 from "@/assets/pg-07.webp";
 import pg08 from "@/assets/pg-08.webp";
 import pg09 from "@/assets/pg-09.webp";
-
-const ServiceCard = ({ photo, name, desc }: { photo: string; name: string; desc: string }) => (
-  <div className="group rounded-2xl overflow-hidden bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-    style={{ border: "1px solid var(--border)" }}>
-    <div className="aspect-video overflow-hidden">
-      <img src={photo} alt={name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
-    </div>
-    <div className="p-4">
-      <h3 className="font-serif font-medium leading-tight mb-1 text-sm md:text-base" style={{ color: "var(--ink)", letterSpacing: "-0.01em" }}>{name}</h3>
-      <p className="text-xs leading-relaxed hidden md:block" style={{ color: "var(--ink-light)" }}>{desc}</p>
-    </div>
-  </div>
-);
+import catLaser from "@/assets/laser-treatment.webp";
+import catNails from "@/assets/svc-pedicura.webp";
 
 const Servicios = () => {
   const { lang } = useLanguage();
@@ -39,7 +28,7 @@ const Servicios = () => {
 
   const allServices = [
     {
-      category: { es: "💆 Cabello", en: "💆 Hair" },
+      category: { es: "Cabello", en: "Hair" },
       items: [
         { photo: pg02,         name: { es: "Corte de Cabello",         en: "Haircut"              }, desc: { es: "Especialistas en rizado, liso, fino o grueso.",                        en: "Specialists in curly, straight, fine or thick hair."            } },
         { photo: pg04,         name: { es: "Coloración",               en: "Hair Color"            }, desc: { es: "Color vibrante con productos profesionales.",                           en: "Vibrant color with professional products."                      } },
@@ -51,7 +40,7 @@ const Servicios = () => {
       ],
     },
     {
-      category: { es: "✨ Cejas & Maquillaje Permanente", en: "✨ Brows & Permanent Makeup" },
+      category: { es: "Cejas & Maquillaje Permanente", en: "Brows & Permanent Makeup" },
       items: [
         { photo: svcMicroblading, name: { es: "Microblading",                 en: "Microblading"         }, desc: { es: "Trazos ultra finos semi-permanentes. Retoque incluido.", en: "Ultra-fine semi-permanent strokes. Touch-up included."  } },
         { photo: svcCejas,        name: { es: "Diseño de Cejas",              en: "Brow Design"          }, desc: { es: "Diseño experto que enmarca tu rostro.",               en: "Expert design that frames your face."                    } },
@@ -62,7 +51,7 @@ const Servicios = () => {
       ],
     },
     {
-      category: { es: "⚡ Depilación Láser", en: "⚡ Laser Hair Removal" },
+      category: { es: "Depilación Láser", en: "Laser Hair Removal" },
       items: [
         { photo: svcLaser, name: { es: "Rostro Completo",   en: "Full Face"       }, desc: { es: "Tratamiento completo de rostro.",              en: "Full face laser treatment."               } },
         { photo: svcLaser, name: { es: "Bigote",            en: "Upper Lip"       }, desc: { es: "Resultados desde la primera sesión.",          en: "Visible results from the first session."  } },
@@ -75,7 +64,7 @@ const Servicios = () => {
       ],
     },
     {
-      category: { es: "💅 Uñas & Más", en: "💅 Nails & More" },
+      category: { es: "Uñas & Más", en: "Nails & More" },
       items: [
         { photo: pg07, name: { es: "Shellac / Gel",        en: "Shellac / Gel"       }, desc: { es: "Esmalte en gel de larga duración.",              en: "Long-lasting gel polish."              } },
         { photo: pg08, name: { es: "Pedicura",             en: "Pedicure"            }, desc: { es: "Relajante tratamiento completo de pies.",        en: "Relaxing complete foot treatment."     } },
@@ -84,65 +73,46 @@ const Servicios = () => {
     },
   ];
 
+  // One photo per category; the services themselves are a plain, readable list.
+  const catPhotos = [pg01, svcMicroblading, catLaser, catNails];
+  const es = lang === "es";
+
   return (
     <div style={{ background: "var(--cream)", minHeight: "100vh" }}>
       <Navbar />
-      <main className="pt-20">
-
-        {/* Header */}
-        <div className="max-w-7xl mx-auto px-6 md:px-12 pt-10 pb-10" style={{ borderBottom: "1px solid var(--border)" }}>
-          <Link to="/" className="inline-flex items-center gap-2 text-xs tracking-widest uppercase font-medium mb-8 group link-hover"
-            style={{ color: "var(--ink-mid)" }}>
-            <ArrowLeft size={13} className="group-hover:-translate-x-1 transition-transform" />
-            {lang === "es" ? "Volver" : "Back"}
-          </Link>
-          <div className="flex items-center gap-3 mb-3">
-            <div className="h-px w-8" style={{ background: "var(--pink)" }} />
-            <span className="text-xs tracking-[0.3em] uppercase" style={{ color: "var(--ink-light)" }}>
-              Pigmentarius Hair & Brow Salon
-            </span>
-          </div>
-          <h1 className="font-serif leading-none" style={{ fontSize: "clamp(2.5rem, 6vw, 5rem)", color: "var(--ink)", fontWeight: 300, letterSpacing: "-0.02em" }}>
-            {lang === "es" ? "Todos los " : "All "}
-            <em style={{ fontStyle: "italic", color: "var(--pink)" }}>
-              {lang === "es" ? "Servicios" : "Services"}
-            </em>
+      <main id="main" style={{ paddingTop: "var(--nav-h)" }}>
+        <div className="wrap pt-10 md:pt-16 pb-10 md:pb-14">
+          <Link to="/" className="tlink text-sm"><ArrowLeft size={15} aria-hidden="true" />{es ? "Inicio" : "Home"}</Link>
+          <h1 className="display mt-8" style={{ fontSize: "clamp(2.75rem, 8vw, 6rem)" }}>
+            {es ? <>Todos los <em>servicios</em></> : <>All <em>services</em></>}
           </h1>
+          <p className="prose-p mt-5">{es ? "Los precios se confirman en consulta. Llámanos o reserva y te orientamos." : "Prices are confirmed at your consultation. Call us or book and we'll guide you."}</p>
         </div>
 
-        {/* Categories */}
-        <div className="max-w-7xl mx-auto px-6 md:px-12 py-12 space-y-16">
-          {allServices.map((cat) => (
-            <div key={cat.category.es}>
-              <h2 className="text-xs tracking-[0.35em] uppercase font-medium mb-6 pb-4"
-                style={{ color: "var(--ink-light)", borderBottom: "1px solid var(--border)" }}>
-                {cat.category[lang]}
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-                {cat.items.map((item) => (
-                  <ServiceCard key={item.name.es} photo={item.photo} name={item.name[lang]} desc={item.desc[lang]} />
-                ))}
+        {allServices.map((cat, ci) => (
+          <section key={cat.category.es} className="wrap grid grid-cols-12 gap-x-8 lg:gap-x-16 gap-y-8 py-12 md:py-20" style={{ borderTop: "1px solid var(--line)" }}>
+            <div className="col-span-12 lg:col-span-4">
+              <div className="lg:sticky" style={{ top: "calc(var(--nav-h) + 24px)" }}>
+                <h2 className="display" style={{ fontSize: "clamp(2rem, 3.6vw, 3rem)" }}>{cat.category[lang]}</h2>
+                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} alt="" loading={ci === 0 ? "eager" : "lazy"} /></div>
               </div>
             </div>
-          ))}
-        </div>
+            <ul className="col-span-12 lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 content-start">
+              {cat.items.map((item) => (
+                <li key={item.name.es} className="py-5" style={{ borderBottom: "1px solid var(--line)" }}>
+                  <h3 className="font-serif" style={{ fontSize: "1.4rem", fontWeight: 500, lineHeight: 1.15, letterSpacing: "-0.01em" }}>{item.name[lang]}</h3>
+                  <p className="mt-1.5 text-[0.9375rem]" style={{ color: "var(--ink-mid)" }}>{item.desc[lang]}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
-        {/* CTA */}
-        <div className="max-w-7xl mx-auto px-6 md:px-12 py-16 text-center" style={{ borderTop: "1px solid var(--border)" }}>
-          <h2 className="font-serif mb-6" style={{ fontSize: "clamp(1.8rem, 4vw, 3rem)", color: "var(--ink)", fontWeight: 300, letterSpacing: "-0.02em" }}>
-            {lang === "es" ? "¿Lista para reservar?" : "Ready to book?"}
-          </h2>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/#contacto"
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-sm font-semibold text-white transition-all duration-300 hover:opacity-90"
-              style={{ background: "var(--pink)" }}>
-              {lang === "es" ? "Reservar Cita" : "Book Appointment"}
-            </Link>
-            <a href="tel:7878261684"
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-sm font-semibold transition-all duration-300"
-              style={{ color: "var(--ink-mid)", border: "1px solid var(--border)" }}>
-              <Phone size={14} />(787) 826-1684
-            </a>
+        <div className="wrap py-16 md:py-24" style={{ borderTop: "1px solid var(--line)" }}>
+          <h2 className="display" style={{ fontSize: "clamp(2.25rem, 5vw, 4rem)" }}>{es ? <>¿Lista para <em>reservar</em>?</> : <>Ready to <em>book</em>?</>}</h2>
+          <div className="flex flex-wrap gap-3 mt-8">
+            <Link to="/reservar" className="btn">{es ? "Reservar cita" : "Book appointment"}</Link>
+            <a href="tel:+17878261684" className="btn btn-line tnum"><Phone size={16} aria-hidden="true" />(787) 826-1684</a>
           </div>
         </div>
       </main>

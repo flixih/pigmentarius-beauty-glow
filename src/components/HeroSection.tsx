@@ -1,117 +1,127 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
-import heroBg from "@/assets/pg-01.webp";
-import heroRight from "@/assets/pg-03.webp";
+import { COVER, FACTS, salonStatus } from "@/lib/home-content";
 
-export const CursorGlow = () => null;
+const WORD = "PIGMENTARIUS";
+
+/** The masthead: the salon's name set like a magazine title, always exactly as wide as the page. */
+export const Masthead = ({ className = "", as: Tag = "p" }: { className?: string; as?: "p" | "div" }) => {
+  const box = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const ruler = useRef<HTMLSpanElement>(null);
+
+  // A hidden copy set at 100px is the ruler: whenever it or the box changes size
+  // (resize, or the real font replacing the fallback) the visible word is refitted.
+  useLayoutEffect(() => {
+    const fit = () => {
+      if (!box.current || !text.current || !ruler.current) return;
+      const w = ruler.current.getBoundingClientRect().width;
+      if (w > 0) text.current.style.fontSize = `${(box.current.clientWidth / w) * 100}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (box.current) ro.observe(box.current);
+    if (ruler.current) ro.observe(ruler.current);
+    document.fonts?.ready.then(fit);
+    return () => ro.disconnect();
+  }, []);
+
+  const type = { lineHeight: 0.86, fontWeight: 500, letterSpacing: "-0.01em", whiteSpace: "nowrap" } as const;
+
+  return (
+    <div ref={box} className={className} style={{ overflow: "hidden", position: "relative" }}>
+      <span ref={ruler} aria-hidden="true" className="font-serif" style={{ ...type, position: "absolute", visibility: "hidden", pointerEvents: "none", fontSize: 100, left: 0, top: 0 }}>{WORD}</span>
+      <Tag aria-hidden="true" className="font-serif" style={type}>
+        <span ref={text} style={{ display: "inline-block", fontSize: "12.4vw" }}>
+          {WORD.split("").map((ch, i) => (
+            <span key={i} className="mast-letter" style={{ ["--i" as string]: i }}>{ch}</span>
+          ))}
+        </span>
+      </Tag>
+    </div>
+  );
+};
 
 const HeroSection = () => {
-  const { lang, t } = useLanguage();
-  const [visible, setVisible] = useState(false);
+  const { lang } = useLanguage();
+  const es = lang === "es";
+  // The intro plays once per browser session and never under reduced motion.
+  const [intro] = useState(() => {
+    try {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+      if (sessionStorage.getItem("pig_intro")) return false;
+      sessionStorage.setItem("pig_intro", "1");
+      return true;
+    } catch { return false; }
+  });
+  const [status, setStatus] = useState(() => salonStatus());
 
   useEffect(() => {
-    const timer = setTimeout(() => setVisible(true), 100);
-    return () => clearTimeout(timer);
+    const t = setInterval(() => setStatus(salonStatus()), 60_000);
+    return () => clearInterval(t);
   }, []);
 
   return (
-    <section id="inicio" className="relative min-h-screen flex items-center overflow-hidden"
-      style={{ background: "var(--cream)" }}>
+    <section id="inicio" className={`relative ${intro ? "intro" : ""}`} style={{ background: "var(--cream)", paddingTop: "var(--nav-h)" }}>
+      {intro && <div className="intro-panel" aria-hidden="true" />}
 
-      {/* Left — content */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 md:px-12 grid md:grid-cols-2 gap-12 items-center min-h-screen pt-20 md:pt-0">
-        <div className={`transition-all duration-1000 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}>
+      <div className="wrap">
+        <Masthead className="pt-3 md:pt-5" />
 
-          {/* Eyebrow */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="h-px w-10" style={{ background: "var(--pink)" }} />
-            <span className="text-xs tracking-[0.35em] uppercase font-medium" style={{ color: "var(--ink-light)" }}>
-              Añasco, Puerto Rico · 4.8★ Google
-            </span>
+        <div className="grid grid-cols-12 gap-x-4 md:gap-x-8 lg:min-h-[calc(100svh-var(--nav-h)-13vw)]">
+          {/* Cover photo */}
+          <div className="col-span-12 lg:col-span-5 lg:col-start-5 lg:row-start-1 relative z-10 -mx-5 md:mx-0 mt-3 lg:-mt-[4.2vw]">
+            <div className="photo cover-photo-a aspect-[4/5] lg:aspect-auto lg:h-[min(78svh,820px)]">
+              <img src={COVER.main} alt={es ? "Clienta con ondas y mechas rosa hechas en Pigmentarius" : "Client with waves and pink highlights done at Pigmentarius"} fetchPriority="high" style={{ objectPosition: "50% 18%" }} />
+            </div>
           </div>
 
-          {/* Headline */}
-          <h1 className="font-serif mb-6 leading-none"
-            style={{ fontSize: "clamp(3rem, 7vw, 6rem)", letterSpacing: "-0.02em", color: "var(--ink)", fontWeight: 300 }}>
-            {lang === "es" ? (
-              <>Cabello & Cejas<br /><em style={{ fontStyle: "italic", color: "var(--pink)" }}>Perfectas</em></>
-            ) : (
-              <>Perfect Hair<br /><em style={{ fontStyle: "italic", color: "var(--pink)" }}>& Brows</em></>
-            )}
-          </h1>
-
-          <p className="text-base mb-10 max-w-md leading-relaxed" style={{ color: "var(--ink-mid)" }}>
-            {lang === "es"
-              ? "Especialistas en coloración, microblading, maquillaje permanente y tratamientos capilares. Ubicados en Plaza del Valle Mall, Añasco."
-              : "Specialists in color, microblading, permanent makeup and hair treatments. Located at Plaza del Valle Mall, Añasco."}
-          </p>
-
-          {/* CTAs */}
-          <div className="flex flex-wrap items-center gap-4">
-            <a href="/reservar"
-              className="inline-flex items-center gap-3 px-8 py-4 rounded-full text-sm font-semibold text-white transition-all duration-300 hover:opacity-90 hover:shadow-lg"
-              style={{ background: "var(--pink)", letterSpacing: "0.05em" }}>
-              {lang === "es" ? "Reservar Cita" : "Book Appointment"}
-              <ArrowRight size={16} />
-            </a>
-            <a href="/club"
-              className="inline-flex items-center gap-3 px-8 py-4 rounded-full text-sm font-semibold transition-all duration-300 hover:opacity-80"
-              style={{ color: "var(--pink)", border: "1px solid var(--pink)", letterSpacing: "0.05em" }}>
-              Club Pigmentarius
-            </a>
-            <a href="#galeria"
-              className="inline-flex items-center gap-2 text-sm font-medium link-hover"
-              style={{ color: "var(--ink-mid)" }}>
-              {lang === "es" ? "Ver Trabajos" : "View Our Work"}
-            </a>
+          {/* Cover copy */}
+          <div className="cover-copy col-span-12 lg:col-span-4 lg:col-start-1 lg:row-start-1 flex flex-col justify-end pt-7 pb-10 lg:pt-0 lg:pb-14">
+            <h1 className="display" style={{ fontSize: "clamp(2.1rem, 3.6vw, 3.5rem)", lineHeight: 1.02 }}>
+              {es ? <>Salón de belleza en Añasco: <em>color, cejas y láser</em></> : <>Beauty salon in Añasco: <em>color, brows and laser</em></>}
+            </h1>
+            <p className="prose-p mt-5" style={{ maxWidth: "38ch" }}>
+              {es
+                ? "Especialistas en coloración, microblading, maquillaje permanente y tratamientos capilares, en Plaza del Valle Mall."
+                : "Specialists in color, microblading, permanent makeup and hair treatments, at Plaza del Valle Mall."}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 mt-8">
+              <Link to="/reservar" className="btn">{es ? "Reservar cita" : "Book appointment"}<ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link to="/club" className="tlink">Club Pigmentarius</Link>
+            </div>
+            <p className="flex items-center gap-2.5 mt-8 text-sm font-medium tnum" style={{ color: "var(--ink-mid)" }}>
+              <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: status.open ? "#1E8A4C" : "var(--ink-light)" }} />
+              {status.text[lang]}
+            </p>
           </div>
 
-          {/* Stats */}
-          <div className="flex items-center gap-10 mt-14 pt-10" style={{ borderTop: "1px solid var(--border)" }}>
-            {[
-              { val: "4.8★", lbl: lang === "es" ? "Rating Google" : "Google Rating" },
-              { val: "211+", lbl: lang === "es" ? "Reseñas" : "Reviews" },
-              { val: "20+", lbl: lang === "es" ? "Años" : "Years" },
-            ].map(s => (
-              <div key={s.val}>
-                <p className="font-serif text-2xl font-semibold" style={{ color: "var(--ink)", letterSpacing: "-0.02em" }}>{s.val}</p>
-                <p className="text-xs tracking-widest uppercase mt-0.5" style={{ color: "var(--ink-light)" }}>{s.lbl}</p>
-              </div>
-            ))}
+          {/* Second photo + cover lines */}
+          <div className="hidden lg:flex lg:col-span-3 lg:col-start-10 lg:row-start-1 flex-col justify-between pb-14 pt-10">
+            <ul className="space-y-4 text-right">
+              {[
+                es ? `${FACTS.rating} en Google` : `${FACTS.rating} on Google`,
+                es ? `${FACTS.reviews} reseñas` : `${FACTS.reviews} reviews`,
+                es ? "Más de 20 años" : "Over 20 years",
+              ].map((line) => (
+                <li key={line} className="font-serif tnum" style={{ fontSize: "clamp(1.25rem, 1.7vw, 1.65rem)", lineHeight: 1.1, fontStyle: "italic" }}>{line}</li>
+              ))}
+            </ul>
+            <div className="photo cover-photo-b aspect-[3/4] w-[82%] self-end">
+              <img src={COVER.side} alt={es ? "Cabello cobrizo con ondas" : "Copper hair with waves"} />
+            </div>
           </div>
         </div>
 
-        {/* Right — photos */}
-        <div className={`hidden md:block relative transition-all duration-1000 delay-200 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
-          style={{ height: "80vh" }}>
-          {/* Main large photo */}
-          <div className="absolute top-0 right-0 overflow-hidden rounded-2xl shadow-2xl"
-            style={{ width: "72%", height: "65%", top: "5%" }}>
-            <img src={heroBg} alt="Salon result" className="w-full h-full object-cover animate-float" draggable={false} />
-          </div>
-          {/* Secondary smaller photo */}
-          <div className="absolute overflow-hidden rounded-2xl shadow-xl animate-float delay-1"
-            style={{ width: "52%", height: "48%", bottom: "2%", left: "0%", border: "4px solid var(--cream)" }}>
-            <img src={heroRight} alt="Salon work" className="w-full h-full object-cover" draggable={false} />
-          </div>
-          {/* Decorative pill */}
-          <div className="absolute rounded-2xl px-5 py-3 shadow-lg"
-            style={{ background: "var(--white)", top: "58%", right: "4%", minWidth: "160px", border: "1px solid var(--border)" }}>
-            <p className="text-xs font-semibold" style={{ color: "var(--ink)" }}>Plaza del Valle Mall</p>
-            <p className="text-xs mt-0.5" style={{ color: "var(--ink-light)" }}>Añasco, Puerto Rico</p>
-          </div>
-        </div>
-
-        {/* Mobile hero photo */}
-        <div className="md:hidden overflow-hidden rounded-2xl shadow-lg" style={{ height: "55vw" }}>
-          <img src={heroBg} alt="Salon result" className="w-full h-full object-cover object-top" draggable={false} />
-        </div>
+        {/* Cover lines on phones and tablets */}
+        <p className="lg:hidden rule py-5 text-sm font-medium tnum" style={{ color: "var(--ink-mid)" }}>
+          {es
+            ? `${FACTS.rating} en Google · ${FACTS.reviews} reseñas · más de 20 años`
+            : `${FACTS.rating} on Google · ${FACTS.reviews} reviews · over 20 years`}
+        </p>
       </div>
-
-      {/* Subtle background accent */}
-      <div className="absolute top-0 right-0 w-1/2 h-full pointer-events-none hidden md:block"
-        style={{ background: "linear-gradient(135deg, transparent 40%, #F2EBE4 100%)", zIndex: 0 }} />
     </section>
   );
 };

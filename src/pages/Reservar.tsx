@@ -16,7 +16,14 @@ const Reservar = () => {
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
-    callFn("club-public", { action: "services" }).then((r) => setServices(r.services ?? [])).catch(() => setServices([]));
+    callFn("club-public", { action: "services" }).then((r) => {
+      const list: Row[] = r.services ?? [];
+      setServices(list);
+      // A service row on the home page links here with ?cat=… so the form starts on that service.
+      const cat = new URLSearchParams(window.location.search).get("cat");
+      const match = cat ? list.find((s) => s.category === cat) : undefined;
+      if (match) setF((p) => (p.service_id ? p : { ...p, service_id: match.id }));
+    }).catch(() => setServices([]));
   }, []);
 
   const submit = async (e: FormEvent) => {

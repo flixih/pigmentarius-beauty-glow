@@ -1,73 +1,76 @@
-import { Star, Quote } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { FACTS, REVIEWS } from "@/lib/home-content";
 
-const reviews = [
-  { name: "Cliente de Pennsylvania", text: { es: "Viajé desde Pennsylvania y finalmente logré el rubio que siempre quise. El Botox capilar con colágeno quedó absolutamente hermoso. Les doy 5 estrellas.", en: "I flew from Pennsylvania and finally got the blonde I always wanted. The collagen hair Botox was absolutely beautiful. 5 stars." } },
-  { name: "Cliente Verificada",      text: { es: "¡Me siento renacida! Windy me dio un corte rizado con capas largas y quedé impactada. Definitivamente aquí es donde ocurre la magia.", en: "I feel reborn! Windy gave me a curly cut with long layers and I was amazed. This is definitely where the magic happens." } },
-  { name: "Cliente Local",           text: { es: "¡Una experiencia para repetir! Te llaman Princesa y te tratan de show. Windy está súper pendiente de todas las clientas.", en: "An experience worth repeating! They call you Princess and treat you like royalty. Windy is attentive to every client." } },
-  { name: "Primera Visita",          text: { es: "Quedé encantada con el servicio. Su trabajo es excelente y la atención ni se diga. Lo recomiendo 100%.", en: "I was delighted with the service. The work is excellent and the attention is unmatched. 100% recommend." } },
-  { name: "Cliente Fiel",            text: { es: "Este lugar es como ir al Mayo Clinic pero para el cabello. Nunca volveré a otro salón.", en: "This place is like going to the Mayo Clinic but for your hair. I will never go anywhere else." } },
-  { name: "Clienta Satisfecha",      text: { es: "El tratamiento de cirugía plástica capilar me dejó completamente enamorada del resultado. Increíble profesionalismo.", en: "The hair treatment left me completely in love with the results. Incredible professionalism." } },
-];
+const HOLD = 7000;
 
+/** One review at a time, set large like a pull quote. */
 const ReviewsSection = () => {
   const { lang } = useLanguage();
+  const es = lang === "es";
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touch = useRef<number | null>(null);
+  const go = (d: number) => setI((p) => (p + d + REVIEWS.length) % REVIEWS.length);
+
+  useEffect(() => {
+    if (paused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => go(1), HOLD);
+    return () => clearTimeout(t);
+  }, [i, paused]);
+
   return (
-    <section id="resenas" className="py-24 md:py-32" style={{ background: "var(--cream)" }}>
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+    <section id="resenas" className="pb-20 md:pb-32" style={{ background: "var(--cream)" }}
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <div className="wrap">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5" style={{ borderBottom: "1px solid var(--line)" }}>
+          <h2 className="label tnum">{es ? `${FACTS.rating} en Google · ${FACTS.reviews} reseñas` : `${FACTS.rating} on Google · ${FACTS.reviews} reviews`}</h2>
+          <a href={FACTS.reviewsUrl} target="_blank" rel="noopener noreferrer" className="tlink text-sm">{es ? "Leerlas en Google" : "Read them on Google"}</a>
+        </div>
 
-        {/* Header */}
-        <div className="text-center mb-16">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="h-px w-8" style={{ background: "var(--pink)" }} />
-            <span className="text-xs tracking-[0.3em] uppercase" style={{ color: "var(--ink-light)" }}>
-              {lang === "es" ? "Reseñas Reales de Google" : "Real Google Reviews"}
-            </span>
-            <div className="h-px w-8" style={{ background: "var(--pink)" }} />
-          </div>
-          <h2 className="font-serif mb-4" style={{ fontSize: "clamp(2rem, 4vw, 3.5rem)", color: "var(--ink)", fontWeight: 300, letterSpacing: "-0.02em" }}>
-            {lang === "es" ? "Lo que dicen" : "What they say"}{" "}
-            <em style={{ fontStyle: "italic", color: "var(--pink)" }}>{lang === "es" ? "nuestras clientas" : "our clients"}</em>
-          </h2>
-          {/* Stars */}
-          <div className="flex items-center justify-center gap-2">
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, i) => <Star key={i} size={14} className="fill-current" style={{ color: "var(--gold)" }} />)}
-            </div>
-            <span className="font-semibold text-sm" style={{ color: "var(--ink)" }}>4.8</span>
-            <span className="text-sm" style={{ color: "var(--ink-light)" }}>· 211+ {lang === "es" ? "reseñas" : "reviews"}</span>
+        <div className="relative mt-10 md:mt-16"
+          onTouchStart={(e) => { touch.current = e.touches[0].clientX; setPaused(true); }}
+          onTouchEnd={(e) => {
+            if (touch.current === null) return;
+            const dx = e.changedTouches[0].clientX - touch.current; touch.current = null;
+            if (Math.abs(dx) > 44) go(dx < 0 ? 1 : -1);
+          }}>
+          <div className="grid" aria-live="polite">
+            {REVIEWS.map((r, n) => (
+              <blockquote key={n} aria-hidden={n !== i}
+                className="rev font-serif"
+                data-on={n === i}
+                style={{ gridArea: "1 / 1", fontSize: "clamp(1.6rem, 4.2vw, 3.6rem)", lineHeight: 1.14, letterSpacing: "-0.015em", fontStyle: "italic", fontWeight: 400, maxWidth: "22em", textWrap: "balance" }}>
+                “{r[lang]}”
+              </blockquote>
+            ))}
           </div>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-          {reviews.map((r, i) => (
-            <div key={i} className="rounded-2xl p-5 md:p-7 flex flex-col bg-white transition-all duration-300 hover:shadow-md"
-              style={{ border: "1px solid var(--border)" }}>
-              <Quote size={20} className="mb-3 flex-shrink-0" style={{ color: "var(--pink-light)" }} />
-              <p className="italic leading-relaxed flex-1 text-xs md:text-sm" style={{ color: "var(--ink-mid)" }}>
-                "{r.text[lang]}"
-              </p>
-              <div className="flex items-center justify-between pt-4 mt-4" style={{ borderTop: "1px solid var(--border)" }}>
-                <div>
-                  <p className="font-semibold text-xs md:text-sm" style={{ color: "var(--ink)" }}>{r.name}</p>
-                  <div className="flex gap-0.5 mt-1">
-                    {[...Array(5)].map((_, j) => <Star key={j} size={8} className="fill-current" style={{ color: "var(--gold)" }} />)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="text-center mt-10">
-          <a href="https://maps.google.com/?q=Pigmentarius+Hair+Brow+Salon+Añasco+Puerto+Rico"
-            target="_blank" rel="noopener noreferrer"
-            className="text-sm font-medium link-hover" style={{ color: "var(--pink)" }}>
-            {lang === "es" ? "Ver todas las reseñas en Google →" : "View all reviews on Google →"}
-          </a>
+        <div className="flex items-center gap-5 mt-10 md:mt-14">
+          <div className="flex gap-2">
+            <button type="button" onClick={() => go(-1)} aria-label={es ? "Reseña anterior" : "Previous review"} className="rev-btn w-12 h-12 rounded-full flex items-center justify-center" style={{ boxShadow: "inset 0 0 0 1px var(--ink)" }}><ArrowLeft size={18} aria-hidden="true" /></button>
+            <button type="button" onClick={() => go(1)} aria-label={es ? "Reseña siguiente" : "Next review"} className="rev-btn w-12 h-12 rounded-full flex items-center justify-center" style={{ boxShadow: "inset 0 0 0 1px var(--ink)" }}><ArrowRight size={18} aria-hidden="true" /></button>
+          </div>
+          <div className="flex-1 h-px relative" style={{ background: "var(--line)" }} aria-hidden="true">
+            <div key={`${i}-${paused}`} className="rev-bar absolute inset-y-0 left-0" style={{ background: "var(--ink)", animationPlayState: paused ? "paused" : "running" }} />
+          </div>
+          <span className="tnum text-sm font-medium" style={{ color: "var(--ink-mid)" }}>{String(i + 1).padStart(2, "0")} / {String(REVIEWS.length).padStart(2, "0")}</span>
         </div>
       </div>
+
+      <style>{`
+        .rev { opacity: 0; transform: translateY(10px); filter: blur(4px); pointer-events: none; transition: opacity 260ms ease, transform 420ms var(--ease-out), filter 260ms ease; }
+        .rev[data-on="true"] { opacity: 1; transform: translateY(0); filter: blur(0); pointer-events: auto; transition-delay: 120ms; }
+        @keyframes rev-bar { from { width: 0; } to { width: 100%; } }
+        .rev-bar { height: 1px; animation: rev-bar ${HOLD}ms linear both; }
+        .rev-btn { transition: transform 140ms var(--ease-out), background-color 200ms ease, color 200ms ease; }
+        .rev-btn:active { transform: scale(0.94); }
+        @media (hover: hover) and (pointer: fine) { .rev-btn:hover { background: var(--ink); color: var(--cream); } }
+      `}</style>
     </section>
   );
 };

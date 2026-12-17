@@ -1,91 +1,92 @@
-import { useState, useEffect } from "react";
-import { Menu, X, Globe } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import logo from "@/assets/logo-real.png";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { FACTS } from "@/lib/home-content";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { lang, toggleLang, t } = useLanguage();
+  const { lang, toggleLang } = useLanguage();
+  const es = lang === "es";
+  const loc = useLocation();
 
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", fn);
+    const fn = () => setScrolled(window.scrollY > 12);
+    fn();
+    window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
+  useEffect(() => { setOpen(false); }, [loc.pathname, loc.hash]);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
 
   const links = [
-    { label: lang === "es" ? "Inicio" : "Home", href: "/#inicio" },
-    { label: lang === "es" ? "Servicios" : "Services", href: "/#servicios" },
-    { label: lang === "es" ? "Galería" : "Gallery", href: "/#galeria" },
-    { label: lang === "es" ? "Nosotros" : "About", href: "/#nosotros" },
-    { label: lang === "es" ? "Contacto" : "Contact", href: "/#contacto" },
-    { label: "Club Pigmentarius", href: "/club" },
+    { label: es ? "Servicios" : "Services", href: "/#servicios" },
+    { label: es ? "Galería" : "Gallery", href: "/#galeria" },
+    { label: "Club", href: "/club" },
+    { label: "Windy", href: "/#nosotros" },
+    { label: es ? "Visítanos" : "Visit", href: "/#contacto" },
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
-      style={{
-        background: scrolled ? "rgba(250,247,244,0.97)" : "transparent",
-        backdropFilter: scrolled ? "blur(16px)" : "none",
-        borderBottom: scrolled ? "1px solid #E0D0C4" : "none",
-        boxShadow: scrolled ? "0 2px 20px rgba(26,20,16,0.06)" : "none",
-      }}>
-      <div className="max-w-7xl mx-auto px-6 md:px-12 h-16 md:h-20 flex items-center justify-between">
-
-        {/* Logo */}
-        <a href="/#inicio">
-          <img src={logo} alt="Pigmentarius" className="h-8 md:h-10 w-auto"
-            style={{ filter: "brightness(0)" }} />
-        </a>
-
-        {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-6 lg:gap-8">
-          {links.map(l => (
-            <a key={l.href} href={l.href}
-              className="link-hover text-xs tracking-[0.18em] uppercase font-medium"
-              style={{ color: "var(--ink-mid)" }}>
-              {l.label}
-            </a>
-          ))}
-        </div>
-
-        {/* Right controls */}
-        <div className="flex items-center gap-2 md:gap-3">
-          <button onClick={toggleLang} aria-label={lang === "es" ? "Cambiar a inglés" : "Switch to Spanish"}
-            className="flex items-center gap-1 text-xs tracking-widest font-medium px-3 py-1.5 rounded-full transition-all"
-            style={{ color: "var(--ink-mid)", border: "1px solid var(--border)" }}>
-            <Globe size={11} aria-hidden="true" />{lang === "es" ? "EN" : "ES"}
-          </button>
-          <a href="/reservar"
-            className="hidden md:inline-flex items-center px-5 py-2.5 rounded-full text-xs tracking-widest uppercase font-semibold text-white transition-all duration-300 hover:opacity-90"
-            style={{ background: "var(--pink)", letterSpacing: "0.15em" }}>
-            {lang === "es" ? "Reservar" : "Book Now"}
+    <>
+      <nav className="fixed top-0 inset-x-0 z-50"
+        style={{ height: "var(--nav-h)", background: scrolled || open ? "var(--cream)" : "transparent", borderBottom: `1px solid ${scrolled && !open ? "var(--line)" : "transparent"}`, transition: "background-color 240ms ease, border-color 240ms ease" }}>
+        <div className="wrap h-full flex items-center justify-between gap-6">
+          <a href="/#inicio" aria-label="Pigmentarius Hair & Brow Salon" className="shrink-0">
+            <img src={logo} alt="" className="h-7 md:h-9 w-auto" style={{ filter: "brightness(0)" }} />
           </a>
-          <button onClick={() => setOpen(!open)} aria-label={open ? (lang === "es" ? "Cerrar menú" : "Close menu") : (lang === "es" ? "Abrir menú" : "Open menu")} aria-expanded={open} className="md:hidden p-1 min-w-[44px] min-h-[44px] flex items-center justify-center" style={{ color: "var(--ink)" }}>
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
+
+          <div className="hidden md:flex items-center gap-7 lg:gap-9">
+            {links.map((l) => (
+              <a key={l.href} href={l.href} className="nav-link text-[0.9375rem] font-medium">{l.label}</a>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 md:gap-4">
+            <button type="button" onClick={toggleLang} aria-label={es ? "Cambiar a inglés" : "Switch to Spanish"}
+              className="nav-link min-w-[44px] min-h-[44px] text-sm font-semibold tracking-wide">
+              {es ? "EN" : "ES"}
+            </button>
+            <span className="hidden md:block"><a href="/reservar" className="btn" style={{ minHeight: 44, padding: "0 22px", fontSize: "0.875rem" }}>{es ? "Reservar" : "Book"}</a></span>
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="menu-sheet"
+              aria-label={open ? (es ? "Cerrar menú" : "Close menu") : (es ? "Abrir menú" : "Open menu")}
+              className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2">
+              {open ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Phone menu: a full paper sheet */}
+      <div id="menu-sheet" className="menu-sheet md:hidden fixed inset-0 z-40 flex flex-col" data-open={open} aria-hidden={!open}
+        style={{ background: "var(--cream)", paddingTop: "calc(var(--nav-h) + 12px)" }}>
+        <ul className="wrap flex-1">
+          {links.map((l, i) => (
+            <li key={l.href} className="menu-item" style={{ ["--i" as string]: i, borderBottom: "1px solid var(--line)" }}>
+              <a href={l.href} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} className="display block py-4" style={{ fontSize: "2.4rem" }}>{l.label}</a>
+            </li>
+          ))}
+        </ul>
+        <div className="wrap pb-8 flex flex-col gap-3">
+          <a href="/reservar" tabIndex={open ? 0 : -1} className="btn w-full">{es ? "Reservar cita" : "Book appointment"}</a>
+          <a href={FACTS.tel} tabIndex={open ? 0 : -1} className="btn btn-line w-full tnum">{FACTS.phone}</a>
         </div>
       </div>
 
-      {/* Mobile menu */}
-      {open && (
-        <div className="md:hidden border-t px-6 py-6 space-y-4" style={{ background: "var(--cream)", borderColor: "var(--border)" }}>
-          {links.map(l => (
-            <a key={l.href} href={l.href} onClick={() => setOpen(false)}
-              className="block text-sm tracking-widest uppercase font-medium py-2"
-              style={{ color: "var(--ink-mid)" }}>
-              {l.label}
-            </a>
-          ))}
-          <a href="/reservar" onClick={() => setOpen(false)}
-            className="inline-flex items-center px-6 py-3 rounded-full text-xs tracking-widest uppercase font-semibold text-white mt-2"
-            style={{ background: "var(--pink)" }}>
-            {lang === "es" ? "Reservar Cita" : "Book Appointment"}
-          </a>
-        </div>
-      )}
-    </nav>
+      <style>{`
+        .nav-link { color: var(--ink); transition: color 200ms ease; }
+        @media (hover: hover) and (pointer: fine) { .nav-link:hover { color: var(--pink); } }
+        .menu-sheet { opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity 180ms ease, transform 260ms var(--ease-out), visibility 0s linear 260ms; }
+        .menu-sheet[data-open="true"] { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 220ms ease, transform 320ms var(--ease-out), visibility 0s; }
+        .menu-item { opacity: 0; transform: translateY(14px); }
+        .menu-sheet[data-open="true"] .menu-item { opacity: 1; transform: translateY(0); transition: opacity 320ms ease, transform 420ms var(--ease-out); transition-delay: calc(80ms + var(--i) * 40ms); }
+      `}</style>
+    </>
   );
 };
 

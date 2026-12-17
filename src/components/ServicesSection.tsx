@@ -1,105 +1,81 @@
-import { ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { SERVICES } from "@/lib/home-content";
 
-import imgKeratina     from "@/assets/svc-keratina.webp";
-import imgMicroblading from "@/assets/svc-microblading.webp";
-import imgCejas        from "@/assets/svc-cejas.webp";
-import imgLaser        from "@/assets/svc-laser.webp";
-
+/** Services as a magazine index: big names in a list, the photo changes with the row. */
 const ServicesSection = () => {
-  const { lang, t } = useLanguage();
-
-  const services = [
-    {
-      img: imgKeratina,
-      title: { es: "Keratina & Botox Capilar", en: "Keratin & Hair Botox" },
-      desc:  { es: "Control total del frizz. Resultados sedosos que duran meses.", en: "Total frizz control. Silky results that last months." },
-      tag:   { es: "Más Solicitado", en: "Most Requested" },
-    },
-    {
-      img: imgMicroblading,
-      title: { es: "Microblading", en: "Microblading" },
-      desc:  { es: "Cejas perfectas diseñadas a medida. Duran 12–18 meses.", en: "Perfect brows designed just for you. Last 12–18 months." },
-      tag:   { es: "Semi-Permanente", en: "Semi-Permanent" },
-    },
-    {
-      img: imgCejas,
-      title: { es: "Diseño de Cejas", en: "Brow Design" },
-      desc:  { es: "Diseño experto que enmarca tu rostro y realza tu belleza natural.", en: "Expert design that frames your face and enhances your beauty." },
-      tag:   { es: "Favorito", en: "Fan Favorite" },
-    },
-    {
-      img: imgLaser,
-      title: { es: "Depilación Láser", en: "Laser Hair Removal" },
-      desc:  { es: "Piel suave y libre de vello para siempre. Para todo tipo de piel.", en: "Smooth, hair-free skin permanently. For all skin types." },
-      tag:   { es: "Alta Demanda", en: "High Demand" },
-    },
-  ];
+  const { lang } = useLanguage();
+  const es = lang === "es";
+  const [active, setActive] = useState(0);
 
   return (
-    <section id="servicios" className="py-24 md:py-36" style={{ background: "var(--cream-alt)" }}>
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+    <section id="servicios" className="py-20 md:py-32" style={{ background: "var(--cream)" }}>
+      <div className="wrap">
+        <div className="flex items-end justify-between gap-6 mb-8 md:mb-12">
+          <h2 className="display" style={{ fontSize: "clamp(2.5rem, 6vw, 5rem)" }}>
+            {es ? <>Lo que <em>hacemos</em></> : <>What we <em>do</em></>}
+          </h2>
+          <span className="hidden md:block shrink-0 mb-2"><Link to="/servicios" className="tlink">{es ? "Todos los servicios" : "All services"}</Link></span>
+        </div>
 
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-16 gap-6">
-          <div>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-px w-8" style={{ background: "var(--pink)" }} />
-              <span className="text-xs tracking-[0.3em] uppercase" style={{ color: "var(--ink-light)" }}>
-                {t("services_label")}
-              </span>
+        <div className="grid grid-cols-12 gap-x-8 lg:gap-x-16">
+          <ul className="col-span-12 lg:col-span-7" style={{ borderBottom: "1px solid var(--line)" }}>
+            {SERVICES.map((s, i) => (
+              <li key={s.cat} style={{ borderTop: "1px solid var(--line)" }}>
+                <Link
+                  to={`/reservar?cat=${s.cat}`}
+                  onMouseEnter={() => setActive(i)}
+                  onFocus={() => setActive(i)}
+                  className="svc-row group flex items-center gap-4 md:gap-6 py-4 md:py-6"
+                  data-active={active === i}
+                >
+                  <span className="photo shrink-0 w-[64px] h-[84px] lg:hidden">
+                    <img src={s.img} alt="" loading="lazy" />
+                  </span>
+                  <span className="flex-1 min-w-0 svc-row-text">
+                    <span className="display block" style={{ fontSize: "clamp(1.45rem, 3.4vw, 2.9rem)", lineHeight: 1.05 }}>{s.name[lang]}</span>
+                    <span className="block mt-1.5 text-[0.9375rem]" style={{ color: "var(--ink-mid)" }}>{s.desc[lang]}</span>
+                  </span>
+                  <span className="svc-row-arrow shrink-0 flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--pink)" }}>
+                    <span className="hidden md:inline">{es ? "Reservar" : "Book"}</span>
+                    <ArrowUpRight size={20} aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop preview: one frame, photos cross-fade */}
+          <div className="hidden lg:block lg:col-span-5">
+            <div className="photo sticky aspect-[4/5]" style={{ top: "calc(var(--nav-h) + 24px)" }} aria-hidden="true">
+              {SERVICES.map((s, i) => (
+                <img key={s.cat} src={s.img} alt="" loading="lazy" className="absolute inset-0"
+                  style={{
+                    opacity: active === i ? 1 : 0,
+                    filter: active === i ? "blur(0)" : "blur(6px)",
+                    transform: active === i ? "scale(1)" : "scale(1.03)",
+                    transition: "opacity 320ms ease, filter 320ms ease, transform 600ms var(--ease-out)",
+                  }} />
+              ))}
             </div>
-            <h2 className="font-serif leading-none" style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)", color: "var(--ink)", fontWeight: 300, letterSpacing: "-0.02em" }}>
-              {t("services_title1")}{" "}
-              <em style={{ fontStyle: "italic", color: "var(--pink)" }}>{t("services_title2")}</em>
-            </h2>
           </div>
-          <Link to="/servicios"
-            className="inline-flex items-center gap-2 text-sm font-medium link-hover self-start md:self-auto"
-            style={{ color: "var(--ink-mid)" }}>
-            {lang === "es" ? "Ver todos los servicios" : "View all services"}
-            <ArrowRight size={14} />
-          </Link>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {services.map((s) => (
-            <a key={s.title.es} href="#contacto"
-              className="group block overflow-hidden rounded-2xl bg-white transition-all duration-500 hover:-translate-y-1 hover:shadow-xl"
-              style={{ border: "1px solid var(--border)" }}>
-              {/* Photo */}
-              <div className="relative overflow-hidden" style={{ aspectRatio: "3/4" }}>
-                <img src={s.img} alt={s.title[lang]}
-                  className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
-                  loading="lazy" />
-                <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(26,20,16,0.55) 0%, transparent 55%)" }} />
-                <span className="absolute top-3 left-3 text-[10px] md:text-xs font-semibold tracking-widest uppercase px-3 py-1 rounded-full"
-                  style={{ background: "rgba(250,247,244,0.9)", color: "var(--pink)" }}>
-                  {s.tag[lang]}
-                </span>
-                {/* Hover CTA */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-                  <p className="text-white text-xs font-semibold tracking-wide">
-                    {lang === "es" ? "Reservar →" : "Book →"}
-                  </p>
-                </div>
-              </div>
-              {/* Text */}
-              <div className="p-4">
-                <h3 className="font-serif font-medium leading-tight mb-1"
-                  style={{ fontSize: "clamp(0.85rem, 2vw, 1rem)", color: "var(--ink)", letterSpacing: "-0.01em" }}>
-                  {s.title[lang]}
-                </h3>
-                <p className="text-xs leading-relaxed hidden md:block" style={{ color: "var(--ink-light)" }}>
-                  {s.desc[lang]}
-                </p>
-              </div>
-            </a>
-          ))}
-        </div>
+        <div className="md:hidden mt-8"><Link to="/servicios" className="tlink">{es ? "Todos los servicios" : "All services"}</Link></div>
       </div>
+
+      <style>{`
+        .svc-row-text { transition: transform 260ms var(--ease-out); }
+        .svc-row-arrow { transition: transform 260ms var(--ease-out), opacity 200ms ease; }
+        .svc-row:active .svc-row-text { transform: translateX(4px); }
+        @media (hover: hover) and (pointer: fine) {
+          .svc-row .svc-row-arrow { opacity: 0; transform: translateX(-8px); }
+          .svc-row[data-active="true"] .svc-row-arrow, .svc-row:focus-visible .svc-row-arrow { opacity: 1; transform: translateX(0); }
+          .svc-row[data-active="true"] .svc-row-text { transform: translateX(12px); }
+        }
+      `}</style>
     </section>
   );
 };

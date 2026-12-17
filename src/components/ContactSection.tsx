@@ -1,114 +1,70 @@
-import { MapPin, Phone, Clock, Instagram, Facebook, Send } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { supabase } from "@/integrations/supabase/client";
+import { FACTS, HOURS, salonStatus } from "@/lib/home-content";
 
+/** Visit: where it is, when it's open, and the phone number as big as the headline. */
 const ContactSection = () => {
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading]     = useState(false);
-  const { lang, t } = useLanguage();
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLoading(true);
-    const form = e.currentTarget;
-    const fd   = new FormData(form);
-    if (fd.get("website")) { setLoading(false); return; } // honeypot: bots fill this hidden field
-    const nombre   = fd.get("nombre")   as string;
-    const apellido = fd.get("apellido") as string;
-    const contacto = fd.get("contacto") as string;
-    const servicio = fd.get("servicio") as string;
-    const fecha    = fd.get("fecha")    as string;
-    const hora     = fd.get("hora")     as string;
-    const mensaje  = fd.get("mensaje")  as string;
-    const fechaFormatted = fecha ? new Date(fecha + "T12:00:00").toLocaleDateString("es-PR", { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : "No especificada";
-
-    try {
-      const { error } = await supabase.functions.invoke("send-booking", {
-        body: { nombre, apellido, contacto, servicio, fecha: fechaFormatted, hora, mensaje: mensaje || "" },
-      });
-      if (error) throw error;
-      setSubmitted(true); form.reset(); setTimeout(() => setSubmitted(false), 7000);
-    } catch {
-      const body = encodeURIComponent(`Nueva Cita\n\nCliente: ${nombre} ${apellido}\nContacto: ${contacto}\nServicio: ${servicio}\nFecha: ${fechaFormatted}\nHora: ${hora}\nMensaje: ${mensaje}`);
-      window.location.href = `mailto:pigmentariusforms@gmail.com?subject=Nueva Cita - ${servicio}&body=${body}`;
-    }
-    setLoading(false);
-  };
-
-  const services = lang === "es"
-    ? ["Corte de Cabello","Coloración / Highlights","Keratina","Botox Capilar","Brazilian Blowout","Microblading","Sombreado de Cejas","Diseño de Cejas","Wax de Cejas","Maquillaje Permanente","Shellac / Gel","Pedicura","Facial Rejuvenecedor","Láser - Rostro","Láser - Axilas","Láser - Piernas","Láser - Bikini","Otro"]
-    : ["Haircut","Color / Highlights","Keratin","Hair Botox","Brazilian Blowout","Microblading","Brow Shading","Brow Design","Brow Wax","Permanent Makeup","Shellac / Gel","Pedicure","Rejuvenating Facial","Laser - Face","Laser - Underarms","Laser - Legs","Laser - Bikini","Other"];
-
-  const times   = ["9:00 AM","10:00 AM","11:00 AM","12:00 PM","1:00 PM","2:00 PM","3:00 PM","4:00 PM"];
-  const inputCls = "w-full px-4 py-3 rounded-xl text-sm text-ink placeholder-white/30 outline-none transition-all duration-200 border border-warm focus:border-white/20";
-  const inputStyle = { background: "rgba(26,20,16,0.04)", backdropFilter: "blur(8px)" };
+  const { lang } = useLanguage();
+  const es = lang === "es";
+  const status = salonStatus();
 
   return (
-    <section id="contacto" className="py-20 md:py-32 relative" style={{ background: "var(--cream-alt)" }}>
-      <div className="absolute top-1/2 left-0 w-64 h-64 -translate-y-1/2 pointer-events-none" style={{ background: "radial-gradient(circle, hsl(330 85% 60% / 0.07) 0%, transparent 70%)" }} />
+    <section id="contacto" className="py-20 md:py-32" style={{ background: "var(--cream)" }}>
+      <div className="wrap">
+        <a href={FACTS.tel} className="visit-phone display tnum block" aria-label={es ? `Llamar al ${FACTS.phone}` : `Call ${FACTS.phone}`} style={{ fontSize: "clamp(2.9rem, 11.5vw, 10rem)", lineHeight: 0.95, letterSpacing: "-0.03em" }}>
+          {FACTS.phone}
+        </a>
+        <p className="mt-4 md:mt-6" style={{ color: "var(--ink-mid)" }}>{es ? "Llama para reservar o preguntar precios." : "Call to book or ask about prices."}</p>
 
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-14">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-warm bg-white/5 text-ink/50 text-xs font-medium tracking-widest uppercase mb-6">
-            {t("contact_label")}
-          </div>
-          <h2 className="font-serif text-4xl md:text-6xl font-bold text-ink mb-3">
-            {t("contact_title1")}{" "}
-            <span className="italic" style={{ background: "linear-gradient(135deg, hsl(330 85% 70%) 0%, hsl(40 80% 65%) 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-              {t("contact_title2")}
-            </span>
-          </h2>
-          <p className="text-ink/40 text-sm max-w-sm mx-auto">{t("contact_desc")}</p>
-        </div>
-
-        <div className="grid lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
-          {/* Info */}
-          <div className="space-y-5">
-            {[
-              { icon: MapPin,  title: t("contact_address"), content: <>Plaza del Valle Mall, Suite 1<br/>Añasco, Puerto Rico 00610<br/><a href="https://www.google.com/maps/dir/?api=1&destination=18.2992483,-67.1669118" target="_blank" rel="noopener noreferrer" className="text-xs mt-1 inline-block hover:text-ink transition-colors" style={{ color: "hsl(330 85% 60%)" }}>{t("contact_directions")}</a></> },
-              { icon: Phone,   title: t("contact_phone"),   content: <a href="tel:7878261684" className="text-lg font-semibold hover:text-ink transition-colors" style={{ color: "hsl(330 85% 60%)" }}>(787) 826-1684</a> },
-              { icon: Clock,   title: t("contact_hours"),   content: <><div className="flex justify-between text-sm text-ink/50 mb-1"><span>{lang==="es"?"Mar – Vie":"Tue – Fri"}</span><span>9:00 AM – 5:00 PM</span></div><div className="flex justify-between text-sm text-ink/50 mb-1"><span>{lang==="es"?"Sábado":"Saturday"}</span><span>9:00 AM – 5:00 PM</span></div><div className="flex justify-between text-sm text-ink/30"><span>{lang==="es"?"Dom & Lun":"Sun & Mon"}</span><span>{lang==="es"?"Cerrado":"Closed"}</span></div></> },
-            ].map((item) => (
-              <div key={item.title} className="flex items-start gap-4 p-4 rounded-xl border border-warm" style={{ background: "rgba(26,20,16,0.03)" }}>
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 border border-warm" style={{ background: "rgba(255,255,255,0.05)", color: "hsl(330 85% 60%)" }}>
-                  <item.icon size={16} />
-                </div>
-                <div>
-                  <p className="text-ink/60 text-xs font-semibold tracking-widest uppercase mb-1">{item.title}</p>
-                  <div className="text-ink/70 text-sm">{item.content}</div>
-                </div>
-              </div>
-            ))}
-
-            <div className="flex gap-3 pt-2">
-              {[
-                { href: "https://www.instagram.com/pigmentariushs/", icon: Instagram, label: "@pigmentariushs" },
-                { href: "https://www.facebook.com/pigmentariuspr/",  icon: Facebook,  label: "Facebook"       },
-              ].map((s) => (
-                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 h-10 rounded-full text-xs font-semibold text-ink/60 hover:text-ink border border-warm hover:border-white/20 transition-all duration-300" style={{ background: "rgba(26,20,16,0.04)" }}>
-                  <s.icon size={14} />{s.label}
-                </a>
-              ))}
-            </div>
+        <div className="grid grid-cols-12 gap-x-8 lg:gap-x-16 gap-y-10 mt-12 md:mt-20 pt-10" style={{ borderTop: "1px solid var(--line)" }}>
+          <div className="col-span-12 md:col-span-4">
+            <h2 className="label">{es ? "Visítanos" : "Visit us"}</h2>
+            <address className="not-italic mt-4 font-serif" style={{ fontSize: "clamp(1.35rem, 2.2vw, 1.75rem)", lineHeight: 1.2, fontWeight: 500 }}>
+              {FACTS.street}<br />{FACTS.city}
+            </address>
+            <a href={FACTS.maps} target="_blank" rel="noopener noreferrer" className="tlink mt-5">{es ? "Cómo llegar" : "Get directions"}</a>
           </div>
 
-          {/* Call to action */}
-          <div className="rounded-2xl p-6 border border-warm flex flex-col items-center justify-center text-center" style={{ background: "rgba(26,20,16,0.03)", backdropFilter: "blur(20px)" }}>
-            <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6 border border-warm" style={{ background: "rgba(255,255,255,0.05)", color: "hsl(330 85% 60%)" }}>
-              <Phone size={28} />
+          <div className="col-span-12 md:col-span-4">
+            <h2 className="label">{es ? "Horario" : "Hours"}</h2>
+            <table className="mt-4 w-full tnum" style={{ maxWidth: 340 }}>
+              <tbody>
+                {HOURS.map((h) => {
+                  const today = h.days.includes(status.today);
+                  return (
+                    <tr key={h.label.es} style={{ fontWeight: today ? 700 : 400, color: today ? "var(--ink)" : "var(--ink-mid)" }}>
+                      <th scope="row" className="text-left py-1.5 pr-4 font-[inherit]">{h.label[lang]}</th>
+                      <td className="text-right py-1.5 whitespace-nowrap">{h.time[lang]}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="flex items-center gap-2.5 mt-4 text-sm font-medium" style={{ color: "var(--ink-mid)" }}>
+              <span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: status.open ? "#1E8A4C" : "var(--ink-light)" }} />
+              {status.text[lang]}
+            </p>
+          </div>
+
+          <div className="col-span-12 md:col-span-4 flex flex-col items-start">
+            <h2 className="label">{es ? "Tu cita" : "Your appointment"}</h2>
+            <p className="mt-4" style={{ color: "var(--ink-mid)", maxWidth: "30ch" }}>
+              {es ? "Dinos qué servicio quieres y qué día te conviene. Te confirmamos por texto." : "Tell us the service you want and the day that suits you. We confirm by text."}
+            </p>
+            <Link to="/reservar" className="btn mt-6">{es ? "Reservar cita" : "Book appointment"}<ArrowRight size={17} aria-hidden="true" /></Link>
+            <div className="flex gap-6 mt-8">
+              <a href={FACTS.instagram} target="_blank" rel="noopener noreferrer" className="tlink">Instagram</a>
+              <a href={FACTS.facebook} target="_blank" rel="noopener noreferrer" className="tlink">Facebook</a>
             </div>
-            <h3 className="font-serif text-2xl font-semibold text-ink mb-3">{lang === "es" ? "Llámanos" : "Call Us"}</h3>
-            <p className="text-ink/40 text-sm mb-6 max-w-xs">{lang === "es" ? "Llámanos para reservar tu cita o resolver cualquier duda." : "Call us to book your appointment or ask any questions."}</p>
-            <a href="tel:7878261684"
-              className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full text-lg font-semibold text-ink transition-all duration-300"
-              style={{ background: "linear-gradient(135deg, hsl(330 85% 55%) 0%, hsl(330 85% 45%) 100%)", boxShadow: "0 0 20px hsl(330 85% 60% / 0.3)" }}>
-              <Phone size={18} />(787) 826-1684
-            </a>
           </div>
         </div>
       </div>
+
+      <style>{`
+        .visit-phone { transition: color 200ms ease; }
+        @media (hover: hover) and (pointer: fine) { .visit-phone:hover { color: var(--pink); } }
+      `}</style>
     </section>
   );
 };

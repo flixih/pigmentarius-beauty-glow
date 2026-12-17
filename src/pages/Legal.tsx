@@ -15,7 +15,8 @@ const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
       ["Qué datos recogemos", ["Si nos envías una solicitud de cita, recogemos: nombre, apellido, teléfono o email, servicio, fecha y hora deseadas y tu mensaje. Hoy la forma principal de reservar es por teléfono o Fresha."]],
       ["Cómo se procesan", [`La solicitud se envía mediante una función de nuestro servidor (send-booking, alojada en Supabase) que la reenvía por email a ${EMAIL}.`]],
       ["Para qué y por cuánto tiempo", ["Usamos los datos solo para coordinar tu cita y los guardamos el tiempo necesario para ello. No vendemos ni compartimos tus datos."]],
-      ["Terceros", ["Proveedor de hosting del sitio, Supabase (procesamiento del formulario), Google Fonts (tipografías) y Google Maps solo si abres el enlace o cargas el mapa. Los enlaces a Instagram, Facebook y Fresha te llevan a sitios con sus propias políticas."]],
+      ["Terceros", ["Proveedor de hosting del sitio, Supabase (procesamiento del formulario) y Google Maps solo si abres el enlace o cargas el mapa. Los enlaces a Instagram, Facebook y Fresha te llevan a sitios con sus propias políticas."]],
+      ["Mensajes de texto", ["Si te unes al Club Pigmentarius o pides una cita y das tu consentimiento, Pigmentarius Hair & Brow Salon te envía mensajes de texto: confirmaciones y recordatorios de citas, recompensas del Club y ofertas ocasionales. La frecuencia de los mensajes varía. Pueden aplicar tarifas de mensajes y datos de tu proveedor. Responde STOP para dejar de recibirlos o AYUDA para ayuda. El consentimiento no es condición de compra.", `No vendemos ni compartimos tu número de teléfono ni tu consentimiento con terceros para fines de mercadeo. Para preguntas, llama al ${PHONE}.`]],
       ["Tus derechos", [`Puedes pedir acceso, corrección o eliminación de tus datos escribiendo a ${EMAIL}.`]],
       ["Menores", ["Este sitio no está dirigido a menores de 13 años y no recogemos datos de ellos a sabiendas (COPPA)."]],
       ["Global Privacy Control", ["Respetamos la señal Global Privacy Control. No usamos analítica, publicidad ni píxeles de seguimiento."]],
@@ -24,7 +25,8 @@ const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
       ["What we collect", ["If you send an appointment request we collect: first name, last name, phone or email, service, preferred date and time, and your message. Today the main way to book is by phone or Fresha."]],
       ["How it is processed", [`The request is sent through a server function (send-booking, hosted on Supabase) that forwards it by email to ${EMAIL}.`]],
       ["Purpose and retention", ["We use the data only to schedule your appointment and keep it as long as needed for that. We do not sell or share your data."]],
-      ["Third parties", ["Website hosting, Supabase (form processing), Google Fonts, and Google Maps only if you open the link or load the map. Instagram, Facebook and Fresha links lead to sites with their own policies."]],
+      ["Third parties", ["Website hosting, Supabase (form processing) and Google Maps only if you open the link or load the map. Instagram, Facebook and Fresha links lead to sites with their own policies."]],
+      ["Text messages", ["If you join the Pigmentarius Club or request an appointment and give your consent, Pigmentarius Hair & Brow Salon sends you text messages: appointment confirmations and reminders, Club rewards and occasional offers. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase.", `We never sell or share your phone number or your consent with third parties for marketing. Questions? Call ${PHONE}.`]],
       ["Your rights", [`Request access, correction or deletion by emailing ${EMAIL}.`]],
       ["Children", ["This site is not directed to children under 13 and we do not knowingly collect their data (COPPA)."]],
       ["Global Privacy Control", ["We honor the Global Privacy Control signal. We use no analytics, advertising or tracking pixels."]],
@@ -44,6 +46,7 @@ const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
     es: { title: "Términos de uso", desc: "Términos de uso del sitio de Pigmentarius Hair & Brow Salon.", body: [
       ["Sitio informativo", ["Este sitio es informativo. La disponibilidad y los precios de los servicios se confirman en consulta."]],
       ["Microblading, maquillaje permanente y láser", ["Los resultados varían por persona. Se realiza una consulta y se completa un formulario de consentimiento informado en el salón. Los clientes deben tener 18 años o más (o venir con su tutor donde la ley lo permita). Las contraindicaciones se revisan en el salón. No hacemos afirmaciones médicas ni garantizamos resultados."]],
+      ["Mensajes de texto", ["Si te unes al Club Pigmentarius o pides una cita y das tu consentimiento, Pigmentarius Hair & Brow Salon te envía mensajes de texto: confirmaciones y recordatorios de citas, recompensas del Club y ofertas ocasionales. La frecuencia de los mensajes varía. Pueden aplicar tarifas de mensajes y datos de tu proveedor. Responde STOP para dejar de recibirlos o AYUDA para ayuda. El consentimiento no es condición de compra.", `No vendemos ni compartimos tu número de teléfono ni tu consentimiento con terceros para fines de mercadeo. Para preguntas, llama al ${PHONE}.`]],
       ["Reseñas", ["Las reseñas mostradas son reseñas reales de Google."]],
       ["Fotos", [`Las fotos son propiedad de Pigmentarius. Las fotos de clientes y de antes y después se muestran con su permiso; cualquier cliente puede pedir que se retire su foto escribiendo a ${EMAIL}.`]],
       ["Ley aplicable", ["Estos términos se rigen por las leyes de Puerto Rico."]],
@@ -51,6 +54,7 @@ const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
     en: { title: "Terms of use", desc: "Terms of use for the Pigmentarius Hair & Brow Salon website.", body: [
       ["Informational site", ["This site is informational. Service availability and prices are confirmed on consultation."]],
       ["Microblading, permanent makeup and laser", ["Results vary by person. A consultation and an informed-consent form are completed at the salon. Clients must be 18 or older (or accompanied by a guardian where the law allows). Contraindications are reviewed on site. We make no medical claims or guarantees."]],
+      ["Text messages", ["If you join the Pigmentarius Club or request an appointment and give your consent, Pigmentarius Hair & Brow Salon sends you text messages: appointment confirmations and reminders, Club rewards and occasional offers. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase.", `We never sell or share your phone number or your consent with third parties for marketing. Questions? Call ${PHONE}.`]],
       ["Reviews", ["Reviews shown are real Google reviews."]],
       ["Photos", [`Photos belong to Pigmentarius. Client and before/after photos are shown with permission; any client may request removal by emailing ${EMAIL}.`]],
       ["Governing law", ["These terms are governed by the laws of Puerto Rico."]],
@@ -75,16 +79,16 @@ const Legal = ({ slug }: { slug: LegalSlug }) => {
   return (
     <div style={{ background: "var(--cream)", color: "var(--ink)" }}>
       <Navbar />
-      <main id="main" className="max-w-3xl mx-auto px-6 pt-28 pb-20">
+      <main id="main" className="max-w-3xl mx-auto px-5 md:px-6 pb-20" style={{ paddingTop: "calc(var(--nav-h) + 40px)" }}>
         <Link to="/" className="text-sm link-hover" style={{ color: "var(--ink-mid)" }}>← {lang === "es" ? "Inicio" : "Home"}</Link>
-        <h1 className="font-serif text-4xl md:text-5xl mt-4 mb-8">{doc.title}</h1>
+        <h1 className="display mt-6 mb-10" style={{ fontSize: "clamp(2.5rem, 6vw, 4rem)" }}>{doc.title}</h1>
         {doc.body.map(([h, ps]) => (
           <section key={h} className="mb-6">
-            <h2 className="font-serif text-2xl mb-2">{h}</h2>
-            {ps.map((p) => <p key={p} className="leading-relaxed" style={{ color: "var(--ink-mid)" }}>{p}</p>)}
+            <h2 className="font-serif text-2xl mb-2" style={{ fontWeight: 500 }}>{h}</h2>
+            {ps.map((p) => <p key={p} className="leading-relaxed mb-3" style={{ color: "var(--ink-mid)" }}>{p}</p>)}
           </section>
         ))}
-        <p className="text-sm mt-10" style={{ color: "var(--ink-mid)" }}>{lang === "es" ? "Actualizado" : "Updated"}: 2026-10-24</p>
+        <p className="text-sm mt-10" style={{ color: "var(--ink-mid)" }}>{lang === "es" ? "Actualizado" : "Updated"}: 2026-12-16</p>
       </main>
       <Footer />
     </div>

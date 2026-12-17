@@ -4,17 +4,13 @@ import Footer from "@/components/Footer";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CONV } from "@/lib/club";
 
-export const ClubShell = ({ eyebrow, title, accent, intro, children }: { eyebrow: string; title: string; accent: string; intro: string; children: ReactNode }) => (
+export const ClubShell = ({ title, accent, intro, children }: { eyebrow?: string; title: string; accent: string; intro: string; children: ReactNode }) => (
   <div style={{ background: "var(--cream)", minHeight: "100vh" }}>
     <Navbar />
-    <main id="main" className="pt-28 pb-20 px-6">
+    <main id="main" className="pb-20 px-5" style={{ paddingTop: "calc(var(--nav-h) + 40px)" }}>
       <div className="max-w-xl mx-auto">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="h-px w-8" style={{ background: "var(--pink)" }} />
-          <span className="text-xs tracking-[0.3em] uppercase" style={{ color: "var(--ink-light)" }}>{eyebrow}</span>
-        </div>
-        <h1 className="font-serif leading-none mb-5" style={{ fontSize: "clamp(2.5rem, 9vw, 4.2rem)", color: "var(--ink)", fontWeight: 300, letterSpacing: "-0.02em" }}>
-          {title} <em style={{ fontStyle: "italic", color: "var(--pink)" }}>{accent}</em>
+        <h1 className="display mb-5" style={{ fontSize: "clamp(2.75rem, 10vw, 4.5rem)" }}>
+          {title} <em>{accent}</em>
         </h1>
         <p className="text-base leading-relaxed mb-10" style={{ color: "var(--ink-mid)" }}>{intro}</p>
         {children}
