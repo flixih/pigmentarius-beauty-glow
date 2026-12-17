@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { callFn, dayRange, db, fmtDateTime, fullName, q, Row, todayPR, WINDOWS } from "@/lib/club";
+import { callFn, dayRange, db, fmtDateTime, fmtTime, fullName, q, Row, todayPR, WINDOWS } from "@/lib/club";
 import AppointmentForm, { ApptCard } from "./AppointmentForm";
-import { ConvBadge, Empty, H, oops, useLoad } from "./ui";
+import { ConvBadge, Empty, H, oops, ok, useLoad } from "./ui";
 
 const SEL = "*, clients(*), services(*), staff(*)";
 
@@ -9,17 +9,27 @@ export default function Hoy() {
   const [edit, setEdit] = useState<Row | null>(null);
   const { data, reload } = useLoad(async () => {
     const [a, b] = dayRange(todayPR());
-    const [requests, today, moving, low] = await Promise.all([
+    const [requests, today, moving, low, checkins] = await Promise.all([
       q(db.from("appointments").select(SEL).eq("status", "requested").order("created_at")),
       q(db.from("appointments").select(SEL).neq("status", "requested").gte("start_at", a).lte("start_at", b).order("start_at")),
       q(db.from("appointments").select(SEL).eq("status", "rescheduling").order("start_at")),
       q(db.from("feedback").select("*, clients(*)").lte("rating", 3).eq("owner_followed_up", false).order("created_at", { ascending: false })),
+      q(db.from("checkins").select("*, clients(first_name, last_name, stamps)").eq("status", "pending").order("created_at")),
     ]);
-    return { requests, today, moving: moving.filter((m: Row) => !today.some((t: Row) => t.id === m.id)), low };
+    return { requests, today, moving: moving.filter((m: Row) => !today.some((t: Row) => t.id === m.id)), low, checkins };
   });
   const done = () => { setEdit(null); reload(); };
   const reject = async (id: string) => {
     try { await callFn("admin-api", { action: "set_status", id, status: "cancelled" }); reload(); } catch (e) { oops(e); }
+  };
+  const [busy, setBusy] = useState("");
+  const decide = async (id: string, action: "checkin_approve" | "checkin_reject") => {
+    setBusy(id);
+    try {
+      const r = await callFn("admin-api", { action, id });
+      ok(action === "checkin_reject" ? "Sello rechazado" : r.already ? "Ya tenía su visita de hoy; no se añadió otro sello" : "Sello aprobado");
+      reload();
+    } catch (e) { oops(e); reload(); } finally { setBusy(""); }
   };
   const followed = async (id: string) => {
     try { await q(db.from("feedback").update({ owner_followed_up: true }).eq("id", id)); reload(); } catch (e) { oops(e); }
@@ -30,6 +40,26 @@ export default function Hoy() {
 
   return (
     <div>
+      {data.checkins.length > 0 && (
+        <>
+          <H>Sellos pendientes</H>
+          <div className="space-y-3">
+            {data.checkins.map((ck: Row) => (
+              <div key={ck.id} className="club-card flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-serif text-xl" style={{ color: "var(--ink)" }}>{fullName(ck.clients)}</p>
+                  <p className="text-sm" style={{ color: "var(--ink-mid)" }}>Pidió su sello a las {fmtTime(ck.created_at)}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button className="club-btn club-btn-sm" disabled={busy === ck.id} onClick={() => decide(ck.id, "checkin_approve")}>Aprobar</button>
+                  <button className="club-btn club-btn-sm club-btn-ghost" disabled={busy === ck.id} onClick={() => decide(ck.id, "checkin_reject")}>Rechazar</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       {data.low.length > 0 && (
         <>
           <H>Llamar hoy · calificación baja</H>

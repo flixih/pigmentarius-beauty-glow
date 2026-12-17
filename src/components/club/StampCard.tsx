@@ -8,6 +8,8 @@ type Props = {
   lang?: "es" | "en";
   /** Text on the back of the card when it is full. */
   reward?: string;
+  /** Heading on the back; defaults to "card complete". */
+  backTitle?: string;
   /** Index of the stamp that was just added, so only that one animates. */
   fresh?: number | null;
   className?: string;
@@ -43,7 +45,7 @@ const Stamp = ({ on, fresh, i }: { on: boolean; fresh: boolean; i: number }) => 
  * The Club card. Tilts toward the pointer (or a dragging finger) with a spring,
  * a sheen follows the tilt, stamps press in, and it flips when it is full.
  */
-const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, fresh = null, className = "" }: Props) => {
+const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, backTitle, fresh = null, className = "" }: Props) => {
   const wrap = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const flipRef = useRef(flipped);
@@ -141,7 +143,7 @@ const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, 
         <div className="sc-face" style={{ ...face, transform: "rotateY(180deg)", background: "#D6337F", color: "#fff" }}>
           <div className="sc-grain" aria-hidden="true" />
           <div className="relative h-full flex flex-col items-center justify-center text-center" style={{ padding: "8%" }}>
-            <p className="font-serif" style={{ fontSize: "clamp(1.5rem, 9cqw, 2.9rem)", fontWeight: 600, fontStyle: "italic", letterSpacing: "-0.02em", lineHeight: 1 }}>{es ? "¡Tarjeta llena!" : "Card complete!"}</p>
+            <p className="font-serif" style={{ fontSize: "clamp(1.5rem, 9cqw, 2.9rem)", fontWeight: 600, fontStyle: "italic", letterSpacing: "-0.02em", lineHeight: 1 }}>{backTitle ?? (es ? "¡Tarjeta llena!" : "Card complete!")}</p>
             <p className="mt-3" style={{ fontSize: "clamp(0.8rem, 3.6cqw, 1.05rem)", fontWeight: 500, maxWidth: "24ch" }}>{reward ?? (es ? "Tu recompensa te espera en el salón." : "Your reward is waiting at the salon.")}</p>
           </div>
           <div className="sc-sheen" aria-hidden="true" />

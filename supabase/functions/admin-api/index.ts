@@ -36,6 +36,17 @@ async function complete(d: Row, s: Row, appt: Row) {
     await sendSms(d, { client, template: 'second_visit', type: 'second_visit', settings: s,
       vars: { value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, c.language) } })
   }
+  // "Trae a una amiga": the friend's first visit earns the referrer a reward (earned, so no 7-day limit).
+  if (first && c.referred_by && c.referred_by !== c.id) {
+    const { data: ref } = await d.from('clients').select('*').eq('id', c.referred_by).maybeSingle()
+    if (ref) {
+      const expires = days(s.referral_valid_days)
+      const rw = await createReward(d, { client_id: ref.id, type: 'referral', description: 'Trajiste a una amiga',
+        value: s.referral_value, value_type: s.referral_value_type, expires_at: expires })
+      await sendSms(d, { client: ref, template: 'referral_reward', type: 'referral', settings: s,
+        vars: { friend: c.first_name, value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, ref.language) } })
+    }
+  }
   if (earned) {
     const expires = days(s.loyalty_valid_days)
     const rw = await createReward(d, { client_id: c.id, type: 'loyalty', description: 'Tarjeta de sellos completa',
@@ -80,6 +91,28 @@ async function recipients(d: Row, p: Row) {
     .in('type', MARKETING).in('status', ['queued', 'sent']).gte('created_at', days(-7))
   const blocked = new Set((recent ?? []).map((r: Row) => r.client_id))
   return { list: list.filter((c) => !blocked.has(c.id)), skipped: list.filter((c) => blocked.has(c.id)).length }
+}
+
+const prDay = (plus = 0) => new Date(Date.now() - 4 * 3600e3 + plus).toISOString().slice(0, 10)
+const prDayRange = (): [string, string] => {
+  const day = prDay()
+  return [new Date(`${day}T00:00:00-04:00`).toISOString(), new Date(`${day}T23:59:59.999-04:00`).toISOString()]
+}
+const CATS = ['hair_color', 'keratin', 'cut', 'brows', 'microblading', 'permanent_makeup', 'nails', 'waxing', 'laser', 'facial']
+const whenLabel = (date: string, lang: string) => {
+  if (date === prDay()) return lang === 'en' ? 'today' : 'hoy'
+  if (date === prDay(86400e3)) return lang === 'en' ? 'tomorrow' : 'mañana'
+  return (lang === 'en' ? 'on ' : 'el ') + fmtDate(`${date}T12:00:00-04:00`, lang)
+}
+
+/** Opted-in clients who asked to hear about open spots, minus anyone already told today. */
+async function openingList(d: Row, category: string) {
+  const { data } = await d.from('clients').select('*').eq('sms_opt_in', true).is('sms_opted_out_at', null).eq('wants_openings', true).limit(2000)
+  const all: Row[] = (data ?? []).filter((c: Row) => !category || !c.openings_categories?.length || c.openings_categories.includes(category))
+  const { data: sent } = await d.from('sms_messages').select('client_id').eq('type', 'opening').eq('direction', 'out')
+    .in('status', ['queued', 'sent']).gte('created_at', prDayRange()[0])
+  const got = new Set((sent ?? []).map((r: Row) => r.client_id))
+  return { list: all.filter((c) => !got.has(c.id)), skipped: all.filter((c) => got.has(c.id)).length }
 }
 
 Deno.serve(async (req) => {
@@ -171,6 +204,85 @@ Deno.serve(async (req) => {
         }
         const flush = wait ? { connected: true, sent: 0, waiting: true } : await flushQueue(d, 100)
         return ok({ queued: rows.length, skipped, flush })
+      }
+
+      case 'send_card': {
+        const { data: c } = await d.from('clients').select('*').eq('id', b.client_id).maybeSingle()
+        if (!c) throw new Error('Clienta no encontrada')
+        if (!c.card_token) throw new Error('Esta clienta aún no tiene tarjeta')
+        const r = await sendSms(d, { client: c, template: 'card_link', type: 'card', settings: s })
+        if (r.skipped === 'no_consent') throw new Error('Esta clienta no recibe textos')
+        if (r.skipped || r.error) throw new Error('No se pudo enviar el texto')
+        return ok(r)
+      }
+
+      case 'checkin_reject': {
+        const { data } = await d.from('checkins').update({ status: 'rejected', decided_at: new Date().toISOString() })
+          .eq('id', b.id).eq('status', 'pending').select()
+        if (!data?.length) throw new Error('Ese sello ya fue decidido')
+        return ok({ ok: true })
+      }
+
+      case 'checkin_approve': {
+        // Claim it first so two taps can never give two stamps.
+        const { data: claimed } = await d.from('checkins').update({ status: 'approved', decided_at: new Date().toISOString() })
+          .eq('id', b.id).eq('status', 'pending').select()
+        const ck = claimed?.[0]
+        if (!ck) throw new Error('Ese sello ya fue decidido')
+        try {
+          const [from, to] = prDayRange()
+          const { data: doneToday } = await d.from('appointments').select('id').eq('client_id', ck.client_id)
+            .eq('status', 'completed').gte('completed_at', from).lte('completed_at', to).limit(1)
+          if (doneToday?.length) return ok({ ok: true, already: true })
+          const { data: todays } = await d.from('appointments').select('*').eq('client_id', ck.client_id)
+            .in('status', ['confirmed', 'arrived']).gte('start_at', from).lte('start_at', to).order('start_at').limit(1)
+          let appt = todays?.[0]
+          if (!appt) {
+            const ins = await d.from('appointments').insert({
+              client_id: ck.client_id, status: 'arrived', start_at: new Date().toISOString(), created_by: 'staff',
+              notes: 'Visita sin cita (sello pedido en el salón)',
+            }).select().single()
+            if (ins.error) throw new Error(ins.error.message)
+            appt = ins.data
+          }
+          await complete(d, s, appt)
+          return ok({ ok: true })
+        } catch (e) {
+          await d.from('checkins').update({ status: 'pending', decided_at: null }).eq('id', ck.id)
+          throw e
+        }
+      }
+
+      case 'rotate_tag_key': {
+        const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+        const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => A[x % A.length]).join('')
+        const { error } = await d.from('settings').update({ stamp_tag_key: key }).eq('id', true)
+        if (error) throw new Error(error.message)
+        return ok({ key })
+      }
+
+      case 'opening_preview':
+      case 'opening_send': {
+        const date = String(b.date ?? '')
+        const time = String(b.time ?? '').trim().slice(0, 20)
+        const category = CATS.includes(b.category) ? b.category : ''
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) throw new Error('Falta el día o la hora')
+        if (date < prDay()) throw new Error('Ese día ya pasó')
+        const { list, skipped } = await openingList(d, category)
+        if (b.action === 'opening_preview') {
+          const c = list[0]
+          const sample = c ? render(await template(d, 'opening', c.language), {
+            name: c.first_name, date: whenLabel(date, c.language), time, phone: s.salon_phone, link: s.booking_link }) : ''
+          return ok({ count: list.length, skipped, sample, names: list.slice(0, 8).map((x) => x.first_name) })
+        }
+        const batch = list.slice(0, 300)
+        let sent = 0
+        for (let i = 0; i < batch.length; i += 8) {
+          const res = await Promise.all(batch.slice(i, i + 8).map((c) => sendSms(d, {
+            client: c, template: 'opening', type: 'opening', settings: s, vars: { date: whenLabel(date, c.language), time } })))
+          sent += res.filter((r) => !r.skipped && !r.error).length
+        }
+        return ok({ queued: sent, skipped, waiting: quietUntil(s) !== null })
       }
 
       default:

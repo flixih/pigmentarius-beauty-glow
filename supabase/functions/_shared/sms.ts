@@ -156,7 +156,10 @@ export async function sendSms(d: DB, o: SendOpts): Promise<Row> {
 
   const lang = client?.language === 'en' ? 'en' : 'es'
   let body = o.template ? await template(d, o.template, lang) : (o.body ?? '')
+  let origin = 'https://pigmentariuspr.com'
+  try { origin = new URL(s.booking_link).origin } catch { /* keep default */ }
   body = render(body, {
+    card_link: client?.card_token ? `${origin}/t/${client.card_token}` : '',
     name: client?.first_name ?? '', phone: s.salon_phone, link: s.booking_link, address: s.salon_address,
     review_url: s.google_review_url, stamps_goal: s.stamps_for_reward, stamps: client?.stamps ?? 0, ...(o.vars ?? {}),
   }).trim()

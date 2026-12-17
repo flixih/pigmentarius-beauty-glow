@@ -45,6 +45,7 @@ export type Database = {
           reminder_sent_at: string | null
           review_request_sent_at: string | null
           service_id: string | null
+          source: Json | null
           staff_id: string | null
           start_at: string | null
           status: string
@@ -64,6 +65,7 @@ export type Database = {
           reminder_sent_at?: string | null
           review_request_sent_at?: string | null
           service_id?: string | null
+          source?: Json | null
           staff_id?: string | null
           start_at?: string | null
           status?: string
@@ -82,6 +84,7 @@ export type Database = {
           reminder_sent_at?: string | null
           review_request_sent_at?: string | null
           service_id?: string | null
+          source?: Json | null
           staff_id?: string | null
           start_at?: string | null
           status?: string
@@ -110,9 +113,50 @@ export type Database = {
           },
         ]
       }
+      checkins: {
+        Row: {
+          client_id: string
+          created_at: string
+          day: string
+          decided_at: string | null
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          day?: string
+          decided_at?: string | null
+          id?: string
+          status?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          day?: string
+          decided_at?: string | null
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkins_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
+          acq_campaign: string | null
+          acq_landing: string | null
+          acq_medium: string | null
+          acq_source: string | null
           birthday_month: number | null
+          card_token: string | null
           created_at: string
           email: string | null
           first_name: string
@@ -122,7 +166,10 @@ export type Database = {
           last_name: string
           last_visit_at: string | null
           notes: string | null
+          openings_categories: string[]
           phone: string
+          referral_code: string | null
+          referred_by: string | null
           sms_opt_in: boolean
           sms_opt_in_at: string | null
           sms_opted_out_at: string | null
@@ -130,10 +177,16 @@ export type Database = {
           stamps: number
           visit_count: number
           wants_conversation: string
+          wants_openings: boolean
         }
         ComputedFields: never
         Insert: {
+          acq_campaign?: string | null
+          acq_landing?: string | null
+          acq_medium?: string | null
+          acq_source?: string | null
           birthday_month?: number | null
+          card_token?: string | null
           created_at?: string
           email?: string | null
           first_name: string
@@ -143,7 +196,10 @@ export type Database = {
           last_name?: string
           last_visit_at?: string | null
           notes?: string | null
+          openings_categories?: string[]
           phone: string
+          referral_code?: string | null
+          referred_by?: string | null
           sms_opt_in?: boolean
           sms_opt_in_at?: string | null
           sms_opted_out_at?: string | null
@@ -151,9 +207,15 @@ export type Database = {
           stamps?: number
           visit_count?: number
           wants_conversation?: string
+          wants_openings?: boolean
         }
         Update: {
+          acq_campaign?: string | null
+          acq_landing?: string | null
+          acq_medium?: string | null
+          acq_source?: string | null
           birthday_month?: number | null
+          card_token?: string | null
           created_at?: string
           email?: string | null
           first_name?: string
@@ -163,7 +225,10 @@ export type Database = {
           last_name?: string
           last_visit_at?: string | null
           notes?: string | null
+          openings_categories?: string[]
           phone?: string
+          referral_code?: string | null
+          referred_by?: string | null
           sms_opt_in?: boolean
           sms_opt_in_at?: string | null
           sms_opted_out_at?: string | null
@@ -171,8 +236,17 @@ export type Database = {
           stamps?: number
           visit_count?: number
           wants_conversation?: string
+          wants_openings?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "clients_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feedback: {
         Row: {
@@ -319,12 +393,16 @@ export type Database = {
           owner_alert_phone: string | null
           quiet_hours_end: string
           quiet_hours_start: string
+          referral_valid_days: number
+          referral_value: number
+          referral_value_type: string
           salon_address: string
           salon_phone: string
           second_visit_valid_days: number
           second_visit_value: number
           second_visit_value_type: string
           sms_from_number: string | null
+          stamp_tag_key: string
           stamps_for_reward: number
           winback_after_days: number
           winback_valid_days: number
@@ -345,12 +423,16 @@ export type Database = {
           owner_alert_phone?: string | null
           quiet_hours_end?: string
           quiet_hours_start?: string
+          referral_valid_days?: number
+          referral_value?: number
+          referral_value_type?: string
           salon_address?: string
           salon_phone?: string
           second_visit_valid_days?: number
           second_visit_value?: number
           second_visit_value_type?: string
           sms_from_number?: string | null
+          stamp_tag_key?: string
           stamps_for_reward?: number
           winback_after_days?: number
           winback_valid_days?: number
@@ -370,12 +452,16 @@ export type Database = {
           owner_alert_phone?: string | null
           quiet_hours_end?: string
           quiet_hours_start?: string
+          referral_valid_days?: number
+          referral_value?: number
+          referral_value_type?: string
           salon_address?: string
           salon_phone?: string
           second_visit_valid_days?: number
           second_visit_value?: number
           second_visit_value_type?: string
           sms_from_number?: string | null
+          stamp_tag_key?: string
           stamps_for_reward?: number
           winback_after_days?: number
           winback_valid_days?: number
@@ -490,6 +576,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      club_random: { Args: { n: number }; Returns: string }
+      club_referral_code: { Args: { p_name: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {

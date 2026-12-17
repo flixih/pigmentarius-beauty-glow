@@ -9,6 +9,9 @@
 - Every outgoing text goes through `sendSms()` in `supabase/functions/_shared/sms.ts`; never call Twilio from anywhere else — consent, allowed hours, the marketing limit and the queue are enforced only there.
 - The public never touches club tables: `/club` and `/reservar` post to the `club-public` function; all club tables are admin-only via `public.is_admin()` (emails in `admins`) — keeps client phone numbers unreadable from the browser.
 - Admin writes that carry business rules (status changes, visits, stamps, rewards, campaigns) go through the `admin-api` function, not direct table updates — keeps counters and reward codes consistent.
+- Every visit is recorded by `complete()` in `admin-api` (stamp, visit count, second-visit, loyalty and referral rewards); new ways to finish a visit (e.g. approving a salon check-in) call it instead of repeating the logic — keeps stamps and rewards from being given twice.
+- Public pages identify a client only by her `card_token` (`/t/:token`, `club-public` action `card`), never by phone, and the response carries no phone, last name or notes.
+- Ad/link attribution lives in `src/lib/attribution.ts` (localStorage `pig_src`); no cookies or pixels.
 - Timed flows live in `sms-cron` (scheduled job `pigmentarius-sms-flows`); add new timed flows there instead of creating more schedules.
 - Text wording lives in the `sms_templates` table, not in code — staff edit it from the panel. Keep each text under ~140 characters with no emojis: `toGsm()` in `_shared/sms.ts` strips emojis and á/í/ó/ú at send time so every text stays one 160-character segment (half the cost of a 70-character Unicode segment).
 - Static landing pages (public/<slug>/) are the ad and search landing pages: every booking link carries `data-book` so ad tags (utm_*, gclid, fbclid) pass through to /reservar.

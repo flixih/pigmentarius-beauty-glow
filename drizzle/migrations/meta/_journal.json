@@ -8,6 +8,13 @@
       "when": 1797468348515,
       "tag": "0000_pigmentarius_club",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797551533779,
+      "tag": "0001_club_cards_checkins_referrals",
+      "breakpoints": true
     }
   ]
 }

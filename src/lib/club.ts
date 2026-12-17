@@ -49,7 +49,7 @@ export const WINDOWS: Record<string, { es: string; en: string }> = {
 };
 
 export const REWARD_TYPES: Record<string, string> = {
-  second_visit: "Segunda visita", loyalty: "Sellos", birthday: "Cumpleaños", winback: "Te extrañamos", manual: "Manual",
+  second_visit: "Segunda visita", loyalty: "Sellos", birthday: "Cumpleaños", winback: "Te extrañamos", manual: "Manual", referral: "Trajo a una amiga",
 };
 
 const TZ = "America/Puerto_Rico";

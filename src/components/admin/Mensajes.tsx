@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { callFn, CATEGORIES, db, fmtDateTime, fullName, q, Row } from "@/lib/club";
+import { callFn, CATEGORIES, db, fmtDateTime, fullName, q, Row, todayPR } from "@/lib/club";
 import { Empty, Field, H, oops, ok, useLoad } from "./ui";
 
-const TABS: [string, string][] = [["in", "Respuestas"], ["queued", "En cola"], ["log", "Registro"], ["campaign", "Campaña"]];
+const TABS: [string, string][] = [["in", "Respuestas"], ["queued", "En cola"], ["log", "Registro"], ["campaign", "Campaña"], ["opening", "Espacio libre"]];
 
 function Campaign() {
   const [f, setF] = useState<Row>({ date: "", message: "Hola {{name}}, este {{date}} tenemos espacios disponibles. Reserva: {{link}} -Pigmentarius", category: "", not_visited_days: "" });
@@ -46,10 +46,50 @@ function Campaign() {
   );
 }
 
+function Opening() {
+  const [f, setF] = useState<Row>({ date: todayPR(), time: "", category: "" });
+  const [preview, setPreview] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: string, v: string) => { setF({ ...f, [k]: v }); setPreview(null); };
+  const call = async (action: string) => {
+    setBusy(true);
+    try {
+      const r = await callFn("admin-api", { action, ...f });
+      if (action === "opening_preview") setPreview(r);
+      else {
+        setPreview(null);
+        ok(r.waiting ? `${r.queued} textos saldrán en el próximo horario permitido` : `${r.queued} textos enviados o en cola`);
+      }
+    } catch (e) { oops(e); } finally { setBusy(false); }
+  };
+  return (
+    <div className="club-card space-y-4">
+      <p className="text-sm" style={{ color: "var(--ink-light)" }}>Se cancela una cita y queda un espacio: avísale a las clientas que pidieron enterarse. Cada una recibe como mucho un aviso al día.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Día"><input className="club-input" type="date" min={todayPR()} value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+        <Field label="Hora"><input className="club-input" placeholder="2:00 PM" maxLength={20} value={f.time} onChange={(e) => set("time", e.target.value)} /></Field>
+      </div>
+      <Field label="Servicio (opcional)"><select className="club-input" value={f.category} onChange={(e) => set("category", e.target.value)}>
+        <option value="">Cualquiera</option>
+        {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select></Field>
+      <button className="club-btn club-btn-ghost w-full" disabled={busy || !f.date || !f.time.trim()} onClick={() => call("opening_preview")}>Ver destinatarias</button>
+      {preview && (
+        <div className="space-y-3">
+          <p style={{ color: "var(--ink)" }}><strong>{preview.count}</strong> clientas lo recibirán{preview.skipped ? ` · ${preview.skipped} ya recibieron un aviso hoy` : ""}.</p>
+          {preview.names?.length > 0 && <p className="text-sm" style={{ color: "var(--ink-light)" }}>{preview.names.join(", ")}{preview.count > preview.names.length ? "…" : ""}</p>}
+          {preview.sample && <p className="club-card text-sm" style={{ background: "var(--cream-alt)", color: "var(--ink)" }}>{preview.sample}</p>}
+          <button className="club-btn w-full" disabled={busy || !preview.count} onClick={() => call("opening_send")}>Enviar a {preview.count}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Mensajes() {
   const [tab, setTab] = useState("in");
   const { data, reload } = useLoad(async () => {
-    if (tab === "campaign") return [];
+    if (tab === "campaign" || tab === "opening") return [];
     let qq = db.from("sms_messages").select("*, clients(first_name, last_name)").order("created_at", { ascending: false }).limit(200);
     if (tab === "in") qq = qq.eq("direction", "in");
     if (tab === "queued") qq = qq.eq("status", "queued");
@@ -68,7 +108,7 @@ export default function Mensajes() {
       <div className="flex gap-1 mb-4 overflow-x-auto no-scroll" role="tablist">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className="club-tab" onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      {tab === "campaign" ? <Campaign /> : !data ? <Empty>Cargando…</Empty> : data.length === 0 ? <Empty>Nada aquí.</Empty> : (
+      {tab === "campaign" ? <Campaign /> : tab === "opening" ? <Opening /> : !data ? <Empty>Cargando…</Empty> : data.length === 0 ? <Empty>Nada aquí.</Empty> : (
         <div className="space-y-2">
           {data.map((m: Row) => (
             <div key={m.id} className="club-card text-sm">

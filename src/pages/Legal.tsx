@@ -12,7 +12,7 @@ const PHONE = "(787) 826-1684";
 const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
   privacidad: {
     es: { title: "Política de privacidad", desc: "Cómo Pigmentarius Hair & Brow Salon trata tus datos personales.", body: [
-      ["Qué datos recogemos", ["Si nos envías una solicitud de cita, recogemos: nombre, apellido, teléfono o email, servicio, fecha y hora deseadas y tu mensaje. Hoy la forma principal de reservar es por teléfono o Fresha."]],
+      ["Qué datos recogemos", ["Si nos envías una solicitud de cita, recogemos: nombre, apellido, teléfono o email, servicio, fecha y hora deseadas y tu mensaje. Hoy la forma principal de reservar es por teléfono o Fresha.", "Junto con tu registro al Club o tu solicitud de cita guardamos qué enlace o anuncio te trajo al sitio (por ejemplo, “Instagram” o el nombre de una campaña), sin cookies ni píxeles de seguimiento."]],
       ["Cómo se procesan", [`La solicitud se envía mediante una función de nuestro servidor (send-booking, alojada en Supabase) que la reenvía por email a ${EMAIL}.`]],
       ["Para qué y por cuánto tiempo", ["Usamos los datos solo para coordinar tu cita y los guardamos el tiempo necesario para ello. No vendemos ni compartimos tus datos."]],
       ["Terceros", ["Proveedor de hosting del sitio, Supabase (procesamiento del formulario) y Google Maps solo si abres el enlace o cargas el mapa. Los enlaces a Instagram, Facebook y Fresha te llevan a sitios con sus propias políticas."]],
@@ -22,7 +22,7 @@ const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
       ["Global Privacy Control", ["Respetamos la señal Global Privacy Control. No usamos analítica, publicidad ni píxeles de seguimiento."]],
     ]},
     en: { title: "Privacy policy", desc: "How Pigmentarius Hair & Brow Salon handles your personal data.", body: [
-      ["What we collect", ["If you send an appointment request we collect: first name, last name, phone or email, service, preferred date and time, and your message. Today the main way to book is by phone or Fresha."]],
+      ["What we collect", ["If you send an appointment request we collect: first name, last name, phone or email, service, preferred date and time, and your message. Today the main way to book is by phone or Fresha.", "Together with your Club sign-up or booking request we keep which link or ad brought you to the site (for example “Instagram” or a campaign name), with no cookies or tracking pixels."]],
       ["How it is processed", [`The request is sent through a server function (send-booking, hosted on Supabase) that forwards it by email to ${EMAIL}.`]],
       ["Purpose and retention", ["We use the data only to schedule your appointment and keep it as long as needed for that. We do not sell or share your data."]],
       ["Third parties", ["Website hosting, Supabase (form processing) and Google Maps only if you open the link or load the map. Instagram, Facebook and Fresha links lead to sites with their own policies."]],
@@ -34,11 +34,11 @@ const DOCS: Record<LegalSlug, Record<"es" | "en", Doc>> = {
   },
   cookies: {
     es: { title: "Política de cookies", desc: "Almacenamiento que usa el sitio de Pigmentarius.", body: [
-      ["Solo almacenamiento esencial", ["No usamos cookies de analítica ni publicidad. El sitio guarda en tu navegador (localStorage) únicamente: tu preferencia de idioma, tu preferencia de tema y, si aplica, tu elección de consentimiento."]],
+      ["Solo almacenamiento esencial", ["No usamos cookies de analítica ni publicidad. El sitio guarda en tu navegador (localStorage) únicamente: tu preferencia de idioma, tu preferencia de tema y, si aplica, tu elección de consentimiento, el enlace o anuncio por el que llegaste (30 días) y el enlace de tu tarjeta del Club."]],
       ["Cómo borrarlo", ["Puedes borrarlo en la configuración de tu navegador en cualquier momento."]],
     ]},
     en: { title: "Cookie policy", desc: "Storage used by the Pigmentarius website.", body: [
-      ["Essential storage only", ["We use no analytics or advertising cookies. The site stores in your browser (localStorage) only: your language preference, your theme preference and, if applicable, your consent choice."]],
+      ["Essential storage only", ["We use no analytics or advertising cookies. The site stores in your browser (localStorage) only: your language preference, your theme preference and, if applicable, your consent choice, the link or ad you arrived from (30 days) and your Club card link."]],
       ["How to clear it", ["You can clear it in your browser settings at any time."]],
     ]},
   },

@@ -3,6 +3,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ClubShell, PrefPicker, Consent, Done } from "@/components/club/ClubShell";
 import { callFn, todayPR, WINDOWS, Row } from "@/lib/club";
+import { getAttribution } from "@/lib/attribution";
 
 const Reservar = () => {
   const { lang } = useLanguage();
@@ -11,7 +12,8 @@ const Reservar = () => {
   const [services, setServices] = useState<Row[]>([]);
   const [f, setF] = useState({ name: "", phone: "", service_id: "", date: "", window: "morning", pref: "depends", consent: false, website: "" });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<Row | null>(null);
+  const [openings, setOpenings] = useState(false);
   const [err, setErr] = useState("");
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
 
@@ -36,11 +38,13 @@ const Reservar = () => {
     }
     setBusy(true);
     try {
-      await callFn("club-public", {
-        action: "booking", name: f.name, phone: f.phone, language: lang, wants_conversation: f.pref, service_id: f.service_id,
+      const attribution = getAttribution();
+      const ref = new URLSearchParams(window.location.search).get("ref") || attribution?.ref || "";
+      const r = await callFn("club-public", {
+        action: "booking", ref, attribution, name: f.name, phone: f.phone, language: lang, wants_conversation: f.pref, service_id: f.service_id,
         preferred_date: f.date, preferred_window: f.window, consent: f.consent, website: f.website,
       });
-      setDone(true);
+      setDone(r);
     } catch {
       setErr(es ? "No pudimos enviar tu solicitud. Revisa los datos o llámanos al (787) 826-1684." : "We couldn't send your request. Check your details or call us at (787) 826-1684.");
     } finally {
@@ -48,11 +52,24 @@ const Reservar = () => {
     }
   };
 
+  const toggleOpenings = async (on: boolean) => {
+    setOpenings(on);
+    try { await callFn("club-public", { action: "openings", appointment_id: done?.appointment_id, on }); } catch { setOpenings(!on); }
+  };
+
   return (
     <ClubShell eyebrow="Pigmentarius Hair & Brow Salon" title={es ? "Reserva tu" : "Book your"} accent={es ? "cita" : "appointment"}
       intro={es ? "Dinos qué servicio quieres y cuándo te conviene. Abrimos de martes a sábado, 9:00 AM a 5:00 PM." : "Tell us which service you'd like and when suits you. We're open Tuesday to Saturday, 9:00 AM to 5:00 PM."}>
       {done ? (
-        <Done title={es ? "¡Solicitud recibida!" : "Request received!"} text={es ? "Te confirmamos por texto." : "We'll confirm by text."} />
+<div className="space-y-5">
+          <Done title={es ? "¡Solicitud recibida!" : "Request received!"} text={es ? "Te confirmamos por texto." : "We'll confirm by text."} />
+          {done.appointment_id && (
+            <label className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
+              <input type="checkbox" checked={openings} onChange={(e) => toggleOpenings(e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />
+              <span>{es ? "Avísame por texto si se abre un espacio antes" : "Text me if an earlier spot opens up"}</span>
+            </label>
+          )}
+        </div>
       ) : (
         <form onSubmit={submit} className="space-y-6">
           <label className="block"><span className="club-label">{es ? "Nombre y apellido" : "Full name"}</span>

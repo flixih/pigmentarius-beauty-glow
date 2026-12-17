@@ -14,6 +14,8 @@ import Club from "./pages/Club.tsx";
 import Reservar from "./pages/Reservar.tsx";
 
 const Admin = lazy(() => import("./pages/Admin.tsx"));
+const Card = lazy(() => import("./pages/Card.tsx"));
+const Sello = lazy(() => import("./pages/Sello.tsx"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
 
 const queryClient = new QueryClient();
@@ -36,6 +38,8 @@ const App = () => (
               <Route path="/accesibilidad" element={<Legal slug="accesibilidad" />} />
               <Route path="/club" element={<Club />} />
               <Route path="/reservar" element={<Reservar />} />
+              <Route path="/t/:token" element={<Suspense fallback={null}><Card /></Suspense>} />
+              <Route path="/sello" element={<Suspense fallback={null}><Sello /></Suspense>} />
               <Route path="/admin" element={<Suspense fallback={null}><Admin /></Suspense>} />
               <Route path="/reset-password" element={<Suspense fallback={null}><ResetPassword /></Suspense>} />
               <Route path="*" element={<NotFound />} />

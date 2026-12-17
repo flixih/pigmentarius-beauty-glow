@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CATEGORIES, db, q, Row } from "@/lib/club";
+import QRCode from "qrcode";
+import { callFn, CATEGORIES, db, q, Row } from "@/lib/club";
 import { Empty, Field, H, oops, ok, useLoad } from "./ui";
 
 const FIELDS: [string, string, string][] = [
@@ -7,6 +8,7 @@ const FIELDS: [string, string, string][] = [
   ["stamps_for_reward", "Sellos para recompensa", "number"], ["loyalty_reward_value", "Sellos · valor", "number"], ["loyalty_reward_value_type", "Sellos · tipo", "vt"], ["loyalty_valid_days", "Sellos · días válidos", "number"],
   ["birthday_reward_value", "Cumpleaños · valor", "number"], ["birthday_reward_value_type", "Cumpleaños · tipo", "vt"],
   ["winback_after_days", "Te extrañamos · tras días sin visita", "number"], ["winback_value", "Te extrañamos · valor", "number"], ["winback_value_type", "Te extrañamos · tipo", "vt"], ["winback_valid_days", "Te extrañamos · días válidos", "number"],
+  ["referral_value", "Trae a una amiga · valor", "number"], ["referral_value_type", "Trae a una amiga · tipo", "vt"], ["referral_valid_days", "Trae a una amiga · días válidos", "number"],
   ["quiet_hours_start", "Enviar textos desde", "time"], ["quiet_hours_end", "Enviar textos hasta", "time"],
   ["owner_alert_phone", "Celular de la dueña para alertas (+1787…)", "tel"], ["sms_from_number", "Número de Twilio que envía (+1…)", "tel"],
   ["google_review_url", "Enlace de reseñas de Google", "text"], ["salon_phone", "Teléfono del salón", "text"], ["salon_address", "Dirección en los textos", "text"], ["booking_link", "Enlace para reservar", "text"],
@@ -46,6 +48,35 @@ function SettingsForm({ init }: { init: Row }) {
       <Field label="Dirección para las respuestas (pégala en Twilio → “A message comes in”)">
         <input className="club-input" readOnly value={hook} onFocus={(e) => e.target.select()} />
       </Field>
+    </div>
+  );
+}
+
+function NfcBlock({ init }: { init: string }) {
+  const [key, setKey] = useState(init);
+  const [qr, setQr] = useState("");
+  const url = `https://pigmentariuspr.com/sello?k=${key}`;
+  useEffect(() => {
+    QRCode.toDataURL(url, { width: 900, margin: 2, errorCorrectionLevel: "M" }).then(setQr).catch(oops);
+  }, [url]);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); ok("Enlace copiado"); } catch { window.prompt("Copia el enlace:", url); }
+  };
+  const rotate = async () => {
+    if (!window.confirm("¿Cambiar la clave? Las placas NFC y los códigos QR que ya tienes dejarán de funcionar y tendrás que imprimir y grabar los nuevos.")) return;
+    try { const r = await callFn("admin-api", { action: "rotate_tag_key" }); setKey(r.key); ok("Clave nueva lista"); } catch (e) { oops(e); }
+  };
+  return (
+    <div className="club-card space-y-3">
+      <p className="text-sm" style={{ color: "var(--ink-mid)" }}>La clienta acerca su teléfono a la placa o escanea el código, pide su sello y tú lo apruebas en “Hoy”.</p>
+      <Field label="Enlace de la placa y del código QR"><input className="club-input" readOnly value={url} onFocus={(e) => e.target.select()} /></Field>
+      {qr && <img src={qr} alt="Código QR para pedir el sello en el salón" width={220} height={220} style={{ border: "1px solid hsl(var(--border))", borderRadius: 8 }} />}
+      <div className="flex flex-wrap gap-2">
+        {qr && <a className="club-btn club-btn-sm" href={qr} download="pigmentarius-sello-qr.png">Descargar QR (PNG)</a>}
+        <button className="club-btn club-btn-sm club-btn-ghost" onClick={copy}>Copiar enlace</button>
+        <button className="club-btn club-btn-sm club-btn-ghost" onClick={rotate}>Cambiar clave</button>
+      </div>
+      <p className="text-xs" style={{ color: "var(--ink-light)" }}>Para la placa NFC: copia el enlace y grábalo en la calcomanía con la app gratuita NFC Tools (Escribir → Añadir registro → URL).</p>
     </div>
   );
 }
@@ -129,6 +160,9 @@ export default function Ajustes() {
     <div>
       <H>Ajustes</H>
       <SettingsForm init={data.settings} />
+
+      <H>Placa NFC y código QR</H>
+      <NfcBlock init={data.settings.stamp_tag_key} />
 
       <H>Equipo</H>
       <div className="space-y-3">

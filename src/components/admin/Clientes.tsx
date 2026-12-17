@@ -15,9 +15,11 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
       q(db.from("appointments").select("*, services(name_es), staff(name)").eq("client_id", id).order("start_at", { ascending: false, nullsFirst: true }).limit(30)),
       q(db.from("rewards").select("*").eq("client_id", id).order("created_at", { ascending: false })),
       q(db.from("sms_messages").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(40)),
-      q<Row>(db.from("settings").select("stamps_for_reward").single()),
+      q<Row>(db.from("settings").select("stamps_for_reward, booking_link").single()),
     ]);
-    return { client, appts, rewards, sms, goal: stg.stamps_for_reward };
+    let origin = "https://pigmentariuspr.com";
+    try { origin = new URL(stg.booking_link).origin; } catch { /* keep default */ }
+    return { client, appts, rewards, sms, goal: stg.stamps_for_reward, cardUrl: client.card_token ? `${origin}/t/${client.card_token}` : "" };
   }, [id]);
   const [edit, setEdit] = useState<Row | null>(null);
   const [text, setText] = useState("");
@@ -47,7 +49,17 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
         <span className="club-chip">{data.client.visit_count} visitas</span>
         <span className={`club-chip ${optedIn ? "club-chip-ok" : "club-chip-bad"}`}>{optedIn ? "Recibe textos" : "Sin textos"}</span>
         <a className="club-chip" href={`tel:${data.client.phone}`}>{data.client.phone}</a>
+        {data.client.referral_code && <span className="club-chip" title="Su código para invitar amigas">Invita con {data.client.referral_code}</span>}
+        {data.client.wants_openings && <span className="club-chip">Quiere avisos de espacios</span>}
       </div>
+      {data.cardUrl && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          <button className="club-btn club-btn-sm club-btn-ghost" onClick={async () => {
+            try { await navigator.clipboard.writeText(data.cardUrl); ok("Enlace copiado"); } catch { window.prompt("Copia el enlace:", data.cardUrl); }
+          }}>Copiar enlace de su tarjeta</button>
+          {optedIn && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => run(() => callFn("admin-api", { action: "send_card", client_id: id }), "Tarjeta enviada o en cola")}>Enviarle su tarjeta por texto</button>}
+        </div>
+      )}
 
       <div className="club-card space-y-3">
         <div className="grid grid-cols-2 gap-2">
