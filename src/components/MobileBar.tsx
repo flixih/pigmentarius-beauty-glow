@@ -22,11 +22,11 @@ const MobileBar = () => {
 
   return (
     <div className="mbar md:hidden fixed inset-x-0 bottom-0 z-40" data-show={show} aria-hidden={!show}
-      style={{ background: "var(--cream)", borderTop: "1px solid var(--line)", padding: "10px 16px calc(10px + env(safe-area-inset-bottom))" }}>
+      style={{ background: "#FFF5EC", color: "#170D10", borderTop: "1px solid #E6D5C8", padding: "10px 16px calc(10px + env(safe-area-inset-bottom))" }}>
       <div className="flex items-center gap-2.5">
-        <Link to="/reservar" tabIndex={show ? 0 : -1} className="btn flex-1" style={{ minHeight: 48 }}>{es ? "Reservar cita" : "Book"}</Link>
-        <a href={FACTS.tel} tabIndex={show ? 0 : -1} className="btn btn-line" style={{ minHeight: 48, padding: "0 16px" }}><Phone size={17} aria-hidden="true" />{es ? "Llamar" : "Call"}</a>
-        <a href={FACTS.maps} target="_blank" rel="noopener noreferrer" tabIndex={show ? 0 : -1} aria-label={es ? "Cómo llegar" : "Directions"} className="btn btn-line" style={{ minHeight: 48, padding: "0 15px" }}><MapPin size={18} aria-hidden="true" /></a>
+        <Link to="/reservar" tabIndex={show ? 0 : -1} className="btn btn-hot flex-1" style={{ minHeight: 48 }}>{es ? "Reservar cita" : "Book"}</Link>
+        <a href={FACTS.tel} tabIndex={show ? 0 : -1} className="btn" style={{ minHeight: 48, padding: "0 16px", background: "transparent", color: "#170D10", boxShadow: "inset 0 0 0 1.5px #170D10" }}><Phone size={17} aria-hidden="true" />{es ? "Llamar" : "Call"}</a>
+        <a href={FACTS.maps} target="_blank" rel="noopener noreferrer" tabIndex={show ? 0 : -1} aria-label={es ? "Cómo llegar" : "Directions"} className="btn" style={{ minHeight: 48, padding: "0 15px", background: "transparent", color: "#170D10", boxShadow: "inset 0 0 0 1.5px #170D10" }}><MapPin size={18} aria-hidden="true" /></a>
       </div>
       <style>{`
         .mbar { transform: translateY(110%); transition: transform 220ms var(--ease-out); }

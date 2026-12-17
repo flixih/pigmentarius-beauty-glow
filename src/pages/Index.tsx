@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ServicesSection from "@/components/ServicesSection";
@@ -11,6 +10,7 @@ import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import MobileBar from "@/components/MobileBar";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useReveals, useSectionTheme } from "@/lib/motion";
 
 const Index = () => {
   usePageMeta(
@@ -19,20 +19,11 @@ const Index = () => {
     "/",
   );
 
-  // Photos marked .reveal unroll once as they enter the screen. Text never waits for this.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
-    const root = document.documentElement;
-    root.classList.add("js-reveal");
-    const obs = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("is-in"); obs.unobserve(e.target); }
-    }), { rootMargin: "0px 0px -12% 0px" });
-    document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
-    return () => { obs.disconnect(); root.classList.remove("js-reveal"); };
-  }, []);
+  useSectionTheme(); // the page takes the colour of the section on screen
+  useReveals();      // headlines, photos and text settle in the first time they are seen
 
   return (
-    <div style={{ background: "var(--cream)" }}>
+    <div>
       <Navbar />
       <main id="main">
         <HeroSection />

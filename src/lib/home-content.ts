@@ -2,6 +2,7 @@
 // photos, service rows, gallery order and reviews. Business facts mirror scripts/seo-data.mjs.
 
 import coverMain from "@/assets/pg-07.webp";
+import coverCutout from "@/assets/cover-cutout.webp";
 import coverSide from "@/assets/copper-hair.webp";
 
 import pg01 from "@/assets/pg-01.webp";
@@ -41,7 +42,7 @@ export const FACTS = {
   facebook: "https://www.facebook.com/pigmentariuspr/",
 };
 
-export const COVER = { main: coverMain, side: coverSide };
+export const COVER = { main: coverMain, side: coverSide, cutout: coverCutout };
 
 // `cat` matches the service category in the booking form, so a row can preselect it.
 export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
@@ -55,8 +56,10 @@ export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
   { cat: "nails", img: svcPedi, name: { es: "Uñas & Pedicura", en: "Nails & Pedicure" }, desc: { es: "Shellac, gel y pedicura.", en: "Shellac, gel and pedicure." } },
 ];
 
-// Real work only, in the order it appears in the lookbook.
-export const LOOKBOOK: string[] = [coverMain, pg03, pg01, pg08, coverSide, pg06, pg09, redCurls, pg05, straight, pg10, pg04, pg02, pg11, pg12, pg13];
+// Real work only, in the order it appears in the lookbook. Files are in src/assets/look
+// (same size, lightly colour-corrected copies of the salon's own photos).
+const look = import.meta.glob("@/assets/look/*.webp", { eager: true, import: "default" }) as Record<string, string>;
+export const LOOKBOOK: string[] = Object.keys(look).sort().map((k) => look[k]);
 
 export const REVIEWS: L[] = [
   { es: "Viajé desde Pennsylvania y finalmente logré el rubio que siempre quise. El Botox capilar con colágeno quedó absolutamente hermoso.", en: "I flew from Pennsylvania and finally got the blonde I always wanted. The collagen hair Botox was absolutely beautiful." },

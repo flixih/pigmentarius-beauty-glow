@@ -18,14 +18,14 @@ const Footer = () => {
   const dim = "rgba(255,252,250,0.72)";
 
   return (
-    <footer id="pie" style={{ background: "var(--night)", color: "var(--cream)" }} className="overflow-hidden">
+    <footer id="pie" data-theme="ink" style={{ background: "#120A0D", color: "#FFF5EC", ["--bg" as string]: "#120A0D", ["--fg" as string]: "#FFF5EC", ["--accent" as string]: "#FF3D9A" }} className="overflow-hidden relative">
       <div className="wrap pt-16 md:pt-24">
         <div className="grid grid-cols-12 gap-x-8 gap-y-10">
           <div className="col-span-12 md:col-span-5">
-            <p className="font-serif" style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", lineHeight: 1.1, fontStyle: "italic", maxWidth: "16em", textWrap: "balance" }}>
+            <p className="script" style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.7rem)", lineHeight: 1.08, maxWidth: "15em", textWrap: "balance" }}>
               {es ? "Cabello y cejas en Añasco, desde hace más de 20 años." : "Hair and brows in Añasco, for over 20 years."}
             </p>
-            <Link to="/reservar" className="btn mt-8">{es ? "Reservar cita" : "Book appointment"}</Link>
+            <Link to="/reservar" className="btn btn-hot mt-8">{es ? "Reservar cita" : "Book appointment"}</Link>
           </div>
 
           <nav aria-label={es ? "Pie de página" : "Footer"} className="col-span-6 md:col-span-3 md:col-start-7">
@@ -55,8 +55,8 @@ const Footer = () => {
         </div>
       </div>
 
-      <div className="wrap" style={{ color: "rgba(255,252,250,0.14)" }}>
-        <Masthead as="div" className="mt-10 -mb-[2.2vw]" />
+      <div className="wrap" style={{ color: "#FF3D9A" }}>
+        <Masthead as="div" className="mt-12 md:mt-16 -mb-[1.4vw]" />
       </div>
 
       <style>{`

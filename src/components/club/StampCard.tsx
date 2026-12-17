@@ -138,10 +138,10 @@ const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, 
           <div className="sc-sheen" aria-hidden="true" />
         </div>
         {/* back */}
-        <div className="sc-face" style={{ ...face, transform: "rotateY(180deg)", background: "var(--pink)", color: "#fff" }}>
+        <div className="sc-face" style={{ ...face, transform: "rotateY(180deg)", background: "#FFF5EC", color: "#170D10" }}>
           <div className="sc-grain" aria-hidden="true" />
           <div className="relative h-full flex flex-col items-center justify-center text-center" style={{ padding: "8%" }}>
-            <p className="font-serif" style={{ fontSize: "clamp(1.5rem, 8.5cqw, 2.6rem)", fontStyle: "italic", lineHeight: 1 }}>{es ? "¡Tarjeta llena!" : "Card complete!"}</p>
+            <p className="font-serif" style={{ fontSize: "clamp(1.5rem, 9cqw, 2.9rem)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "-0.02em", lineHeight: 0.95, color: "#C2186B" }}>{es ? "¡Tarjeta llena!" : "Card complete!"}</p>
             <p className="mt-3" style={{ fontSize: "clamp(0.8rem, 3.6cqw, 1.05rem)", fontWeight: 500, maxWidth: "24ch" }}>{reward ?? (es ? "Tu recompensa te espera en el salón." : "Your reward is waiting at the salon.")}</p>
           </div>
           <div className="sc-sheen" aria-hidden="true" />
@@ -150,7 +150,7 @@ const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, 
 
       <style>{`
         .sc-wrap { container-type: inline-size; }
-        .sc-face { box-shadow: 0 28px 50px -22px rgba(27,17,20,0.55), 0 10px 20px -12px rgba(27,17,20,0.35), inset 0 0 0 1px rgba(255,252,250,0.1); }
+        .sc-face { box-shadow: 0 40px 70px -28px rgba(23,13,16,0.7), 0 14px 26px -14px rgba(23,13,16,0.45), inset 0 0 0 1px rgba(255,252,250,0.1); }
         .sc-grain { position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E"); }
         .sc-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(60% 80% at var(--sx, 50%) var(--sy, 50%), rgba(255,255,255,0.55), rgba(255,255,255,0) 70%); }
         .sc-slot { position: relative; width: 15.5%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,252,250,0.35); }
