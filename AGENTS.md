@@ -12,10 +12,11 @@
 - Timed flows live in `sms-cron` (scheduled job `pigmentarius-sms-flows`); add new timed flows there instead of creating more schedules.
 - Text wording lives in the `sms_templates` table, not in code — staff edit it from the panel.
 
-## Design rules ("Pigmento" — the home page is a magazine cover)
-- Tokens live in `src/index.css`: paper `--cream`, ink `--ink`, one accent `--pink` (#C2186B), hairlines `--line`, black `--night`, card `--teal`. No gold, no gradients on text, no glows, no glass blur — the colour on the page comes from the hair in the photos.
-- Type: `.display` / `.font-serif` = Bodoni Moda (28px and up only), body = Hanken Grotesk; both self-hosted in `src/assets/fonts` (no Google Fonts import). Emphasis inside a heading is `<em>` in ink, never pink.
-- Never add: eyebrow labels above headings, pill tags on photos, same-size card grids, emoji as icons, floating/looping decoration, fade-up on every section. Photos are sharp (2px radius, no shadow); use `.btn`, `.btn-line`, `.tlink` for actions.
-- Home content (cover photos, service rows, lookbook order, reviews, hours) is edited in `src/lib/home-content.ts`, not inside components — keep facts there in sync with `scripts/seo-data.mjs`.
-- Motion: only transform/opacity/clip-path with `--ease-out`; one intro on the cover (once per session); hover effects only inside `@media (hover: hover) and (pointer: fine)`; respect prefers-reduced-motion.
+## Design rules (keep it simple and usable, like a good salon site)
+- Palette in `src/index.css`: deep berry `--berry` / `--berry-deep`, warm cream `--cream` / `--paper`, text `--ink`, buttons `--pink`, small gold details `--gold` (on dark) / `--gold-dark` (on light). Sections alternate with `.sec-dark`, `.sec-light`, `.sec-paper`; inside them use `var(--fg)`, `var(--fg2)`, `var(--rule)`.
+- Type: headings use `.display` (Fraunces, soft, weight 600, normal case; the `<em>` inside is the italic accent), small labels use `.kicker`, body is Hanken Grotesk. Fonts are self-hosted in `src/assets/fonts`.
+- Every section follows the same familiar shape: kicker, heading, content, one clear button. Buttons are `.btn` (pink) and `.btn-line` (outline); round `.arrow` buttons move the carousels (`src/components/Carousel.tsx`).
+- No experiments: no scroll-jacking or pinned sections, no cursor-following elements, no giant overlapping type, no colour changes on scroll. Motion is only `.settle` (elements ease in once) plus small hover/press feedback, and it must respect prefers-reduced-motion.
+- Photos are the salon's real work (`src/assets/look/*.webp` for the gallery). Never use stock or AI-generated images as if they were the salon's work, and never alter the hair in a client photo.
+- Home content (service cards, reviews, hours, facts) is edited in `src/lib/home-content.ts`; keep facts in sync with `scripts/seo-data.mjs`.
 - `.btn`/`.tlink` set `display`, so never combine them with Tailwind `hidden`/`md:hidden` on the same element — wrap them instead.

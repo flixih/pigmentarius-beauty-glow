@@ -14,7 +14,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        serif: ["'Bodoni Moda'", "Didot", "Georgia", "serif"],
+        serif: ["'Fraunces'", "Georgia", "serif"],
         sans: ["'Hanken Grotesk'", "system-ui", "sans-serif"],
       },
       colors: {

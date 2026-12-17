@@ -2,7 +2,6 @@
 // photos, service rows, gallery order and reviews. Business facts mirror scripts/seo-data.mjs.
 
 import coverMain from "@/assets/pg-07.webp";
-import coverCutout from "@/assets/cover-cutout.webp";
 import coverSide from "@/assets/copper-hair.webp";
 
 import pg01 from "@/assets/pg-01.webp";
@@ -42,7 +41,7 @@ export const FACTS = {
   facebook: "https://www.facebook.com/pigmentariuspr/",
 };
 
-export const COVER = { main: coverMain, side: coverSide, cutout: coverCutout };
+export const COVER = { main: coverMain, side: coverSide };
 
 // `cat` matches the service category in the booking form, so a row can preselect it.
 export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import StampCard from "@/components/club/StampCard";
-import Rise from "@/components/Rise";
 
 const TOTAL = 5;
 
@@ -29,39 +28,39 @@ const ClubSection = () => {
   };
   const reset = () => { setFlipped(false); setFresh(null); timers.current.push(window.setTimeout(() => setStamps(0), 350)); };
 
+  const perks = es
+    ? ["Un sello por cada visita", "Un regalo para tu segunda visita", "Recompensa cuando llenas la tarjeta", "Un detalle en tu mes de cumpleaños"]
+    : ["A stamp for every visit", "A gift for your second visit", "A reward when you fill the card", "A treat in your birthday month"];
+
   return (
-    <section id="club" data-theme="magenta" className="py-24 md:py-40 overflow-hidden">
-      <div className="wrap grid grid-cols-12 gap-y-14 gap-x-8 lg:gap-x-16 items-center">
-        <div className="col-span-12 lg:col-span-6">
-          <Rise className="display" style={{ fontSize: "clamp(3rem, 8.4vw, 8.5rem)" }}
-            lines={es ? ["Cada", "visita", "cuenta."] : ["Every", "visit", "counts."]} />
-          <p className="settle prose-p mt-8" style={{ fontSize: "1.125rem" }}>
-            {es
-              ? "En el Club Pigmentarius cada visita es un sello en tu tarjeta. Cuando la llenas, te llevas una recompensa. Si es tu primera vez, te espera un regalo para tu segunda visita."
-              : "In the Pigmentarius Club every visit is a stamp on your card. Fill it and you earn a reward. If it's your first time, a gift is waiting for your second visit."}
-          </p>
-          <p className="settle prose-p mt-4" style={{ ["--d" as string]: 1 }}>
-            {es ? "La tarjeta vive en tu teléfono. Sin app y sin papelitos que se pierden." : "The card lives on your phone. No app, and no paper cards to lose."}
-          </p>
-          <div className="settle mt-10" style={{ ["--d" as string]: 2 }}>
-            <Link to="/club" className="btn">{es ? "Unirme al Club" : "Join the Club"}<ArrowRight size={17} aria-hidden="true" /></Link>
-          </div>
+    <section id="club" className="sec sec-dark overflow-hidden">
+      <div className="wrap grid grid-cols-12 gap-y-12 gap-x-8 lg:gap-x-16 items-center">
+        <div className="settle col-span-12 lg:col-span-6">
+          <p className="kicker">Club Pigmentarius</p>
+          <h2 className="display h2 mt-3">{es ? <>Tu lealtad <em>tiene premio</em></> : <>Your loyalty <em>pays off</em></>}</h2>
+          <p className="prose-p mt-5">{es ? "Gratis y en un minuto. La tarjeta vive en tu teléfono, sin app y sin papelitos que se pierden." : "Free and takes a minute. The card lives on your phone, no app and no paper cards to lose."}</p>
+          <ul className="mt-6 space-y-3">
+            {perks.map((t) => (
+              <li key={t} className="flex items-start gap-3"><Check size={20} aria-hidden="true" className="mt-0.5 shrink-0" style={{ color: "var(--gold)" }} /><span>{t}</span></li>
+            ))}
+          </ul>
+          <Link to="/club" className="btn mt-9">{es ? "Quiero ser del Club" : "Join the Club"}<ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
 
-        <div className="col-span-12 lg:col-span-6">
-          <div className="mx-auto w-full max-w-[520px] lg:rotate-[-4deg]">
+        <div className="settle col-span-12 lg:col-span-6" style={{ ["--d" as string]: 1 }}>
+          <div className="mx-auto w-full max-w-[470px]">
             <button type="button" onClick={stamp} disabled={full} className="block w-full text-left" style={{ cursor: full ? "default" : "pointer" }}
               aria-label={es ? "Tarjeta de ejemplo. Toca para poner un sello." : "Sample card. Tap to add a stamp."}>
               <StampCard name={es ? "Princesa" : "Princess"} stamps={stamps} total={TOTAL} fresh={fresh} flipped={flipped} lang={lang} />
             </button>
-          </div>
-          <div className="mx-auto w-full max-w-[520px] flex items-center justify-between mt-9">
-            <p className="label" style={{ color: "var(--fg)" }} aria-live="polite">
-              {full ? (es ? "Así se siente llenarla" : "That's how filling it feels") : (es ? "Pruébala: toca la tarjeta" : "Try it: tap the card")}
-            </p>
-            {full
-              ? <button type="button" onClick={reset} className="tlink">{es ? "Otra vez" : "Again"}</button>
-              : <button type="button" onClick={stamp} className="btn btn-line" style={{ minHeight: 46, padding: "0 20px" }}>{es ? "Poner sello" : "Add a stamp"}</button>}
+            <div className="flex items-center justify-between gap-4 mt-8">
+              <p className="text-[0.95rem]" style={{ color: "var(--fg2)" }} aria-live="polite">
+                {full ? (es ? "Así se siente llenarla." : "That's how filling it feels.") : (es ? "Pruébala: toca la tarjeta." : "Try it: tap the card.")}
+              </p>
+              {full
+                ? <button type="button" onClick={reset} className="tlink">{es ? "Otra vez" : "Again"}</button>
+                : <button type="button" onClick={stamp} className="btn btn-line" style={{ minHeight: 46, padding: "0 20px" }}>{es ? "Poner sello" : "Add a stamp"}</button>}
+            </div>
           </div>
         </div>
       </div>

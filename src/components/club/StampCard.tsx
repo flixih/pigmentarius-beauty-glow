@@ -28,9 +28,9 @@ const Stamp = ({ on, fresh, i }: { on: boolean; fresh: boolean; i: number }) => 
             </filter>
           </defs>
           <g filter={`url(#sc-rough-${i})`}>
-            <circle cx="24" cy="24" r="21" fill="#D81B78" />
+            <circle cx="24" cy="24" r="21" fill="#D6337F" />
             <circle cx="24" cy="24" r="17.2" fill="none" stroke="#FFFCFA" strokeWidth="0.8" opacity="0.85" />
-            <text x="24.5" y="32" textAnchor="middle" fontFamily="'Bodoni Moda', Didot, Georgia, serif" fontStyle="italic" fontWeight="500" fontSize="23" fill="#FFFCFA">P</text>
+            <text x="24.5" y="32" textAnchor="middle" fontFamily="'Fraunces', Georgia, serif" fontStyle="italic" fontWeight="500" fontSize="23" fill="#FFFCFA">P</text>
           </g>
         </svg>
       </span>
@@ -118,12 +118,12 @@ const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, 
     <div ref={wrap} className={`sc-wrap ${className}`} style={{ perspective: 1100, touchAction: "pan-y" }}>
       <div ref={card} className="sc-card" style={{ position: "relative", width: "100%", aspectRatio: "1.586 / 1", transformStyle: "preserve-3d", willChange: "transform" }}>
         {/* front */}
-        <div className="sc-face" style={{ ...face, background: "var(--teal)", color: "var(--cream)" }}>
+        <div className="sc-face" style={{ ...face, background: "#FFFAF5", color: "#2B0F1F" }}>
           <div className="sc-grain" aria-hidden="true" />
           <div className="relative h-full flex flex-col justify-between" style={{ padding: "7% 7.5% 6.5%" }}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className="font-serif" style={{ fontSize: "clamp(1.05rem, 5.2cqw, 1.6rem)", fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1 }}>
-                Pigmentarius <em style={{ fontWeight: 400 }}>Club</em>
+              <p className="font-serif" style={{ fontSize: "clamp(1.05rem, 5.2cqw, 1.6rem)", fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1 }}>
+                Pigmentarius <em style={{ fontWeight: 400, color: "#D6337F" }}>Club</em>
               </p>
               <p className="truncate" style={{ fontSize: "clamp(0.75rem, 3.2cqw, 0.95rem)", fontWeight: 600, letterSpacing: "0.04em", opacity: 0.9 }}>{name}</p>
             </div>
@@ -138,10 +138,10 @@ const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, 
           <div className="sc-sheen" aria-hidden="true" />
         </div>
         {/* back */}
-        <div className="sc-face" style={{ ...face, transform: "rotateY(180deg)", background: "#FFF5EC", color: "#170D10" }}>
+        <div className="sc-face" style={{ ...face, transform: "rotateY(180deg)", background: "#D6337F", color: "#fff" }}>
           <div className="sc-grain" aria-hidden="true" />
           <div className="relative h-full flex flex-col items-center justify-center text-center" style={{ padding: "8%" }}>
-            <p className="font-serif" style={{ fontSize: "clamp(1.5rem, 9cqw, 2.9rem)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "-0.02em", lineHeight: 0.95, color: "#C2186B" }}>{es ? "¡Tarjeta llena!" : "Card complete!"}</p>
+            <p className="font-serif" style={{ fontSize: "clamp(1.5rem, 9cqw, 2.9rem)", fontWeight: 600, fontStyle: "italic", letterSpacing: "-0.02em", lineHeight: 1 }}>{es ? "¡Tarjeta llena!" : "Card complete!"}</p>
             <p className="mt-3" style={{ fontSize: "clamp(0.8rem, 3.6cqw, 1.05rem)", fontWeight: 500, maxWidth: "24ch" }}>{reward ?? (es ? "Tu recompensa te espera en el salón." : "Your reward is waiting at the salon.")}</p>
           </div>
           <div className="sc-sheen" aria-hidden="true" />
@@ -150,16 +150,16 @@ const StampCard = ({ name, stamps, total, flipped = false, lang = "es", reward, 
 
       <style>{`
         .sc-wrap { container-type: inline-size; }
-        .sc-face { box-shadow: 0 40px 70px -28px rgba(23,13,16,0.7), 0 14px 26px -14px rgba(23,13,16,0.45), inset 0 0 0 1px rgba(255,252,250,0.1); }
-        .sc-grain { position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E"); }
-        .sc-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(60% 80% at var(--sx, 50%) var(--sy, 50%), rgba(255,255,255,0.55), rgba(255,255,255,0) 70%); }
-        .sc-slot { position: relative; width: 15.5%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,252,250,0.35); }
+        .sc-face { box-shadow: 0 36px 60px -26px rgba(0,0,0,0.6), 0 12px 24px -14px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(43,15,31,0.08); }
+        .sc-grain { position: absolute; inset: 0; opacity: 0.25; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E"); }
+        .sc-sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(60% 80% at var(--sx, 50%) var(--sy, 50%), rgba(255,255,255,0.7), rgba(255,255,255,0) 70%); }
+        .sc-slot { position: relative; width: 15.5%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(43,15,31,0.25); }
         .sc-slot[data-on="true"] { box-shadow: none; }
         .sc-ink { position: absolute; inset: -6%; transform: rotate(var(--r)); }
         @keyframes sc-press { 0% { opacity: 0; transform: rotate(var(--r)) scale(1.55); } 60% { opacity: 1; } 100% { opacity: 1; transform: rotate(var(--r)) scale(1); } }
         @keyframes sc-ring { from { opacity: 0.7; transform: scale(0.9); } to { opacity: 0; transform: scale(2.1); } }
         .sc-slot[data-fresh="true"] .sc-ink { animation: sc-press 240ms var(--ease-out) both; }
-        .sc-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px #F06AAE; animation: sc-ring 460ms var(--ease-out) both; }
+        .sc-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px #D6337F; animation: sc-ring 460ms var(--ease-out) both; }
       `}</style>
     </div>
   );

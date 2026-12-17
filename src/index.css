@@ -1,212 +1,142 @@
-@font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 400 900; font-display: swap; src: url('./assets/fonts/bodoni-moda-latin-wght-normal.woff2') format('woff2-variations'); }
-@font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400 900; font-display: swap; src: url('./assets/fonts/bodoni-moda-latin-wght-italic.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-latin-full-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-latin-full-italic.woff2') format('woff2-variations'); }
 @font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2-variations'); }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─────────────────────────────────────────────────────────────
-   PIGMENTO. The salon is teal walls, a pink neon sign and hair in every colour.
-   The site is built from those pigments: full fields of colour that melt into
-   each other as you scroll, a fat fashion-magazine serif, real photos.
-   ───────────────────────────────────────────────────────────── */
-
-/* Registered so the page colour can glide from one pigment to the next. */
-@property --bg     { syntax: '<color>'; inherits: true; initial-value: #FFF5EC; }
-@property --fg     { syntax: '<color>'; inherits: true; initial-value: #170D10; }
-@property --fg2    { syntax: '<color>'; inherits: true; initial-value: #5B4850; }
-@property --accent { syntax: '<color>'; inherits: true; initial-value: #C2186B; }
-@property --rule   { syntax: '<color>'; inherits: true; initial-value: rgba(23,13,16,0.16); }
-
+/* Pigmentarius: deep berry + warm cream, pink buttons, a little gold.
+   Simple, familiar salon-site structure: clear sections, big photos, obvious buttons. */
 :root {
-  /* fixed pigments */
-  --c-cream:   #FFF5EC;
-  --c-ink:     #170D10;
-  --c-night:   #090706;
-  --c-teal:    #0B3138;
-  --c-magenta: #C2186B;
-  --c-hot:     #FF3D9A;
-
-  /* live theme (changes per section on the home page) */
-  --bg: #FFF5EC; --fg: #170D10; --fg2: #5B4850; --accent: #C2186B; --rule: rgba(23,13,16,0.16); --inv: 0;
-
-  /* names the rest of the app already uses (club, booking, admin) */
-  --cream:      #FFF5EC;
-  --cream-alt:  #F7E9DE;
-  --cream-dark: #EBD9CC;
-  --ink:        #170D10;
-  --ink-mid:    #5B4850;
-  --ink-light:  #7A666C;
-  --pink:       #C2186B;
-  --pink-light: #F9E1EC;
-  --gold:       #170D10;
-  --line:       #E6D5C8;
-  --night:      #090706;
-  --teal:       #0B3138;
+  --berry:      #40102B;
+  --berry-deep: #2B0A1D;
+  --cream:      #F8EFE4;
+  --paper:      #FFFAF5;
+  --cream-alt:  #F1E4D5;
+  --cream-dark: #E6D3C0;
+  --ink:        #2B0F1F;
+  --ink-mid:    #6A4E5C;
+  --ink-light:  #86707B;
+  --pink:       #D6337F;
+  --pink-dark:  #B8246A;
+  --pink-light: #FBE3EE;
+  --gold:       #E0B25A;
+  --gold-dark:  #94630F;
+  --line:       #E4D2C2;
   --white:      #FFFFFF;
+  --night:      #2B0A1D;
+  --teal:       #40102B;
+
+  /* section-level colours (overridden by .sec-dark) */
+  --fg: var(--ink); --fg2: var(--ink-mid); --kick: var(--gold-dark); --rule: var(--line); --bg: var(--cream);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --nav-h: 64px;
+  --nav-h: 68px;
 
   /* shadcn compat (HSL triplets) */
-  --background: 28 100% 96%;
-  --foreground: 342 28% 7%;
-  --card: 0 0% 100%;
-  --card-foreground: 342 28% 7%;
-  --primary: 331 78% 43%;
+  --background: 33 59% 93%;
+  --foreground: 326 48% 11%;
+  --card: 30 100% 98%;
+  --card-foreground: 326 48% 11%;
+  --primary: 332 67% 52%;
   --primary-foreground: 0 0% 100%;
-  --muted: 26 61% 92%;
-  --muted-foreground: 340 12% 32%;
-  --border: 26 43% 84%;
-  --input: 26 43% 84%;
-  --ring: 331 78% 43%;
+  --muted: 32 50% 89%;
+  --muted-foreground: 330 15% 36%;
+  --border: 28 39% 83%;
+  --input: 28 39% 83%;
+  --ring: 332 67% 52%;
   --radius: 0.375rem;
-  --sidebar-background: 28 100% 96%;
-  --sidebar-foreground: 342 28% 7%;
-  --sidebar-primary: 331 78% 43%;
+  --sidebar-background: 33 59% 93%;
+  --sidebar-foreground: 326 48% 11%;
+  --sidebar-primary: 332 67% 52%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 26 61% 92%;
-  --sidebar-accent-foreground: 342 28% 7%;
-  --sidebar-border: 26 43% 84%;
-  --sidebar-ring: 331 78% 43%;
+  --sidebar-accent: 32 50% 89%;
+  --sidebar-accent-foreground: 326 48% 11%;
+  --sidebar-border: 28 39% 83%;
+  --sidebar-ring: 332 67% 52%;
 }
-@media (min-width: 768px) { :root { --nav-h: 76px; } }
-
-html.t-cream   { --bg: #FFF5EC; --fg: #170D10; --fg2: #5B4850; --accent: #C2186B; --rule: rgba(23,13,16,0.16); --inv: 0; }
-html.t-teal    { --bg: #0B3138; --fg: #FFF5EC; --fg2: #BFD2CF; --accent: #FF3D9A; --rule: rgba(255,245,236,0.22); --inv: 1; }
-html.t-ink     { --bg: #120A0D; --fg: #FFF5EC; --fg2: #CDBFBB; --accent: #FF3D9A; --rule: rgba(255,245,236,0.2); --inv: 1; }
-html.t-night   { --bg: #090706; --fg: #FFF5EC; --fg2: #CDBFBB; --accent: #FF3D9A; --rule: rgba(255,245,236,0.2); --inv: 1; }
-html.t-magenta { --bg: #BD1568; --fg: #FFF5EC; --fg2: #FFDDEC; --accent: #FFF5EC; --rule: rgba(255,245,236,0.32); --inv: 1; }
+@media (min-width: 768px) { :root { --nav-h: 80px; } }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--cream); scroll-behavior: smooth; scroll-padding-top: var(--nav-h); }
+body { background: var(--cream); color: var(--ink); font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.6; overflow-x: clip; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; caret-color: var(--pink); }
+::selection { background: var(--pink); color: #fff; }
 
-html {
-  background: var(--bg);
-  color: var(--fg);
-  scroll-padding-top: var(--nav-h);
-  transition: --bg 650ms cubic-bezier(0.4, 0, 0.2, 1), --fg 200ms ease 120ms, --fg2 200ms ease 120ms, --accent 200ms ease 120ms, --rule 200ms ease 120ms;
-}
-
-body {
-  background: transparent;
-  color: inherit;
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  overflow-x: clip;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-font-smoothing: antialiased;
-  caret-color: var(--pink);
-}
-
-/* paper grain over every colour field, so nothing looks like a flat digital fill */
-body::after { content: ''; position: fixed; inset: 0; z-index: 70; pointer-events: none; background: url('./assets/grain.png'); background-size: 180px 180px; opacity: 0.3; }
-
-::selection { background: var(--c-hot); color: #fff; }
+.sec-dark  { background: var(--berry); color: var(--cream); --bg: var(--berry); --fg: var(--cream); --fg2: #E3CFD6; --kick: var(--gold); --rule: rgba(248,239,228,0.2); }
+.sec-light { background: var(--cream); color: var(--ink); --bg: var(--cream); }
+.sec-paper { background: var(--paper); color: var(--ink); --bg: var(--paper); }
 
 /* ── Type ── */
-.font-serif { font-family: 'Bodoni Moda', 'Didot', 'Bodoni MT', Georgia, serif; }
-.font-sans  { font-family: 'Hanken Grotesk', system-ui, sans-serif; }
-/* The loud voice: fat fashion-magazine capitals. */
-.display { font-family: 'Bodoni Moda', 'Didot', 'Bodoni MT', Georgia, serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.9; }
-/* The quiet voice next to it: light italic, lower case. */
-.script { font-family: 'Bodoni Moda', 'Didot', 'Bodoni MT', Georgia, serif; font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; }
-.display em { font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; }
-.label { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--fg2); }
+.font-serif, .display { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-variation-settings: 'SOFT' 100, 'WONK' 0; }
+.font-sans { font-family: 'Hanken Grotesk', system-ui, sans-serif; }
+.display { font-weight: 600; letter-spacing: -0.02em; line-height: 1.04; text-wrap: balance; }
+.display em, .script { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 400; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+.h2 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); }
+.kicker, .label { font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: var(--kick); }
 .prose-p { color: var(--fg2); max-width: 60ch; }
 .tnum { font-variant-numeric: tabular-nums lining-nums; }
-.c-accent { color: var(--accent); }
 
-/* ── Buttons & links: always the inverse of the colour field they sit on ── */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; padding: 0 26px; border-radius: 3px; background: var(--fg); color: var(--bg); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; transition: transform 160ms var(--ease-out), background-color 300ms ease, color 300ms ease; }
-.btn svg { transition: transform 300ms var(--ease-out); }
+/* ── Buttons & links ── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 28px; border-radius: 4px; background: var(--pink); color: #fff; font-size: 0.84rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; white-space: nowrap; transition: transform 160ms var(--ease-out), background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
+.btn svg { transition: transform 260ms var(--ease-out); }
 .btn:active { transform: scale(0.97); }
-.btn-hot { background: var(--c-magenta); color: #fff; }
 .btn-line { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
-.btn-ink, .btn-paper { background: var(--fg); color: var(--bg); }
-.tlink { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; transition: text-underline-offset 220ms var(--ease-out), color 200ms ease; }
+.btn-hot, .btn-ink, .btn-paper { background: var(--pink); color: #fff; }
+.tlink { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.84rem; letter-spacing: 0.12em; text-transform: uppercase; color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; text-decoration-color: var(--pink); transition: text-underline-offset 220ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover svg { transform: translateX(5px); }
-  .btn:hover { background: var(--accent); color: var(--bg); }
-  html.t-magenta .btn:hover { background: var(--c-teal); color: var(--c-cream); }
-  .btn-hot:hover { background: var(--c-ink); color: #fff; }
+  .btn:hover { background: var(--pink-dark); }
+  .btn:hover svg { transform: translateX(4px); }
   .btn-line:hover { background: var(--fg); color: var(--bg); }
-  .tlink:hover { text-underline-offset: 10px; color: var(--accent); }
-  html.t-magenta .tlink:hover { color: var(--fg); }
+  .tlink:hover { text-underline-offset: 10px; }
 }
 .link-hover { position: relative; text-decoration: none; }
 .link-hover::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 1px; background: var(--pink); transition: width 0.3s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .link-hover:hover::after { width: 100%; } }
 
-/* ── Layout ── */
-.wrap { width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: 20px; }
-@media (min-width: 768px) { .wrap { padding-inline: 44px; } }
-.photo { border-radius: 2px; overflow: hidden; background: rgba(127,127,127,0.18); }
-.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* round arrow buttons for the carousels */
+.arrow { width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); transition: transform 160ms var(--ease-out), background-color 200ms ease, color 200ms ease, opacity 200ms ease; }
+.arrow:active { transform: scale(0.93); }
+.arrow:disabled { opacity: 0.3; }
+@media (hover: hover) and (pointer: fine) { .arrow:not(:disabled):hover { background: var(--fg); color: var(--bg); } }
 
-/* ── Motion ── */
+/* ── Layout ── */
+.wrap { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 20px; }
+@media (min-width: 768px) { .wrap { padding-inline: 40px; } }
+.sec { padding-block: 72px; }
+@media (min-width: 768px) { .sec { padding-block: 112px; } }
+.photo { border-radius: 6px; overflow: hidden; background: var(--cream-dark); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* the gold trellis from the salon's walls, used as a thin band */
+.trellis { height: 44px; background-color: var(--berry-deep); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 0C29 9 35 15 44 22C35 29 29 35 22 44C15 35 9 29 0 22C9 15 15 9 22 0Z' fill='none' stroke='%23E0B25A' stroke-width='1.4'/%3E%3Ccircle cx='22' cy='22' r='2.6' fill='%23E0B25A'/%3E%3C/svg%3E"); background-size: 44px 44px; background-position: center; }
+
+/* ── Motion: things settle in once, nothing else moves on its own ── */
 @keyframes fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-.animate-fade-up  { animation: fade-up 0.5s var(--ease-out) both; }
-.animate-fade-in  { animation: fade-in 0.4s ease both; }
-
-/* Headlines rise out of a mask, line by line, the first time they are seen. */
-.rv-line { display: block; overflow: hidden; padding-bottom: 0.12em; margin-bottom: -0.12em; }
-.rv-line > span { display: block; transform: translateY(108%); transition: transform 1000ms var(--ease-out); transition-delay: calc(var(--d, 0) * 90ms); will-change: transform; }
-.rv.in .rv-line > span { transform: translateY(0); }
-/* Photos unroll from the bottom. */
-.unroll { clip-path: inset(100% 0 0 0); transition: clip-path 1100ms var(--ease-out); }
-.unroll > img { transform: scale(1.18); transition: transform 1500ms var(--ease-out); }
-.unroll.in { clip-path: inset(0 0 0 0); }
-.unroll.in > img { transform: scale(1); }
-/* Small supporting text simply settles in. */
-.settle { opacity: 0; transform: translateY(18px); transition: opacity 700ms ease, transform 900ms var(--ease-out); transition-delay: calc(var(--d, 0) * 90ms); }
+.animate-fade-up { animation: fade-up 0.5s var(--ease-out) both; }
+.animate-fade-in { animation: fade-in 0.4s ease both; }
+.settle { opacity: 0; transform: translateY(22px); transition: opacity 700ms ease, transform 900ms var(--ease-out); transition-delay: calc(var(--d, 0) * 80ms); }
 .settle.in { opacity: 1; transform: none; }
-
-/* Cover intro (first visit of the session) */
-@keyframes wipe-up { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
-@keyframes letter-rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
-@keyframes subject-in { from { opacity: 0; transform: translateY(7%) scale(1.06); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes seal-pop { from { opacity: 0; transform: scale(0.5) rotate(-70deg); } to { opacity: 1; transform: scale(1) rotate(0deg); } }
-.intro-panel { position: fixed; inset: 0; z-index: 90; background: var(--c-magenta); pointer-events: none; animation: wipe-up 800ms var(--ease-in-out) 250ms both; }
-.intro .mast-letter { animation: letter-rise 1000ms var(--ease-out) both; animation-delay: calc(560ms + var(--i) * 42ms); }
-.intro .cover-subject { animation: subject-in 1300ms var(--ease-out) 700ms both; }
-.intro .cover-copy { animation: fade-up 800ms var(--ease-out) 1250ms both; }
-.intro .cover-seal { animation: seal-pop 800ms var(--ease-pop) 1500ms both; }
+.hero-in { animation: fade-up 900ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 110ms + 80ms); }
 
 /* ── Utilities kept for other pages ── */
-.text-ink       { color: var(--ink); }
-.text-ink-mid   { color: var(--ink-mid); }
-.text-ink-light { color: var(--ink-light); }
-.text-pink      { color: var(--pink); }
-.text-gold      { color: var(--ink); }
-.bg-cream       { background: var(--cream); }
-.bg-cream-alt   { background: var(--cream-alt); }
-.border-warm    { border-color: var(--line); }
+.text-ink { color: var(--ink); } .text-ink-mid { color: var(--ink-mid); } .text-ink-light { color: var(--ink-light); }
+.text-pink { color: var(--pink); } .text-gold { color: var(--gold-dark); }
+.bg-cream { background: var(--cream); } .bg-cream-alt { background: var(--cream-alt); } .border-warm { border-color: var(--line); }
 html.light-mode body { color: var(--ink); }
-
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fg) 30%, transparent); border-radius: 4px; }
-.no-scroll::-webkit-scrollbar { display: none; }
-.no-scroll { scrollbar-width: none; }
-
+::-webkit-scrollbar-track { background: var(--cream-alt); }
+::-webkit-scrollbar-thumb { background: #C9B2A0; border-radius: 4px; }
+.no-scroll::-webkit-scrollbar { display: none; } .no-scroll { scrollbar-width: none; }
 #lovable-badge { display: none !important; }
 input, select, textarea, button { font-family: inherit; }
 
-/* Accessibility */
 .skip-link { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 4px; background: var(--ink); color: var(--cream); font-size: 14px; }
 .skip-link:focus { top: 8px; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
-  .intro-panel { display: none; }
-  .rv-line > span, .settle, .unroll > img { transform: none !important; opacity: 1 !important; }
-  .unroll { clip-path: none !important; }
+  .settle { opacity: 1 !important; transform: none !important; }
 }
 
 /* ── Club Pigmentarius & admin ── */

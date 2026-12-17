@@ -5,12 +5,11 @@ import Lookbook from "@/components/Lookbook";
 import ClubSection from "@/components/ClubSection";
 import ReviewsSection from "@/components/ReviewsSection";
 import FounderSection from "@/components/FounderSection";
-import ShopSection from "@/components/ShopSection";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import MobileBar from "@/components/MobileBar";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { useReveals, useSectionTheme } from "@/lib/motion";
+import { useReveals } from "@/lib/motion";
 
 const Index = () => {
   usePageMeta(
@@ -19,8 +18,7 @@ const Index = () => {
     "/",
   );
 
-  useSectionTheme(); // the page takes the colour of the section on screen
-  useReveals();      // headlines, photos and text settle in the first time they are seen
+  useReveals(); // sections settle in the first time they are seen
 
   return (
     <div>
@@ -32,7 +30,6 @@ const Index = () => {
         <ClubSection />
         <ReviewsSection />
         <FounderSection />
-        <ShopSection />
         <ContactSection />
       </main>
       <Footer />
