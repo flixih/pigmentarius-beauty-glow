@@ -5,7 +5,7 @@ import { Empty, Field, H, oops, ok, useLoad } from "./ui";
 const TABS: [string, string][] = [["in", "Respuestas"], ["queued", "En cola"], ["log", "Registro"], ["campaign", "Campaña"]];
 
 function Campaign() {
-  const [f, setF] = useState<Row>({ date: "", message: "Hola {{name}}, este {{date}} tenemos espacios disponibles 💕 Reserva aquí: {{link}} — Pigmentarius", category: "", not_visited_days: "" });
+  const [f, setF] = useState<Row>({ date: "", message: "Hola {{name}}, este {{date}} tenemos espacios disponibles. Reserva: {{link}} -Pigmentarius", category: "", not_visited_days: "" });
   const [preview, setPreview] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: string) => { setF({ ...f, [k]: v }); setPreview(null); };
@@ -25,6 +25,7 @@ function Campaign() {
       <Field label="Día de la oferta"><input className="club-input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
       <Field label="Mensaje"><textarea className="club-input" maxLength={500} value={f.message} onChange={(e) => set("message", e.target.value)} /></Field>
       <p className="text-xs" style={{ color: "var(--ink-light)" }}>Puedes usar {"{{name}}"}, {"{{date}}"}, {"{{link}}"} y {"{{phone}}"}. Se añade “Responde STOP…” al final.</p>
+      <p className="text-xs" style={{ color: f.message.length > 115 ? "hsl(0 60% 40%)" : "var(--ink-light)" }}>{f.message.length} caracteres. Con menos de 115 cada clienta recibe un solo texto y cuesta la mitad. Al enviar se quitan los emojis y la tilde de á, í, ó, ú.</p>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Servicio (opcional)"><select className="club-input" value={f.category} onChange={(e) => set("category", e.target.value)}>
           <option value="">Todas</option>

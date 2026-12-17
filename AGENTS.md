@@ -10,7 +10,8 @@
 - The public never touches club tables: `/club` and `/reservar` post to the `club-public` function; all club tables are admin-only via `public.is_admin()` (emails in `admins`) — keeps client phone numbers unreadable from the browser.
 - Admin writes that carry business rules (status changes, visits, stamps, rewards, campaigns) go through the `admin-api` function, not direct table updates — keeps counters and reward codes consistent.
 - Timed flows live in `sms-cron` (scheduled job `pigmentarius-sms-flows`); add new timed flows there instead of creating more schedules.
-- Text wording lives in the `sms_templates` table, not in code — staff edit it from the panel.
+- Text wording lives in the `sms_templates` table, not in code — staff edit it from the panel. Keep each text under ~140 characters with no emojis: `toGsm()` in `_shared/sms.ts` strips emojis and á/í/ó/ú at send time so every text stays one 160-character segment (half the cost of a 70-character Unicode segment).
+- Static landing pages (public/<slug>/) are the ad and search landing pages: every booking link carries `data-book` so ad tags (utm_*, gclid, fbclid) pass through to /reservar.
 
 ## Design rules (keep it simple and usable, like a good salon site)
 - Palette in `src/index.css`: deep berry `--berry` / `--berry-deep`, warm cream `--cream` / `--paper`, text `--ink`, buttons `--pink`, small gold details `--gold` (on dark) / `--gold-dark` (on light). Sections alternate with `.sec-dark`, `.sec-light`, `.sec-paper`; inside them use `var(--fg)`, `var(--fg2)`, `var(--rule)`.

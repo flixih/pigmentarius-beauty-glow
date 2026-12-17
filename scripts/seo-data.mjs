@@ -75,6 +75,14 @@ export const HOME_FAQ = [
   ["¿Cuánto cuestan los servicios?", "No publicamos precios porque dependen de cada caso. Llama para precios y consulta."],
 ];
 
+// Review excerpts shown on the site (same texts as src/lib/home-content.ts). Shown as "Reseña de Google".
+export const REVIEWS = [
+  "Viajé desde Pennsylvania y finalmente logré el rubio que siempre quise. El Botox capilar con colágeno quedó absolutamente hermoso.",
+  "¡Me siento renacida! Windy me dio un corte rizado con capas largas y quedé impactada. Definitivamente aquí es donde ocurre la magia.",
+  "¡Una experiencia para repetir! Te llaman Princesa y te tratan de show. Windy está súper pendiente de todas las clientas.",
+  "Quedé encantada con el servicio. Su trabajo es excelente y la atención ni se diga. Lo recomiendo 100%.",
+];
+
 export const LEGAL = [["/privacidad", "Privacidad"], ["/cookies", "Cookies"], ["/terminos", "Términos"], ["/accesibilidad", "Accesibilidad"]];
 
 const near = (town, time, route) => [
@@ -141,7 +149,7 @@ export const PAGES = [
     ],
     related: ["salon-de-belleza-anasco", "balayage-y-color-anasco", "keratina-y-botox-capilar-anasco"] },
 
-  { slug: "microblading-puerto-rico", kind: "service", service: "Microblading",
+  { slug: "microblading-puerto-rico", cat: "microblading", kind: "service", service: "Microblading",
     title: "Microblading en Añasco, Puerto Rico | Pigmentarius",
     desc: "Microblading y sombreado de cejas en Añasco, PR, con consulta previa. Resultados que varían por persona. Llama al (787) 826-1684.",
     h1: "Microblading en Añasco, Puerto Rico",
@@ -163,7 +171,7 @@ export const PAGES = [
     authority: ["Retoque incluido a las 4–6 semanas, según aparece en nuestra sección de microblading."], reviews: true,
     related: ["diseno-de-cejas-anasco", "maquillaje-permanente-puerto-rico", "salon-de-belleza-mayaguez"] },
 
-  { slug: "depilacion-laser-anasco", kind: "service", service: "Depilación láser",
+  { slug: "depilacion-laser-anasco", cat: "laser", kind: "service", service: "Depilación láser",
     title: "Depilación láser en Añasco, PR | Pigmentarius",
     desc: "Depilación láser por zonas en Añasco: rostro, bigote, axilas, piernas, bikini, brasileño y cuerpo. Varias sesiones. (787) 826-1684.",
     h1: "Depilación láser en Añasco, Puerto Rico",
@@ -182,7 +190,7 @@ export const PAGES = [
     ],
     related: ["salon-de-belleza-anasco", "unas-pedicura-facial-anasco", "salon-de-belleza-rincon"] },
 
-  { slug: "keratina-y-botox-capilar-anasco", kind: "service", service: "Keratina y botox capilar",
+  { slug: "keratina-y-botox-capilar-anasco", cat: "keratin", kind: "service", service: "Keratina y botox capilar",
     title: "Keratina y botox capilar en Añasco | Pigmentarius",
     desc: "Keratina, botox capilar, Brazilian blowout y tratamiento reparador en Añasco, PR. Evaluamos tu cabello primero. (787) 826-1684.",
     h1: "Keratina y botox capilar en Añasco",
@@ -201,7 +209,7 @@ export const PAGES = [
     ],
     related: ["balayage-y-color-anasco", "salon-de-belleza-rincon", "salon-de-belleza-mayaguez"] },
 
-  { slug: "diseno-de-cejas-anasco", kind: "service", service: "Diseño de cejas",
+  { slug: "diseno-de-cejas-anasco", cat: "brows", kind: "service", service: "Diseño de cejas",
     title: "Diseño de cejas en Añasco, PR | Pigmentarius",
     desc: "Diseño de cejas, wax y sombreado ombré en Añasco, Puerto Rico. Especialistas en cejas con más de 20 años. (787) 826-1684.",
     h1: "Diseño de cejas en Añasco, Puerto Rico",
@@ -220,7 +228,7 @@ export const PAGES = [
     ],
     related: ["microblading-puerto-rico", "maquillaje-permanente-puerto-rico", "salon-de-belleza-anasco"] },
 
-  { slug: "maquillaje-permanente-puerto-rico", kind: "service", service: "Maquillaje permanente",
+  { slug: "maquillaje-permanente-puerto-rico", cat: "permanent_makeup", kind: "service", service: "Maquillaje permanente",
     title: "Maquillaje permanente en Añasco, PR | Pigmentarius",
     desc: "Maquillaje permanente de labios, delineado y cejas en Añasco, Puerto Rico. Con consulta y consentimiento. (787) 826-1684.",
     h1: "Maquillaje permanente en Añasco, Puerto Rico",
@@ -241,7 +249,7 @@ export const PAGES = [
     authority: [], reviews: true,
     related: ["microblading-puerto-rico", "diseno-de-cejas-anasco", "salon-de-belleza-mayaguez"] },
 
-  { slug: "balayage-y-color-anasco", kind: "service", service: "Balayage y color",
+  { slug: "balayage-y-color-anasco", cat: "hair_color", kind: "service", service: "Balayage y color",
     title: "Balayage, highlights y color en Añasco | Pigmentarius",
     desc: "Color de cabello, highlights y balayage en Añasco, PR, con evaluación previa del cabello. Llama al (787) 826-1684 para consulta.",
     h1: "Balayage, highlights y color en Añasco",
@@ -260,7 +268,7 @@ export const PAGES = [
     ],
     related: ["keratina-y-botox-capilar-anasco", "salon-de-belleza-rincon", "salon-de-belleza-anasco"] },
 
-  { slug: "unas-pedicura-facial-anasco", kind: "service", service: "Uñas, pedicura y facial",
+  { slug: "unas-pedicura-facial-anasco", cat: "nails", kind: "service", service: "Uñas, pedicura y facial",
     title: "Shellac, pedicura y facial en Añasco | Pigmentarius",
     desc: "Shellac/gel, pedicura y facial rejuvenecedor en Plaza del Valle Mall, Añasco, PR. Martes a sábado. Llama al (787) 826-1684.",
     h1: "Shellac, pedicura y facial en Añasco",

@@ -11,6 +11,8 @@
 <link rel="alternate" hreflang="es-PR" href="https://pigmentariuspr.com/salon-de-belleza-anasco/">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#2B0A1D">
 
 <meta property="og:title" content="Beauty Salon in Añasco (Anasco), PR | Pigmentarius">
 <meta property="og:description" content="Hair salon, brows, microblading, permanent makeup and laser hair removal in Añasco (Anasco), PR, near Mayagüez and Rincón. Call (787) 826-1684.">
@@ -18,27 +20,41 @@
 <meta property="og:url" content="https://pigmentariuspr.com/beauty-salon-anasco-pr/">
 <meta property="og:image" content="https://pigmentariuspr.com/images/og-pigmentarius.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<style>*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#FAF7F4;color:#1A1410;font:17px/1.65 Georgia,"Times New Roman",serif}
-a{color:#A3165A}a:focus-visible{outline:3px solid #A3165A;outline-offset:2px}
-.w{max-width:760px;margin:0 auto;padding:20px}header,footer{background:#1A1410;color:#FAF7F4}header a,footer a{color:#FAF7F4}
-header .w{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:700;text-decoration:none;font-size:18px}
-h1{font-size:30px;line-height:1.2;margin:8px 0 16px}h2{font-size:23px;margin:32px 0 10px}h3{font-size:18px;margin:18px 0 4px}
-.crumbs{font:14px/1.4 system-ui,sans-serif}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
-.brief{background:#fff;border-left:4px solid #A3165A;padding:14px 16px;margin:0 0 16px}
-img{max-width:100%;height:auto;display:block;border-radius:12px;margin:16px 0}
-.box{background:#fff;border:1px solid #E0D0C4;padding:16px;border-radius:12px;font-family:system-ui,sans-serif;font-size:16px}
-.btn{display:inline-block;min-height:44px;padding:11px 20px;margin:6px 8px 0 0;border-radius:999px;background:#A3165A;color:#fff;text-decoration:none;font:600 15px system-ui,sans-serif}
-.btn.alt{background:#1A1410}footer{font:14px/1.6 system-ui,sans-serif;margin-top:40px}footer ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:14px}
-@media(min-width:800px){h1{font-size:40px}}</style>
+<style>@font-face{font-family:Fraunces;src:url(/fonts/fraunces-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Hanken;src:url(/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F8EFE4;color:#2B0F1F;font:17px/1.65 Hanken,system-ui,sans-serif}
+::selection{background:#D6337F;color:#fff}
+a{color:#B8246A;text-underline-offset:3px}a:focus-visible,.btn:focus-visible{outline:3px solid #D6337F;outline-offset:2px}
+.w{max-width:760px;margin:0 auto;padding:20px}
+header{background:#2B0A1D;color:#F8EFE4}header a{color:#F8EFE4;text-decoration:none}
+header .w{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+.brand{font:600 19px/1.2 Fraunces,Georgia,serif}.brand small{display:block;font:500 11px/1.4 Hanken,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E0B25A}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;color:#40102B;text-wrap:balance}
+h1{font-size:34px;line-height:1.12;margin:8px 0 14px;letter-spacing:-.01em}h2{font-size:25px;line-height:1.2;margin:40px 0 10px}h3{font-size:19px;margin:22px 0 4px}
+.crumbs{font-size:14px;color:#6A4E5C}.crumbs a{color:#6A4E5C}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
+.brief{background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px;padding:14px 16px;margin:0 0 18px}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+img{max-width:100%;height:auto;display:block;border-radius:6px;margin:18px 0}
+.box{background:#40102B;color:#F8EFE4;padding:22px;border-radius:6px}.box a{color:#F8EFE4}.box strong{font:600 20px Fraunces,Georgia,serif}
+.box p{margin:0 0 12px}.box .small{font-size:14px;color:#E6CFDA}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 22px;border-radius:4px;background:#D6337F;color:#fff!important;text-decoration:none;font:700 14px Hanken,sans-serif;letter-spacing:.08em;text-transform:uppercase;transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .2s}
+.btn:active{transform:scale(.97)}@media(hover:hover){.btn:hover{background:#B8246A}}
+.btn.alt{background:transparent;border:1.5px solid currentColor;color:#40102B!important}.box .btn.alt{color:#F8EFE4!important}
+blockquote{margin:14px 0;padding:14px 18px;background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px}blockquote p{margin:0 0 6px;font-style:italic}blockquote footer{font-size:13px;color:#6A4E5C;background:none;padding:0;margin:0}
+footer.site{background:#2B0A1D;color:#E6CFDA;font-size:14px;margin-top:48px;padding-bottom:76px}footer.site a{color:#F8EFE4}footer.site ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#2B0A1D;z-index:9}.bar .btn{flex:1}
+@media(min-width:800px){h1{font-size:46px}footer.site{padding-bottom:0}.bar{display:none}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://pigmentariuspr.com/"},{"@type":"ListItem","position":2,"name":"Beauty salon in Añasco (Anasco), Puerto Rico","item":"https://pigmentariuspr.com/beauty-salon-anasco-pr/"}]},{"@type":"WebPage","@id":"https://pigmentariuspr.com/beauty-salon-anasco-pr/#webpage","name":"Beauty Salon in Añasco (Anasco), PR | Pigmentarius","description":"Hair salon, brows, microblading, permanent makeup and laser hair removal in Añasco (Anasco), PR, near Mayagüez and Rincón. Call (787) 826-1684.","url":"https://pigmentariuspr.com/beauty-salon-anasco-pr/","inLanguage":"en-US","about":{"@id":"https://pigmentariuspr.com/#salon"},"provider":{"@id":"https://pigmentariuspr.com/#salon"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Best beauty salon in Anasco, Puerto Rico?","acceptedAnswer":{"@type":"Answer","text":"Pigmentarius Hair & Brow Salon is one of the highest-rated salons in Añasco (Anasco), Puerto Rico: 4.8 stars on Google with 215+ reviews and more than 20 years of experience in hair and brows. It is at Plaza del Valle Mall, Suite 1. Call (787) 826-1684."}},{"@type":"Question","name":"Do you speak English?","acceptedAnswer":{"@type":"Answer","text":"We welcome bilingual and English-speaking clients; call us to book and tell us your preferred language."}},{"@type":"Question","name":"What are your hours?","acceptedAnswer":{"@type":"Answer","text":"Tuesday to Saturday, 9:00 AM–5:00 PM. Closed Sunday and Monday."}},{"@type":"Question","name":"How much do services cost?","acceptedAnswer":{"@type":"Answer","text":"Prices are not published because they depend on each case. Call for pricing and a consultation."}},{"@type":"Question","name":"How do I book?","acceptedAnswer":{"@type":"Answer","text":"Call (787) 826-1684 or book on Fresha."}}]}]}</script>
 </head>
 <body>
-<header><div class="w"><a class="brand" href="https://pigmentariuspr.com/">Pigmentarius Hair &amp; Brow Salon</a><a href="tel:+17878261684">(787) 826-1684</a></div></header>
+<header><div class="w"><a class="brand" href="https://pigmentariuspr.com/">Pigmentarius<small>Hair &amp; Brow Salon · Añasco</small></a><a class="btn" data-book href="/reservar">Book</a></div></header>
 <main class="w">
 <nav class="crumbs" aria-label="Breadcrumbs"><ol><li><a href="https://pigmentariuspr.com/">Home</a></li><li aria-current="page">Beauty salon in Añasco (Anasco), Puerto Rico</li></ol></nav>
 <h1>Beauty salon in Añasco (Anasco), Puerto Rico</h1>
 <p><strong>Beauty salon in Añasco (Anasco), Puerto Rico</strong></p>
 <p class="brief"><strong>In short:</strong> Pigmentarius Hair &amp; Brow Salon is a hair and brow salon at Plaza del Valle Mall, 2700, Suite 1, Añasco, PR 00610, with more than 20 years of experience and 4.8 stars on Google (215+ reviews). Open Tuesday to Saturday, 9:00 AM–5:00 PM; book by calling (787) 826-1684. Bilingual-friendly service for locals and visitors.</p>
+<div class="cta"><a class="btn" data-book href="/reservar">Book an appointment</a><a class="btn alt" href="tel:+17878261684">Call (787) 826-1684</a></div>
 <img src="/images/wildaliz-arroyo-fundadora.webp" alt="Wildaliz Arroyo, founder of Pigmentarius Hair &amp; Brow Salon in Añasco (Anasco, PR)" width="640" height="800" loading="eager">
 <h2>Hair, brows and skin in western Puerto Rico</h2>
 <p>Founded by Wildaliz Arroyo, Pigmentarius has served the west coast of Puerto Rico for more than 20 years. We are specialists in brows, microblading and permanent makeup, and we also offer haircuts, color, highlights and balayage, keratin, hair botox, repair treatments and Brazilian blowout.</p>
@@ -61,17 +77,20 @@ img{max-width:100%;height:auto;display:block;border-radius:12px;margin:16px 0}
 <p>Call (787) 826-1684 or book on Fresha.</p>
 <h2>Visit or call</h2>
 <div class="box">
-<p><strong>Pigmentarius Hair &amp; Brow Salon</strong><br>Plaza del Valle Mall, 2700, Suite 1, Añasco, PR 00610<br>Phone: <a href="tel:+17878261684">(787) 826-1684</a><br>Hours: Tuesday to Saturday, 9:00 AM – 5:00 PM (closed Sunday and Monday)<br>4.8 stars on Google (215+ real reviews). More than 20 years of experience.</p>
-<a class="btn" href="tel:+17878261684">Call now</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&destination=18.2992483,-67.1669118" rel="noopener noreferrer">Get directions</a><a class="btn alt" href="https://www.fresha.com/lvp/pigmentarius-hair-brow-salon-anasco-QkZRYX" rel="noopener noreferrer">Book on Fresha</a>
-<p>Prices: call for pricing and a consultation.</p></div>
+<p><strong>Pigmentarius Hair &amp; Brow Salon</strong></p>
+<p>Plaza del Valle Mall, 2700, Suite 1, Añasco, PR 00610<br>Phone: <a href="tel:+17878261684">(787) 826-1684</a><br>Hours: Tuesday to Saturday, 9:00 AM – 5:00 PM (closed Sunday and Monday)<br>4.8 stars on Google (215+ reviews). More than 20 years of experience.</p>
+<div class="cta"><a class="btn" data-book href="/reservar">Book an appointment</a><a class="btn alt" href="tel:+17878261684">Call</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&destination=18.2992483,-67.1669118" rel="noopener noreferrer">Directions</a></div>
+<p class="small">Prices: call for pricing and a consultation. You can also book on <a href="https://www.fresha.com/lvp/pigmentarius-hair-brow-salon-anasco-QkZRYX" rel="noopener noreferrer">Fresha</a>.</p></div>
 <p>Learn more on the <a href="https://pigmentariuspr.com/">Pigmentarius website</a> and the <a href="https://pigmentariuspr.com/servicios">full list of services</a>.</p>
 <p><a href="/salon-de-belleza-anasco/" hreflang="es-PR">Versión en español</a></p>
 <p><strong>Related pages:</strong></p>
 <ul><li><a href="/salon-de-belleza-anasco/">Salón de belleza en Añasco (Anasco), Puerto Rico</a></li><li><a href="/microblading-puerto-rico/">Microblading en Añasco, Puerto Rico</a></li><li><a href="/depilacion-laser-anasco/">Depilación láser en Añasco, Puerto Rico</a></li></ul>
 </main>
-<footer><div class="w">
+<footer class="site"><div class="w">
 <p>© Pigmentarius Hair &amp; Brow Salon · Plaza del Valle Mall, 2700, Suite 1, Añasco, PR 00610 · <a href="tel:+17878261684">(787) 826-1684</a></p>
-<ul><li><a href="https://pigmentariuspr.com/">Sitio principal</a></li><li><a href="https://pigmentariuspr.com/servicios">Todos los servicios</a></li><li><a href="/beauty-salon-anasco-pr/" hreflang="en-US">English</a></li><li><a href="https://pigmentariuspr.com/privacidad">Privacidad</a></li><li><a href="https://pigmentariuspr.com/cookies">Cookies</a></li><li><a href="https://pigmentariuspr.com/terminos">Términos</a></li><li><a href="https://pigmentariuspr.com/accesibilidad">Accesibilidad</a></li><li><a href="https://www.instagram.com/pigmentariushs/" rel="noopener noreferrer">Instagram</a></li><li><a href="https://www.facebook.com/pigmentariuspr/" rel="noopener noreferrer">Facebook</a></li></ul>
+<ul><li><a href="https://pigmentariuspr.com/">Sitio principal</a></li><li><a href="https://pigmentariuspr.com/servicios">Todos los servicios</a></li><li><a href="https://pigmentariuspr.com/club">Club Pigmentarius</a></li><li><a href="/beauty-salon-anasco-pr/" hreflang="en-US">English</a></li><li><a href="https://pigmentariuspr.com/privacidad">Privacidad</a></li><li><a href="https://pigmentariuspr.com/cookies">Cookies</a></li><li><a href="https://pigmentariuspr.com/terminos">Términos</a></li><li><a href="https://pigmentariuspr.com/accesibilidad">Accesibilidad</a></li><li><a href="https://www.instagram.com/pigmentariushs/" rel="noopener noreferrer">Instagram</a></li><li><a href="https://www.facebook.com/pigmentariuspr/" rel="noopener noreferrer">Facebook</a></li></ul>
 </div></footer>
+<nav class="bar" aria-label="Book"><a class="btn" data-book href="/reservar">Book</a><a class="btn alt" style="color:#F8EFE4!important" href="tel:+17878261684">Call</a></nav>
+<script>(function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^gclid$|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;document.querySelectorAll('a[data-book]').forEach(function(a){var u=new URL(a.href,location.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});u.searchParams.set('landing',location.pathname);a.href=u.pathname+u.search})})();</script>
 </body>
 </html>

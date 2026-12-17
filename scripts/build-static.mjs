@@ -2,7 +2,7 @@
 // Run: node scripts/build-static.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { SITE, UPDATED, F, ADDRESS_LINE, SERVICES, HOME_FAQ, LEGAL, PAGES } from "./seo-data.mjs";
+import { SITE, UPDATED, F, ADDRESS_LINE, SERVICES, HOME_FAQ, LEGAL, PAGES, REVIEWS } from "./seo-data.mjs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const pub = (p) => path.join(root, "public", p);
@@ -10,43 +10,60 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const bySlug = Object.fromEntries(PAGES.map((p) => [p.slug, p]));
 const SALON_ID = `${SITE}/#salon`;
 const city = (n) => (n === "Añasco" ? { "@type": "City", name: n, alternateName: "Anasco" } : { "@type": "City", name: n });
-// Real Google review excerpts, copied verbatim from the React reviews section.
-const reviewsSrc = fs.readFileSync(path.join(root, "src/components/ReviewsSection.tsx"), "utf8");
-const REVIEWS = [...reviewsSrc.matchAll(/name: "([^"]+)",\s*text: \{ es: "([^"]+)"/g)].slice(0, 4).map((m) => ({ name: m[1], text: m[2] }));
-const reviewsBlock = () => REVIEWS.length ? `<h2>Lo que dicen nuestras clientas</h2>
-${REVIEWS.map((r) => `<blockquote><p>“${esc(r.text)}”</p><footer>— ${esc(r.name)}, Reseña de Google</footer></blockquote>`).join("\n")}
-<p>Resumen: 4.8 estrellas en Google con más de 215 reseñas.</p>` : "";
+const reviewsBlock = () => `<h2>Lo que dicen nuestras clientas</h2>
+${REVIEWS.map((r) => `<blockquote><p>“${esc(r)}”</p><footer>Reseña de Google</footer></blockquote>`).join("\n")}
+<p>Resumen: 4.8 estrellas en Google con más de 215 reseñas.</p>`;
 const LOCAL_LINE = "Salón de belleza en Añasco (Anasco), Puerto Rico";
 
 const faqLd = (faq) => ({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 
-const CSS = `*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#FAF7F4;color:#1A1410;font:17px/1.65 Georgia,"Times New Roman",serif}
-a{color:#A3165A}a:focus-visible{outline:3px solid #A3165A;outline-offset:2px}
-.w{max-width:760px;margin:0 auto;padding:20px}header,footer{background:#1A1410;color:#FAF7F4}header a,footer a{color:#FAF7F4}
-header .w{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:700;text-decoration:none;font-size:18px}
-h1{font-size:30px;line-height:1.2;margin:8px 0 16px}h2{font-size:23px;margin:32px 0 10px}h3{font-size:18px;margin:18px 0 4px}
-.crumbs{font:14px/1.4 system-ui,sans-serif}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
-.brief{background:#fff;border-left:4px solid #A3165A;padding:14px 16px;margin:0 0 16px}
-img{max-width:100%;height:auto;display:block;border-radius:12px;margin:16px 0}
-.box{background:#fff;border:1px solid #E0D0C4;padding:16px;border-radius:12px;font-family:system-ui,sans-serif;font-size:16px}
-.btn{display:inline-block;min-height:44px;padding:11px 20px;margin:6px 8px 0 0;border-radius:999px;background:#A3165A;color:#fff;text-decoration:none;font:600 15px system-ui,sans-serif}
-.btn.alt{background:#1A1410}footer{font:14px/1.6 system-ui,sans-serif;margin-top:40px}footer ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:14px}
-@media(min-width:800px){h1{font-size:40px}}`;
+// Same palette and fonts as the React site (src/index.css).
+const CSS = `@font-face{font-family:Fraunces;src:url(/fonts/fraunces-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Hanken;src:url(/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F8EFE4;color:#2B0F1F;font:17px/1.65 Hanken,system-ui,sans-serif}
+::selection{background:#D6337F;color:#fff}
+a{color:#B8246A;text-underline-offset:3px}a:focus-visible,.btn:focus-visible{outline:3px solid #D6337F;outline-offset:2px}
+.w{max-width:760px;margin:0 auto;padding:20px}
+header{background:#2B0A1D;color:#F8EFE4}header a{color:#F8EFE4;text-decoration:none}
+header .w{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+.brand{font:600 19px/1.2 Fraunces,Georgia,serif}.brand small{display:block;font:500 11px/1.4 Hanken,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E0B25A}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;color:#40102B;text-wrap:balance}
+h1{font-size:34px;line-height:1.12;margin:8px 0 14px;letter-spacing:-.01em}h2{font-size:25px;line-height:1.2;margin:40px 0 10px}h3{font-size:19px;margin:22px 0 4px}
+.crumbs{font-size:14px;color:#6A4E5C}.crumbs a{color:#6A4E5C}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
+.brief{background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px;padding:14px 16px;margin:0 0 18px}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+img{max-width:100%;height:auto;display:block;border-radius:6px;margin:18px 0}
+.box{background:#40102B;color:#F8EFE4;padding:22px;border-radius:6px}.box a{color:#F8EFE4}.box strong{font:600 20px Fraunces,Georgia,serif}
+.box p{margin:0 0 12px}.box .small{font-size:14px;color:#E6CFDA}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 22px;border-radius:4px;background:#D6337F;color:#fff!important;text-decoration:none;font:700 14px Hanken,sans-serif;letter-spacing:.08em;text-transform:uppercase;transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .2s}
+.btn:active{transform:scale(.97)}@media(hover:hover){.btn:hover{background:#B8246A}}
+.btn.alt{background:transparent;border:1.5px solid currentColor;color:#40102B!important}.box .btn.alt{color:#F8EFE4!important}
+blockquote{margin:14px 0;padding:14px 18px;background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px}blockquote p{margin:0 0 6px;font-style:italic}blockquote footer{font-size:13px;color:#6A4E5C;background:none;padding:0;margin:0}
+footer.site{background:#2B0A1D;color:#E6CFDA;font-size:14px;margin-top:48px;padding-bottom:76px}footer.site a{color:#F8EFE4}footer.site ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#2B0A1D;z-index:9}.bar .btn{flex:1}
+@media(min-width:800px){h1{font-size:46px}footer.site{padding-bottom:0}.bar{display:none}}`;
 
-const contactBoxEn = () => `<div class="box">
-<p><strong>${esc(F.name)}</strong><br>${esc(ADDRESS_LINE)}<br>Phone: <a href="tel:${F.tel}">${F.phone}</a><br>Hours: Tuesday to Saturday, 9:00 AM – 5:00 PM (closed Sunday and Monday)<br>4.8 stars on Google (215+ real reviews). More than 20 years of experience.</p>
-<a class="btn" href="tel:${F.tel}">Call now</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Get directions</a><a class="btn alt" href="${F.fresha}" rel="noopener noreferrer">Book on Fresha</a>
-<p>Prices: call for pricing and a consultation.</p></div>`;
+// Keeps ad and campaign tags (utm_*, gclid, fbclid) on the booking links so bookings can be traced to the ad.
+const KEEP_TAGS = `<script>(function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^gclid$|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;document.querySelectorAll('a[data-book]').forEach(function(a){var u=new URL(a.href,location.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});u.searchParams.set('landing',location.pathname);a.href=u.pathname+u.search})})();</script>`;
 
-const contactBox = () => `<div class="box">
-<p><strong>${esc(F.name)}</strong><br>${esc(ADDRESS_LINE)}<br>Teléfono: <a href="tel:${F.tel}">${F.phone}</a><br>Horario: ${esc(F.hours)}<br>4.8 estrellas en Google (215+ reseñas reales). Más de 20 años de experiencia.</p>
-<a class="btn" href="tel:${F.tel}">Llamar ahora</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Cómo llegar</a><a class="btn alt" href="${F.fresha}" rel="noopener noreferrer">Reservar en Fresha</a>
-<p>Precios: llama para precios y consulta.</p>
-<p>Para reservar, llama durante el horario del salón o reserva en Fresha. Al confirmar tu cita te indicamos fecha, hora y cualquier preparación previa que necesites, y puedes hacernos todas tus preguntas antes de venir.</p></div>`;
+const bookUrl = (p) => `/reservar${p.cat ? `?cat=${p.cat}` : ""}`;
 
-const footer = () => `<footer><div class="w">
+const contactBoxEn = (p) => `<div class="box">
+<p><strong>${esc(F.name)}</strong></p>
+<p>${esc(ADDRESS_LINE)}<br>Phone: <a href="tel:${F.tel}">${F.phone}</a><br>Hours: Tuesday to Saturday, 9:00 AM – 5:00 PM (closed Sunday and Monday)<br>4.8 stars on Google (215+ reviews). More than 20 years of experience.</p>
+<div class="cta"><a class="btn" data-book href="${bookUrl(p)}">Book an appointment</a><a class="btn alt" href="tel:${F.tel}">Call</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Directions</a></div>
+<p class="small">Prices: call for pricing and a consultation. You can also book on <a href="${F.fresha}" rel="noopener noreferrer">Fresha</a>.</p></div>`;
+
+const contactBox = (p) => `<div class="box">
+<p><strong>${esc(F.name)}</strong></p>
+<p>${esc(ADDRESS_LINE)}<br>Teléfono: <a href="tel:${F.tel}">${F.phone}</a><br>Horario: ${esc(F.hours)}<br>4.8 estrellas en Google (215+ reseñas). Más de 20 años de experiencia.</p>
+<div class="cta"><a class="btn" data-book href="${bookUrl(p)}">Reservar cita</a><a class="btn alt" href="tel:${F.tel}">Llamar</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Cómo llegar</a></div>
+<p class="small">Precios: llama para precios y consulta. Al confirmar tu cita te indicamos fecha, hora y cualquier preparación previa. También puedes reservar en <a href="${F.fresha}" rel="noopener noreferrer">Fresha</a>.</p></div>`;
+
+const footer = () => `<footer class="site"><div class="w">
 <p>© ${esc(F.name)} · ${esc(ADDRESS_LINE)} · <a href="tel:${F.tel}">${F.phone}</a></p>
-<ul><li><a href="${SITE}/">Sitio principal</a></li><li><a href="${SITE}/servicios">Todos los servicios</a></li><li><a href="/beauty-salon-anasco-pr/" hreflang="en-US">English</a></li>${LEGAL.map(([h, l]) => `<li><a href="${SITE}${h}">${l}</a></li>`).join("")}<li><a href="${F.ig}" rel="noopener noreferrer">Instagram</a></li><li><a href="${F.fb}" rel="noopener noreferrer">Facebook</a></li></ul>
+<ul><li><a href="${SITE}/">Sitio principal</a></li><li><a href="${SITE}/servicios">Todos los servicios</a></li><li><a href="${SITE}/club">Club Pigmentarius</a></li><li><a href="/beauty-salon-anasco-pr/" hreflang="en-US">English</a></li>${LEGAL.map(([h, l]) => `<li><a href="${SITE}${h}">${l}</a></li>`).join("")}<li><a href="${F.ig}" rel="noopener noreferrer">Instagram</a></li><li><a href="${F.fb}" rel="noopener noreferrer">Facebook</a></li></ul>
 </div></footer>`;
 
 function page(p) {
@@ -76,6 +93,8 @@ function page(p) {
 ${alternates.map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${h}">`).join("\n")}
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#2B0A1D">
 
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
@@ -87,11 +106,12 @@ ${alternates.map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${h}">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body>
-<header><div class="w"><a class="brand" href="${SITE}/">${esc(F.name)}</a><a href="tel:${F.tel}">${F.phone}</a></div></header>
+<header><div class="w"><a class="brand" href="${SITE}/">Pigmentarius<small>Hair &amp; Brow Salon · Añasco</small></a><a class="btn" data-book href="${bookUrl(p)}">${en ? "Book" : "Reservar"}</a></div></header>
 <main class="w">
 <nav class="crumbs" aria-label="${t.crumbs}"><ol><li><a href="${SITE}/">${t.home}</a></li><li aria-current="page">${esc(p.h1)}</li></ol></nav>
 <h1>${esc(p.h1)}</h1>
 ${p.kind === "area" ? `<p><strong>${esc(t.line)}</strong></p>\n` : ""}${p.authority ? `<p><small>Por ${esc(F.name)} · Actualizado: 24 de octubre de 2026</small></p>\n` : ""}<p class="brief"><strong>${en ? "In short" : "En breve"}:</strong> ${esc(p.brief)}</p>
+<div class="cta"><a class="btn" data-book href="${bookUrl(p)}">${en ? "Book an appointment" : "Reservar cita"}</a><a class="btn alt" href="tel:${F.tel}">${en ? "Call" : "Llamar"} ${F.phone}</a></div>
 <img src="/images/${p.img[0]}.webp" alt="${esc(alt)}" width="640" height="800" loading="eager">
 ${p.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${ps.map((t) => `<p>${esc(t)}</p>`).join("\n")}`).join("\n")}
 ${authority}
@@ -99,13 +119,15 @@ ${p.reviews ? reviewsBlock() : ""}
 <h2>${en ? "Questions" : p.authority ? "Preguntas" : t.faq}</h2>
 ${p.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
 <h2>${t.visit}</h2>
-${en ? contactBoxEn() : contactBox()}
+${en ? contactBoxEn(p) : contactBox(p)}
 <p>${t.more} <a href="${SITE}/">${t.site}</a> ${en ? "and the" : "y la"} <a href="${SITE}/servicios">${t.all}</a>.</p>
 ${p.en ? `<p><a href="/${p.en}/" hreflang="en-US">English version</a></p>` : p.es ? `<p><a href="/${p.es}/" hreflang="es-PR">Versión en español</a></p>` : ""}
 <p><strong>${t.rel}</strong></p>
 <ul>${p.related.map((s) => `<li><a href="/${s}/">${esc(bySlug[s].h1)}</a></li>`).join("")}</ul>
 </main>
 ${footer()}
+<nav class="bar" aria-label="${en ? "Book" : "Reservar"}"><a class="btn" data-book href="${bookUrl(p)}">${en ? "Book" : "Reservar cita"}</a><a class="btn alt" style="color:#F8EFE4!important" href="tel:${F.tel}">${en ? "Call" : "Llamar"}</a></nav>
+${KEEP_TAGS}
 </body>
 </html>
 `;
@@ -122,7 +144,6 @@ const salon = {
   geo: { "@type": "GeoCoordinates", latitude: F.lat, longitude: F.lng },
   openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "09:00", closes: "17:00" }],
   areaServed: ["Añasco", "Mayagüez", "Rincón", "Aguada", "Aguadilla", "San Germán", "Las Marías"].map(city),
-  review: REVIEWS.map((r) => ({ "@type": "Review", author: { "@type": "Person", name: r.name }, reviewBody: r.text, publisher: { "@type": "Organization", name: "Google" } })),
   sameAs: [F.ig, F.fb, F.fresha],
   aggregateRating: { "@type": "AggregateRating", ratingValue: F.rating, reviewCount: F.reviews, bestRating: "5" },
   founder: { "@type": "Person", name: F.founder },

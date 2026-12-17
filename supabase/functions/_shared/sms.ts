@@ -48,6 +48,28 @@ export const fmtValue = (value: number, type: string) => (type === 'percent' ? `
 export const serviceName = (svc: Row | null | undefined, lang: string) =>
   svc ? (lang === 'en' ? svc.name_en : svc.name_es) : lang === 'en' ? 'appointment' : 'cita'
 
+// Texts are billed per segment: 160 characters in the basic SMS alphabet (GSM-7), but only 70 once a
+// single character falls outside it (emoji, á, í, ó, ú, curly quotes). Swap those for plain letters so
+// each text stays one segment. é, ñ, ü, ¿ and ¡ are part of GSM-7 and stay as they are.
+const GSM = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà^{}\\[~]|€"
+const SWAP: Record<string, string> = {
+  á: 'a', í: 'i', ó: 'o', ú: 'u', Á: 'A', Í: 'I', Ó: 'O', Ú: 'U', â: 'a', ê: 'e', î: 'i', ô: 'o', û: 'u', ç: 'c',
+  '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-', '…': '...', '·': '-', '•': '-', '\u00a0': ' ',
+}
+export function toGsm(text: string): string {
+  let out = ''
+  for (const ch of text.normalize('NFC')) {
+    if (GSM.includes(ch)) out += ch
+    else if (SWAP[ch] !== undefined) out += SWAP[ch]
+    else {
+      const plain = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      if (plain.length === 1 && GSM.includes(plain)) out += plain
+      // anything else (emoji, symbols) is dropped
+    }
+  }
+  return out.replace(/ {2,}/g, ' ').replace(/ ([.,!?])/g, '$1').trim()
+}
+
 export const render = (body: string, vars: Row) =>
   body.replace(/\{\{(\w+)\}\}/g, (_m, k) => (vars[k] === undefined || vars[k] === null ? '' : String(vars[k])))
 
@@ -89,7 +111,7 @@ async function deliver(d: DB, s: Row, row: Row): Promise<string> {
         'X-Connection-Api-Key': Deno.env.get('TWILIO_API_KEY')!,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      body: new URLSearchParams({ To: row.phone, From: s.sms_from_number, Body: row.body }),
+      body: new URLSearchParams({ To: row.phone, From: s.sms_from_number, Body: toGsm(row.body) }),
     })
     const text = await r.text()
     if (r.ok) {
@@ -145,6 +167,7 @@ export async function sendSms(d: DB, o: SendOpts): Promise<Row> {
       .eq('client_id', client.id).eq('direction', 'out')
     if (!count) body += ' ' + (await template(d, 'stop_footer', lang))
   }
+  body = toGsm(body)
 
   const wait = o.immediate ? null : quietUntil(s)
   const { data: row, error } = await d.from('sms_messages').insert({
