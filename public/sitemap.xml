@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://pigmentariuspr.com/</loc><priority>1.0</priority></url>
   <url><loc>https://pigmentariuspr.com/servicios</loc><priority>0.8</priority></url>
+  <url><loc>https://pigmentariuspr.com/club</loc><priority>0.6</priority></url>
+  <url><loc>https://pigmentariuspr.com/reservar</loc><priority>0.6</priority></url>
   <url><loc>https://pigmentariuspr.com/tienda</loc><priority>0.4</priority></url>
   <url><loc>https://pigmentariuspr.com/salon-de-belleza-anasco/</loc><priority>0.8</priority></url>
   <url><loc>https://pigmentariuspr.com/salon-de-belleza-mayaguez/</loc><priority>0.8</priority></url>

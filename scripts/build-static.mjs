@@ -209,7 +209,7 @@ const index = `<!doctype html>
 fs.writeFileSync(path.join(root, "index.html"), index);
 
 // ---------- sitemap ----------
-const urls = [["/", "1.0"], ["/servicios", "0.8"], ["/tienda", "0.4"], ...PAGES.map((p) => [`/${p.slug}/`, p.kind === "area" ? "0.8" : "0.7"]), ...LEGAL.map(([h]) => [h, "0.3"])];
+const urls = [["/", "1.0"], ["/servicios", "0.8"], ["/club", "0.6"], ["/reservar", "0.6"], ["/tienda", "0.4"], ...PAGES.map((p) => [`/${p.slug}/`, p.kind === "area" ? "0.8" : "0.7"]), ...LEGAL.map(([h]) => [h, "0.3"])];
 fs.writeFileSync(pub("sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([u, pr]) => `  <url><loc>${SITE}${u}</loc><priority>${pr}</priority></url>`).join("\n")}
