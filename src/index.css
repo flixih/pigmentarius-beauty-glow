@@ -149,3 +149,22 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
+
+/* ── Club Pigmentarius & admin ── */
+.club-input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid hsl(var(--border)); background: var(--white); color: var(--ink); font-size: 16px; }
+textarea.club-input { min-height: 96px; resize: vertical; }
+.club-label { display: block; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 500; color: var(--ink-light); margin-bottom: 6px; }
+.club-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; min-height: 44px; border-radius: 999px; background: var(--pink); color: var(--white); font-size: 13px; font-weight: 600; letter-spacing: 0.05em; transition: opacity 0.2s; cursor: pointer; }
+.club-btn:hover { opacity: 0.9; }
+.club-btn:disabled { opacity: 0.5; cursor: default; }
+.club-btn-ghost { background: transparent; color: var(--ink-mid); border: 1px solid hsl(var(--border)); }
+.club-btn-sm { padding: 7px 14px; min-height: 36px; font-size: 12px; }
+.club-card { background: var(--white); border: 1px solid hsl(var(--border)); border-radius: 16px; padding: 16px; }
+.club-card-alert { border-color: hsl(0 65% 55%); background: hsl(0 65% 55% / 0.06); }
+.club-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--cream-alt); color: var(--ink-mid); font-size: 12px; white-space: nowrap; }
+.club-chip-ok { background: hsl(150 40% 90%); color: hsl(150 45% 24%); }
+.club-chip-bad { background: hsl(0 65% 92%); color: hsl(0 60% 35%); }
+.club-option { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid hsl(var(--border)); background: var(--white); color: var(--ink); font-size: 15px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.club-option[aria-checked="true"] { border-color: var(--pink); background: hsl(330 70% 58% / 0.07); }
+.club-tab { padding: 10px 14px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; color: var(--ink-light); white-space: nowrap; border-bottom: 2px solid transparent; }
+.club-tab[aria-selected="true"] { color: var(--ink); border-color: var(--pink); }

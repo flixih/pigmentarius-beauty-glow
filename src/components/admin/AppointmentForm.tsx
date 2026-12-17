@@ -1,0 +1,163 @@
+import { FormEvent, useState } from "react";
+import { callFn, cleanSearch, CONV, db, fmtDay, fmtTime, fromLocalInput, fullName, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
+import { ConvBadge, Field, StatusChip, oops, ok, useLoad } from "./ui";
+
+const HOUR: Record<string, string> = { morning: "09:00", midday: "12:00", afternoon: "14:00" };
+
+export const ApptCard = ({ a, onChange, onEdit, showDay }: { a: Row; onChange: () => void; onEdit: (a: Row) => void; showDay?: boolean }) => {
+  const act = async (status: string) => {
+    try {
+      await callFn("admin-api", { action: "set_status", id: a.id, status });
+      onChange();
+    } catch (e) { oops(e); }
+  };
+  const open = ["confirmed", "arrived", "rescheduling"].includes(a.status);
+  const unconfirmed = a.status === "confirmed" && !a.confirmed_by_client;
+  const urgent = unconfirmed && a.reminder_sent_at && a.start_at && new Date(a.start_at).getTime() - Date.now() < 3 * 3600e3;
+  return (
+    <div className={`club-card ${urgent || a.status === "rescheduling" ? "club-card-alert" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-serif text-xl leading-tight" style={{ color: "var(--ink)" }}>
+            {showDay ? `${fmtDay(a.start_at)} · ` : ""}{fmtTime(a.start_at)} · {fullName(a.clients)}
+          </p>
+          <p className="text-sm mt-1" style={{ color: "var(--ink-mid)" }}>
+            {a.services?.name_es ?? "Sin servicio"} · {a.staff?.name ?? "Sin asignar"} · <a href={`tel:${a.clients?.phone}`} style={{ color: "var(--pink)" }}>{a.clients?.phone}</a>
+          </p>
+        </div>
+        <button className="text-xs underline flex-shrink-0" style={{ color: "var(--ink-light)" }} onClick={() => onEdit(a)}>Editar</button>
+      </div>
+      <div className="flex flex-wrap gap-2 mt-3">
+        <ConvBadge v={a.clients?.wants_conversation} />
+        <StatusChip s={a.status} />
+        {a.status === "confirmed" && (
+          <span className={`club-chip ${a.confirmed_by_client ? "club-chip-ok" : urgent ? "club-chip-bad" : ""}`}>
+            {a.confirmed_by_client ? "Clienta confirmó" : urgent ? "Sin confirmar · llamar" : "Sin confirmar"}
+          </span>
+        )}
+      </div>
+      {a.notes && <p className="text-sm mt-2" style={{ color: "var(--ink-mid)" }}>{a.notes}</p>}
+      {open && (
+        <div className="flex flex-wrap gap-2 mt-4">
+          {a.status !== "arrived" && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => act("arrived")}>Llegó</button>}
+          <button className="club-btn club-btn-sm" onClick={() => act("completed")}>Completada</button>
+          <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => act("no_show")}>No-show</button>
+          <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => act("cancelled")}>Cancelar</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default function AppointmentForm({ appt, date, onDone, onCancel }: { appt?: Row | null; date?: string; onDone: () => void; onCancel: () => void }) {
+  const { data: opts } = useLoad(async () => ({
+    services: await q(db.from("services").select("*").eq("active", true).order("sort_order")),
+    staff: await q(db.from("staff").select("*").eq("active", true).order("name")),
+  }));
+  const [client, setClient] = useState<Row | null>(appt?.clients ?? null);
+  const [search, setSearch] = useState("");
+  const [found, setFound] = useState<Row[] | null>(null);
+  const [nc, setNc] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState<Row>({
+    service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? "", notes: appt?.notes ?? "",
+    start: appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T09:00`,
+    duration: appt?.start_at && appt?.end_at ? Math.round((new Date(appt.end_at).getTime() - new Date(appt.start_at).getTime()) / 60000) : 60,
+    status: appt && appt.status !== "requested" ? appt.status : "confirmed",
+  });
+  const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
+
+  const doSearch = async () => {
+    const s = cleanSearch(search);
+    if (!s) return;
+    try {
+      setFound(await q(db.from("clients").select("*").or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`).limit(8)));
+    } catch (e) { oops(e); }
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!client && !nc) return oops(new Error("Elige o crea una clienta"));
+    setBusy(true);
+    try {
+      const start_at = fromLocalInput(f.start);
+      const end_at = new Date(new Date(start_at).getTime() + Number(f.duration || 60) * 60000).toISOString();
+      await callFn("admin-api", {
+        action: "save_appointment", id: appt?.id, client_id: client?.id, new_client: client ? null : nc,
+        service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at, status: f.status, notes: f.notes,
+      });
+      ok(f.status === "confirmed" ? "Cita guardada. Se envía la confirmación por texto." : "Cita guardada");
+      onDone();
+    } catch (err) { oops(err); } finally { setBusy(false); }
+  };
+
+  return (
+    <form onSubmit={submit} className="club-card space-y-4">
+      <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{appt ? (appt.status === "requested" ? "Confirmar solicitud" : "Editar cita") : "Nueva cita"}</p>
+      {appt?.status === "requested" && (
+        <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
+          Pidió: {appt.preferred_date ?? "—"} · {WINDOWS[appt.preferred_window]?.es ?? "—"}
+        </p>
+      )}
+      {client ? (
+        <div className="flex items-center justify-between gap-3">
+          <div><p style={{ color: "var(--ink)" }}>{fullName(client)}</p><p className="text-sm" style={{ color: "var(--ink-light)" }}>{client.phone}</p></div>
+          {!appt && <button type="button" className="text-xs underline" style={{ color: "var(--ink-light)" }} onClick={() => setClient(null)}>Cambiar</button>}
+        </div>
+      ) : nc ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Nombre"><input className="club-input" required value={nc.first_name} onChange={(e) => setNc({ ...nc, first_name: e.target.value })} /></Field>
+            <Field label="Apellido"><input className="club-input" value={nc.last_name} onChange={(e) => setNc({ ...nc, last_name: e.target.value })} /></Field>
+          </div>
+          <Field label="Teléfono"><input className="club-input" required type="tel" value={nc.phone} onChange={(e) => setNc({ ...nc, phone: e.target.value })} /></Field>
+          <Field label="Preferencia"><select className="club-input" value={nc.wants_conversation} onChange={(e) => setNc({ ...nc, wants_conversation: e.target.value })}>
+            {Object.entries(CONV).map(([k, c]) => <option key={k} value={k}>{c.icon} {c.es}</option>)}
+          </select></Field>
+          <label className="flex items-start gap-2 text-sm" style={{ color: "var(--ink-mid)" }}>
+            <input type="checkbox" className="mt-1" checked={!!nc.sms_opt_in} onChange={(e) => setNc({ ...nc, sms_opt_in: e.target.checked })} />
+            La clienta dio su consentimiento verbal para recibir textos
+          </label>
+          <button type="button" className="text-xs underline" style={{ color: "var(--ink-light)" }} onClick={() => setNc(null)}>Buscar clienta existente</button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Field label="Clienta (nombre o teléfono)">
+            <div className="flex gap-2">
+              <input className="club-input" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } }} />
+              <button type="button" className="club-btn club-btn-ghost" onClick={doSearch}>Buscar</button>
+            </div>
+          </Field>
+          {found?.map((c) => (
+            <button type="button" key={c.id} className="club-option" onClick={() => setClient(c)}>{fullName(c)} · {c.phone}</button>
+          ))}
+          {found && found.length === 0 && <p className="text-sm" style={{ color: "var(--ink-light)" }}>No aparece.</p>}
+          <button type="button" className="text-sm underline" style={{ color: "var(--pink)" }}
+            onClick={() => setNc({ first_name: "", last_name: "", phone: search, wants_conversation: "depends", sms_opt_in: false, source: "walk-in" })}>
+            + Crear clienta nueva
+          </button>
+        </div>
+      )}
+      <Field label="Servicio"><select className="club-input" value={f.service_id} onChange={(e) => set("service_id", e.target.value)}>
+        <option value="">—</option>
+        {opts?.services.map((s: Row) => <option key={s.id} value={s.id}>{s.name_es}</option>)}
+      </select></Field>
+      <Field label="Estilista"><select className="club-input" value={f.staff_id} onChange={(e) => set("staff_id", e.target.value)}>
+        <option value="">Sin asignar</option>
+        {opts?.staff.map((s: Row) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select></Field>
+      <div className="grid grid-cols-3 gap-2">
+        <div className="col-span-2"><Field label="Fecha y hora"><input className="club-input" required type="datetime-local" value={f.start} onChange={(e) => set("start", e.target.value)} /></Field></div>
+        <Field label="Minutos"><input className="club-input" type="number" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
+      </div>
+      <Field label="Estado"><select className="club-input" value={f.status} onChange={(e) => set("status", e.target.value)}>
+        {Object.entries(STATUS).filter(([k]) => k !== "requested").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select></Field>
+      <Field label="Notas"><textarea className="club-input" value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
+      <div className="flex gap-2">
+        <button className="club-btn flex-1" disabled={busy}>{busy ? "…" : "Guardar"}</button>
+        <button type="button" className="club-btn club-btn-ghost" onClick={onCancel}>Cerrar</button>
+      </div>
+    </form>
+  );
+}

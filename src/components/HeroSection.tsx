@@ -49,11 +49,16 @@ const HeroSection = () => {
 
           {/* CTAs */}
           <div className="flex flex-wrap items-center gap-4">
-            <a href="#contacto"
+            <a href="/reservar"
               className="inline-flex items-center gap-3 px-8 py-4 rounded-full text-sm font-semibold text-white transition-all duration-300 hover:opacity-90 hover:shadow-lg"
               style={{ background: "var(--pink)", letterSpacing: "0.05em" }}>
               {lang === "es" ? "Reservar Cita" : "Book Appointment"}
               <ArrowRight size={16} />
+            </a>
+            <a href="/club"
+              className="inline-flex items-center gap-3 px-8 py-4 rounded-full text-sm font-semibold transition-all duration-300 hover:opacity-80"
+              style={{ color: "var(--pink)", border: "1px solid var(--pink)", letterSpacing: "0.05em" }}>
+              Club Pigmentarius
             </a>
             <a href="#galeria"
               className="inline-flex items-center gap-2 text-sm font-medium link-hover"

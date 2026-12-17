@@ -1,0 +1,200 @@
+import { FormEvent, useState } from "react";
+import { callFn, cleanSearch, CONV, db, fmtDateTime, fmtDay, fmtValue, fullName, q, REWARD_TYPES, Row, STATUS } from "@/lib/club";
+import { ConvBadge, Empty, Field, H, oops, ok, useLoad } from "./ui";
+
+const isActive = (r: Row) => !r.redeemed_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now());
+export const redeem = async (id: string) => {
+  const rows = await q(db.from("rewards").update({ redeemed_at: new Date().toISOString() }).eq("id", id).is("redeemed_at", null).select());
+  if (!rows.length) throw new Error("Ese código ya fue canjeado");
+};
+
+function Profile({ id, onBack }: { id: string; onBack: () => void }) {
+  const { data, reload } = useLoad(async () => {
+    const [client, appts, rewards, sms, stg] = await Promise.all([
+      q<Row>(db.from("clients").select("*").eq("id", id).single()),
+      q(db.from("appointments").select("*, services(name_es), staff(name)").eq("client_id", id).order("start_at", { ascending: false, nullsFirst: true }).limit(30)),
+      q(db.from("rewards").select("*").eq("client_id", id).order("created_at", { ascending: false })),
+      q(db.from("sms_messages").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(40)),
+      q<Row>(db.from("settings").select("stamps_for_reward").single()),
+    ]);
+    return { client, appts, rewards, sms, goal: stg.stamps_for_reward };
+  }, [id]);
+  const [edit, setEdit] = useState<Row | null>(null);
+  const [text, setText] = useState("");
+  const [gift, setGift] = useState<Row | null>(null);
+  if (!data) return <Empty>Cargando…</Empty>;
+  const c = edit ?? data.client;
+  const run = async (fn: () => Promise<unknown>, msg: string) => {
+    try { await fn(); ok(msg); reload(); } catch (e) { oops(e); }
+  };
+  const save = () => run(async () => {
+    await q(db.from("clients").update({
+      first_name: c.first_name, last_name: c.last_name, email: c.email || null, language: c.language, notes: c.notes || null,
+      wants_conversation: c.wants_conversation, birthday_month: c.birthday_month ? Number(c.birthday_month) : null,
+    }).eq("id", id));
+    setEdit(null);
+  }, "Guardado");
+  const set = (k: string, v: unknown) => setEdit({ ...c, [k]: v });
+  const optedIn = data.client.sms_opt_in && !data.client.sms_opted_out_at;
+
+  return (
+    <div>
+      <button className="text-sm underline mt-4" style={{ color: "var(--ink-light)" }} onClick={onBack}>← Clientas</button>
+      <H>{fullName(data.client)}</H>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <ConvBadge v={data.client.wants_conversation} />
+        <span className="club-chip">⭐ {data.client.stamps} de {data.goal}</span>
+        <span className="club-chip">{data.client.visit_count} visitas</span>
+        <span className={`club-chip ${optedIn ? "club-chip-ok" : "club-chip-bad"}`}>{optedIn ? "Recibe textos" : "Sin textos"}</span>
+        <a className="club-chip" href={`tel:${data.client.phone}`}>{data.client.phone}</a>
+      </div>
+
+      <div className="club-card space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Nombre"><input className="club-input" value={c.first_name} onChange={(e) => set("first_name", e.target.value)} /></Field>
+          <Field label="Apellido"><input className="club-input" value={c.last_name ?? ""} onChange={(e) => set("last_name", e.target.value)} /></Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Preferencia"><select className="club-input" value={c.wants_conversation} onChange={(e) => set("wants_conversation", e.target.value)}>
+            {Object.entries(CONV).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.es}</option>)}
+          </select></Field>
+          <Field label="Idioma"><select className="club-input" value={c.language} onChange={(e) => set("language", e.target.value)}>
+            <option value="es">Español</option><option value="en">English</option>
+          </select></Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Email"><input className="club-input" type="email" value={c.email ?? ""} onChange={(e) => set("email", e.target.value)} /></Field>
+          <Field label="Mes de cumpleaños"><input className="club-input" type="number" min={1} max={12} value={c.birthday_month ?? ""} onChange={(e) => set("birthday_month", e.target.value)} /></Field>
+        </div>
+        <Field label="Notas"><textarea className="club-input" value={c.notes ?? ""} onChange={(e) => set("notes", e.target.value)} /></Field>
+        {edit && <button className="club-btn club-btn-sm" onClick={save}>Guardar cambios</button>}
+      </div>
+
+      <H right={<button className="club-btn club-btn-sm club-btn-ghost" onClick={() => setGift({ description: "", value: 10, value_type: "percent", valid_days: 30, notify: true })}>+ Regalo</button>}>Recompensas</H>
+      {gift && (
+        <div className="club-card space-y-3 mb-3">
+          <Field label="Motivo"><input className="club-input" value={gift.description} onChange={(e) => setGift({ ...gift, description: e.target.value })} /></Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Valor"><input className="club-input" type="number" min={1} value={gift.value} onChange={(e) => setGift({ ...gift, value: e.target.value })} /></Field>
+            <Field label="Tipo"><select className="club-input" value={gift.value_type} onChange={(e) => setGift({ ...gift, value_type: e.target.value })}><option value="percent">%</option><option value="amount">$</option></select></Field>
+            <Field label="Días"><input className="club-input" type="number" min={1} value={gift.valid_days} onChange={(e) => setGift({ ...gift, valid_days: e.target.value })} /></Field>
+          </div>
+          <label className="flex gap-2 text-sm" style={{ color: "var(--ink-mid)" }}><input type="checkbox" checked={gift.notify} onChange={(e) => setGift({ ...gift, notify: e.target.checked })} /> Enviarle el código por texto</label>
+          <div className="flex gap-2">
+            <button className="club-btn club-btn-sm" onClick={() => run(async () => { await callFn("admin-api", { action: "manual_reward", client_id: id, ...gift }); setGift(null); }, "Recompensa creada")}>Crear</button>
+            <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => setGift(null)}>Cerrar</button>
+          </div>
+        </div>
+      )}
+      {data.rewards.length === 0 ? <Empty>Sin recompensas.</Empty> : (
+        <div className="space-y-2">
+          {data.rewards.map((r: Row) => (
+            <div key={r.id} className="club-card flex items-center justify-between gap-3">
+              <div>
+                <p style={{ color: "var(--ink)" }}><strong>{r.code}</strong> · {fmtValue(r.value, r.value_type)} · {REWARD_TYPES[r.type]}</p>
+                <p className="text-xs" style={{ color: "var(--ink-light)" }}>{r.redeemed_at ? `Canjeada ${fmtDay(r.redeemed_at)}` : isActive(r) ? `Vence ${fmtDay(r.expires_at)}` : "Vencida"}</p>
+              </div>
+              {isActive(r) && <button className="club-btn club-btn-sm" onClick={() => run(() => redeem(r.id), "Canjeada")}>Canjear</button>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <H>Visitas</H>
+      {data.appts.length === 0 ? <Empty>Sin citas.</Empty> : (
+        <div className="space-y-2">
+          {data.appts.map((a: Row) => (
+            <div key={a.id} className="club-card text-sm" style={{ color: "var(--ink-mid)" }}>
+              {a.start_at ? fmtDateTime(a.start_at) : `Pidió ${a.preferred_date ?? ""}`} · {a.services?.name_es ?? "—"} · {a.staff?.name ?? "—"} · {STATUS[a.status]}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <H>Textos</H>
+      {optedIn && (
+        <div className="flex gap-2 mb-3">
+          <input className="club-input" placeholder="Escribe un texto…" maxLength={320} value={text} onChange={(e) => setText(e.target.value)} />
+          <button className="club-btn" disabled={!text.trim()} onClick={() => run(async () => { await callFn("send-sms", { action: "send", client_id: id, body: text }); setText(""); }, "Texto enviado o en cola")}>Enviar</button>
+        </div>
+      )}
+      {data.sms.length === 0 ? <Empty>Sin mensajes.</Empty> : (
+        <div className="space-y-2">
+          {data.sms.map((m: Row) => (
+            <div key={m.id} className="club-card text-sm" style={{ marginLeft: m.direction === "out" ? "12%" : 0, marginRight: m.direction === "in" ? "12%" : 0, background: m.direction === "in" ? "var(--cream-alt)" : "var(--white)" }}>
+              <p style={{ color: "var(--ink)" }}>{m.body}</p>
+              <p className="text-xs mt-1" style={{ color: "var(--ink-light)" }}>{fmtDateTime(m.created_at)} · {m.status}{m.error ? ` · ${m.error}` : ""}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Clientes() {
+  const [term, setTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const [sel, setSel] = useState<string | null>(null);
+  const [add, setAdd] = useState<Row | null>(null);
+  const { data, reload } = useLoad(async () => {
+    const s = cleanSearch(search);
+    let qq = db.from("clients").select("*").order("created_at", { ascending: false }).limit(50);
+    if (s) qq = qq.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`);
+    return q(qq);
+  }, [search]);
+
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      const r = await callFn("admin-api", { action: "create_client", client: add });
+      ok("Clienta guardada");
+      setAdd(null);
+      reload();
+      setSel(r.client.id);
+    } catch (err) { oops(err); }
+  };
+
+  if (sel) return <Profile id={sel} onBack={() => { setSel(null); reload(); }} />;
+  return (
+    <div>
+      <H right={<button className="club-btn club-btn-sm" onClick={() => setAdd({ first_name: "", last_name: "", phone: "", wants_conversation: "depends", source: "walk-in", sms_opt_in: false })}>+ Walk-in</button>}>Clientas</H>
+      {add && (
+        <form onSubmit={create} className="club-card space-y-3 mb-4">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Nombre"><input className="club-input" required value={add.first_name} onChange={(e) => setAdd({ ...add, first_name: e.target.value })} /></Field>
+            <Field label="Apellido"><input className="club-input" value={add.last_name} onChange={(e) => setAdd({ ...add, last_name: e.target.value })} /></Field>
+          </div>
+          <Field label="Teléfono"><input className="club-input" required type="tel" value={add.phone} onChange={(e) => setAdd({ ...add, phone: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Preferencia"><select className="club-input" value={add.wants_conversation} onChange={(e) => setAdd({ ...add, wants_conversation: e.target.value })}>
+              {Object.entries(CONV).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.es}</option>)}
+            </select></Field>
+            <Field label="Cómo llegó"><select className="club-input" value={add.source} onChange={(e) => setAdd({ ...add, source: e.target.value })}>
+              <option value="walk-in">Walk-in</option><option value="referral">Referida</option><option value="instagram">Instagram</option><option value="website">Página web</option>
+            </select></Field>
+          </div>
+          <label className="flex items-start gap-2 text-sm" style={{ color: "var(--ink-mid)" }}>
+            <input type="checkbox" className="mt-1" checked={add.sms_opt_in} onChange={(e) => setAdd({ ...add, sms_opt_in: e.target.checked })} />
+            La clienta dio su consentimiento verbal para recibir textos
+          </label>
+          <div className="flex gap-2"><button className="club-btn club-btn-sm">Guardar</button><button type="button" className="club-btn club-btn-sm club-btn-ghost" onClick={() => setAdd(null)}>Cerrar</button></div>
+        </form>
+      )}
+      <form className="flex gap-2 mb-4" onSubmit={(e) => { e.preventDefault(); setSearch(term); }}>
+        <input className="club-input" placeholder="Nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
+        <button className="club-btn club-btn-ghost">Buscar</button>
+      </form>
+      {!data ? <Empty>Cargando…</Empty> : data.length === 0 ? <Empty>No hay clientas.</Empty> : (
+        <div className="space-y-2">
+          {data.map((c: Row) => (
+            <button key={c.id} className="club-option flex items-center justify-between gap-3" onClick={() => setSel(c.id)}>
+              <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone} · {c.visit_count} visitas · ⭐ {c.stamps}</span></span>
+              <ConvBadge v={c.wants_conversation} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -14,13 +14,483 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admins: {
+        Row: {
+          created_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
+      appointments: {
+        Row: {
+          client_id: string
+          completed_at: string | null
+          confirmed_by_client: boolean
+          created_at: string
+          created_by: string
+          end_at: string | null
+          id: string
+          notes: string | null
+          preferred_date: string | null
+          preferred_window: string | null
+          reminder_sent_at: string | null
+          review_request_sent_at: string | null
+          service_id: string | null
+          staff_id: string | null
+          start_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          completed_at?: string | null
+          confirmed_by_client?: boolean
+          created_at?: string
+          created_by?: string
+          end_at?: string | null
+          id?: string
+          notes?: string | null
+          preferred_date?: string | null
+          preferred_window?: string | null
+          reminder_sent_at?: string | null
+          review_request_sent_at?: string | null
+          service_id?: string | null
+          staff_id?: string | null
+          start_at?: string | null
+          status?: string
+        }
+        Update: {
+          client_id?: string
+          completed_at?: string | null
+          confirmed_by_client?: boolean
+          created_at?: string
+          created_by?: string
+          end_at?: string | null
+          id?: string
+          notes?: string | null
+          preferred_date?: string | null
+          preferred_window?: string | null
+          reminder_sent_at?: string | null
+          review_request_sent_at?: string | null
+          service_id?: string | null
+          staff_id?: string | null
+          start_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          birthday_month: number | null
+          created_at: string
+          email: string | null
+          first_name: string
+          first_visit_at: string | null
+          id: string
+          language: string
+          last_name: string
+          last_visit_at: string | null
+          notes: string | null
+          phone: string
+          sms_opt_in: boolean
+          sms_opt_in_at: string | null
+          sms_opted_out_at: string | null
+          source: string
+          stamps: number
+          visit_count: number
+          wants_conversation: string
+        }
+        ComputedFields: never
+        Insert: {
+          birthday_month?: number | null
+          created_at?: string
+          email?: string | null
+          first_name: string
+          first_visit_at?: string | null
+          id?: string
+          language?: string
+          last_name?: string
+          last_visit_at?: string | null
+          notes?: string | null
+          phone: string
+          sms_opt_in?: boolean
+          sms_opt_in_at?: string | null
+          sms_opted_out_at?: string | null
+          source?: string
+          stamps?: number
+          visit_count?: number
+          wants_conversation?: string
+        }
+        Update: {
+          birthday_month?: number | null
+          created_at?: string
+          email?: string | null
+          first_name?: string
+          first_visit_at?: string | null
+          id?: string
+          language?: string
+          last_name?: string
+          last_visit_at?: string | null
+          notes?: string | null
+          phone?: string
+          sms_opt_in?: boolean
+          sms_opt_in_at?: string | null
+          sms_opted_out_at?: string | null
+          source?: string
+          stamps?: number
+          visit_count?: number
+          wants_conversation?: string
+        }
+        Relationships: []
+      }
+      feedback: {
+        Row: {
+          appointment_id: string | null
+          client_id: string
+          comment: string | null
+          created_at: string
+          id: string
+          owner_followed_up: boolean
+          rating: number
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          client_id: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          owner_followed_up?: boolean
+          rating: number
+        }
+        Update: {
+          appointment_id?: string | null
+          client_id?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          owner_followed_up?: boolean
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          client_id: string
+          code: string
+          created_at: string
+          description: string
+          expires_at: string | null
+          id: string
+          redeemed_at: string | null
+          reminder_sent_at: string | null
+          type: string
+          value: number
+          value_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          code: string
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          redeemed_at?: string | null
+          reminder_sent_at?: string | null
+          type: string
+          value: number
+          value_type: string
+        }
+        Update: {
+          client_id?: string
+          code?: string
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          redeemed_at?: string | null
+          reminder_sent_at?: string | null
+          type?: string
+          value?: number
+          value_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          active: boolean
+          category: string
+          created_at: string
+          id: string
+          name_en: string
+          name_es: string
+          rebook_after_days: number
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          category: string
+          created_at?: string
+          id?: string
+          name_en: string
+          name_es: string
+          rebook_after_days?: number
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          name_en?: string
+          name_es?: string
+          rebook_after_days?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      settings: {
+        Row: {
+          birthday_reward_value: number
+          birthday_reward_value_type: string
+          booking_link: string
+          google_review_url: string
+          id: boolean
+          inbound_webhook_token: string
+          loyalty_reward_value: number
+          loyalty_reward_value_type: string
+          loyalty_valid_days: number
+          owner_alert_phone: string | null
+          quiet_hours_end: string
+          quiet_hours_start: string
+          salon_address: string
+          salon_phone: string
+          second_visit_valid_days: number
+          second_visit_value: number
+          second_visit_value_type: string
+          sms_from_number: string | null
+          stamps_for_reward: number
+          winback_after_days: number
+          winback_valid_days: number
+          winback_value: number
+          winback_value_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          birthday_reward_value?: number
+          birthday_reward_value_type?: string
+          booking_link?: string
+          google_review_url?: string
+          id?: boolean
+          inbound_webhook_token?: string
+          loyalty_reward_value?: number
+          loyalty_reward_value_type?: string
+          loyalty_valid_days?: number
+          owner_alert_phone?: string | null
+          quiet_hours_end?: string
+          quiet_hours_start?: string
+          salon_address?: string
+          salon_phone?: string
+          second_visit_valid_days?: number
+          second_visit_value?: number
+          second_visit_value_type?: string
+          sms_from_number?: string | null
+          stamps_for_reward?: number
+          winback_after_days?: number
+          winback_valid_days?: number
+          winback_value?: number
+          winback_value_type?: string
+        }
+        Update: {
+          birthday_reward_value?: number
+          birthday_reward_value_type?: string
+          booking_link?: string
+          google_review_url?: string
+          id?: boolean
+          inbound_webhook_token?: string
+          loyalty_reward_value?: number
+          loyalty_reward_value_type?: string
+          loyalty_valid_days?: number
+          owner_alert_phone?: string | null
+          quiet_hours_end?: string
+          quiet_hours_start?: string
+          salon_address?: string
+          salon_phone?: string
+          second_visit_valid_days?: number
+          second_visit_value?: number
+          second_visit_value_type?: string
+          sms_from_number?: string | null
+          stamps_for_reward?: number
+          winback_after_days?: number
+          winback_valid_days?: number
+          winback_value?: number
+          winback_value_type?: string
+        }
+        Relationships: []
+      }
+      sms_messages: {
+        Row: {
+          body: string
+          client_id: string | null
+          created_at: string
+          direction: string
+          error: string | null
+          id: string
+          phone: string
+          send_after: string | null
+          sent_at: string | null
+          status: string
+          twilio_sid: string | null
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          client_id?: string | null
+          created_at?: string
+          direction: string
+          error?: string | null
+          id?: string
+          phone: string
+          send_after?: string | null
+          sent_at?: string | null
+          status: string
+          twilio_sid?: string | null
+          type?: string
+        }
+        Update: {
+          body?: string
+          client_id?: string | null
+          created_at?: string
+          direction?: string
+          error?: string | null
+          id?: string
+          phone?: string
+          send_after?: string | null
+          sent_at?: string | null
+          status?: string
+          twilio_sid?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_messages_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sms_templates: {
+        Row: {
+          body_en: string
+          body_es: string
+          key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_en: string
+          body_es: string
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          body_en?: string
+          body_es?: string
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      staff: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          services: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          services?: string[]
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          services?: string[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

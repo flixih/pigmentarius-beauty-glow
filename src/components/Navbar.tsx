@@ -15,11 +15,12 @@ const Navbar = () => {
   }, []);
 
   const links = [
-    { label: lang === "es" ? "Inicio" : "Home", href: "#inicio" },
-    { label: lang === "es" ? "Servicios" : "Services", href: "#servicios" },
-    { label: lang === "es" ? "Galería" : "Gallery", href: "#galeria" },
-    { label: lang === "es" ? "Nosotros" : "About", href: "#nosotros" },
-    { label: lang === "es" ? "Contacto" : "Contact", href: "#contacto" },
+    { label: lang === "es" ? "Inicio" : "Home", href: "/#inicio" },
+    { label: lang === "es" ? "Servicios" : "Services", href: "/#servicios" },
+    { label: lang === "es" ? "Galería" : "Gallery", href: "/#galeria" },
+    { label: lang === "es" ? "Nosotros" : "About", href: "/#nosotros" },
+    { label: lang === "es" ? "Contacto" : "Contact", href: "/#contacto" },
+    { label: "Club Pigmentarius", href: "/club" },
   ];
 
   return (
@@ -33,13 +34,13 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-6 md:px-12 h-16 md:h-20 flex items-center justify-between">
 
         {/* Logo */}
-        <a href="#inicio">
+        <a href="/#inicio">
           <img src={logo} alt="Pigmentarius" className="h-8 md:h-10 w-auto"
             style={{ filter: "brightness(0)" }} />
         </a>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-6 lg:gap-8">
           {links.map(l => (
             <a key={l.href} href={l.href}
               className="link-hover text-xs tracking-[0.18em] uppercase font-medium"
@@ -56,7 +57,7 @@ const Navbar = () => {
             style={{ color: "var(--ink-mid)", border: "1px solid var(--border)" }}>
             <Globe size={11} aria-hidden="true" />{lang === "es" ? "EN" : "ES"}
           </button>
-          <a href="#contacto"
+          <a href="/reservar"
             className="hidden md:inline-flex items-center px-5 py-2.5 rounded-full text-xs tracking-widest uppercase font-semibold text-white transition-all duration-300 hover:opacity-90"
             style={{ background: "var(--pink)", letterSpacing: "0.15em" }}>
             {lang === "es" ? "Reservar" : "Book Now"}
@@ -77,7 +78,7 @@ const Navbar = () => {
               {l.label}
             </a>
           ))}
-          <a href="#contacto" onClick={() => setOpen(false)}
+          <a href="/reservar" onClick={() => setOpen(false)}
             className="inline-flex items-center px-6 py-3 rounded-full text-xs tracking-widest uppercase font-semibold text-white mt-2"
             style={{ background: "var(--pink)" }}>
             {lang === "es" ? "Reservar Cita" : "Book Appointment"}

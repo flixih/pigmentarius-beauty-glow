@@ -1,0 +1,82 @@
+// The only public door: club sign-ups and booking requests. Nothing can be read back.
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { z } from 'npm:zod@3'
+import { db, json, getSettings, sendSms, ownerAlert, normalizePhone, serviceName, fmtDate } from '../_shared/sms.ts'
+
+const base = {
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(7).max(25),
+  language: z.enum(['es', 'en']).default('es'),
+  wants_conversation: z.enum(['chatty', 'quiet', 'depends']).default('depends'),
+  consent: z.literal(true),
+  website: z.string().max(0).optional(), // honeypot
+}
+const Signup = z.object({ ...base, birthday_month: z.number().int().min(1).max(12).nullable().optional() })
+const Booking = z.object({
+  ...base,
+  service_id: z.string().uuid(),
+  preferred_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  preferred_window: z.enum(['morning', 'midday', 'afternoon']),
+})
+const WINDOW: Record<string, string> = { morning: 'mañana', midday: 'mediodía', afternoon: 'tarde' }
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const bad = (error: unknown, status = 400) => json({ error }, status, corsHeaders)
+  try {
+    const d = db()
+    const b = await req.json().catch(() => ({}))
+
+    if (b.action === 'services') {
+      const { data } = await d.from('services').select('id, name_es, name_en, category').eq('active', true).order('sort_order')
+      return json({ services: data ?? [] }, 200, corsHeaders)
+    }
+    if (b.action !== 'signup' && b.action !== 'booking') return bad('Unknown action')
+
+    const parsed = (b.action === 'signup' ? Signup : Booking).safeParse(b)
+    if (!parsed.success) return bad(parsed.error.flatten().fieldErrors)
+    // deno-lint-ignore no-explicit-any
+    const p = parsed.data as any
+    const phone = normalizePhone(p.phone)
+    if (!phone) return bad({ phone: ['invalid'] })
+    const [first, ...rest] = p.name.split(/\s+/)
+    const now = new Date().toISOString()
+    const s = await getSettings(d)
+
+    const { data: existing } = await d.from('clients').select('*').eq('phone', phone).maybeSingle()
+    const wasIn = !!existing?.sms_opt_in && !existing?.sms_opted_out_at
+    const fields = {
+      first_name: first, last_name: rest.join(' '), language: p.language, wants_conversation: p.wants_conversation,
+      sms_opt_in: true, sms_opted_out_at: null, ...(wasIn ? {} : { sms_opt_in_at: now }),
+      ...(p.birthday_month ? { birthday_month: p.birthday_month } : {}),
+    }
+    const res = existing
+      ? await d.from('clients').update(fields).eq('id', existing.id).select().single()
+      : await d.from('clients').insert({ ...fields, phone, source: 'website' }).select().single()
+    if (res.error) throw new Error(res.error.message)
+    const client = res.data
+
+    if (b.action === 'signup') {
+      if (!wasIn) await sendSms(d, { client, template: 'welcome', type: 'welcome', settings: s })
+      return json({ ok: true }, 200, corsHeaders)
+    }
+
+    const today = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10)
+    if (p.preferred_date < today) return bad({ preferred_date: ['past'] })
+    const { data: svc } = await d.from('services').select('*').eq('id', p.service_id).maybeSingle()
+    if (!svc) return bad({ service_id: ['invalid'] })
+    const { error } = await d.from('appointments').insert({
+      client_id: client.id, service_id: svc.id, status: 'requested', created_by: 'client',
+      preferred_date: p.preferred_date, preferred_window: p.preferred_window,
+    })
+    if (error) throw new Error(error.message)
+    await ownerAlert(d, s, 'owner_new_request', {
+      name: `${client.first_name} ${client.last_name}`.trim(), client_phone: client.phone,
+      service: serviceName(svc, 'es'), date: fmtDate(`${p.preferred_date}T12:00:00-04:00`, 'es'), window: WINDOW[p.preferred_window],
+    }, false)
+    return json({ ok: true }, 200, corsHeaders)
+  } catch (e) {
+    console.error('club-public', e)
+    return bad('Server error', 500)
+  }
+})

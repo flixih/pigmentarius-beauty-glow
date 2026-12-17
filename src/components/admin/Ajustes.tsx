@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { CATEGORIES, db, q, Row } from "@/lib/club";
+import { Empty, Field, H, oops, ok, useLoad } from "./ui";
+
+const FIELDS: [string, string, string][] = [
+  ["second_visit_value", "2ª visita · valor", "number"], ["second_visit_value_type", "2ª visita · tipo", "vt"], ["second_visit_valid_days", "2ª visita · días válidos", "number"],
+  ["stamps_for_reward", "Sellos para recompensa", "number"], ["loyalty_reward_value", "Sellos · valor", "number"], ["loyalty_reward_value_type", "Sellos · tipo", "vt"], ["loyalty_valid_days", "Sellos · días válidos", "number"],
+  ["birthday_reward_value", "Cumpleaños · valor", "number"], ["birthday_reward_value_type", "Cumpleaños · tipo", "vt"],
+  ["winback_after_days", "Te extrañamos · tras días sin visita", "number"], ["winback_value", "Te extrañamos · valor", "number"], ["winback_value_type", "Te extrañamos · tipo", "vt"], ["winback_valid_days", "Te extrañamos · días válidos", "number"],
+  ["quiet_hours_start", "Enviar textos desde", "time"], ["quiet_hours_end", "Enviar textos hasta", "time"],
+  ["owner_alert_phone", "Celular de la dueña para alertas (+1787…)", "tel"], ["sms_from_number", "Número de Twilio que envía (+1…)", "tel"],
+  ["google_review_url", "Enlace de reseñas de Google", "text"], ["salon_phone", "Teléfono del salón", "text"], ["salon_address", "Dirección en los textos", "text"], ["booking_link", "Enlace para reservar", "text"],
+];
+
+function useRow(init: Row) {
+  const [r, setR] = useState<Row>(init);
+  useEffect(() => setR(init), [init]);
+  return [r, (k: string, v: unknown) => setR((p) => ({ ...p, [k]: v }))] as const;
+}
+const save = async (table: string, key: string, row: Row, patch: Row, reload?: () => void) => {
+  try { await q(db.from(table).update(patch).eq(key, row[key])); ok("Guardado"); reload?.(); } catch (e) { oops(e); }
+};
+
+function SettingsForm({ init }: { init: Row }) {
+  const [s, set] = useRow(init);
+  const submit = () => {
+    const patch: Row = {};
+    FIELDS.forEach(([k, , t]) => { patch[k] = t === "number" ? Number(s[k]) : s[k] === "" ? null : s[k]; });
+    save("settings", "id", s, patch);
+  };
+  const hook = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/sms-inbound?token=${s.inbound_webhook_token}`;
+  return (
+    <div className="club-card space-y-3">
+      <div className="grid sm:grid-cols-2 gap-3">
+        {FIELDS.map(([k, label, t]) => (
+          <Field key={k} label={label}>
+            {t === "vt" ? (
+              <select className="club-input" value={s[k]} onChange={(e) => set(k, e.target.value)}><option value="percent">% de descuento</option><option value="amount">$ de descuento</option></select>
+            ) : (
+              <input className="club-input" type={t} value={s[k] ?? ""} onChange={(e) => set(k, e.target.value)} />
+            )}
+          </Field>
+        ))}
+      </div>
+      <button className="club-btn" onClick={submit}>Guardar ajustes</button>
+      <Field label="Dirección para las respuestas (pégala en Twilio → “A message comes in”)">
+        <input className="club-input" readOnly value={hook} onFocus={(e) => e.target.select()} />
+      </Field>
+    </div>
+  );
+}
+
+function StaffRow({ init, reload }: { init: Row; reload: () => void }) {
+  const [r, set] = useRow(init);
+  const toggle = (c: string) => set("services", r.services.includes(c) ? r.services.filter((x: string) => x !== c) : [...r.services, c]);
+  return (
+    <div className="club-card space-y-3">
+      <div className="flex gap-2 items-center">
+        <input className="club-input" value={r.name} onChange={(e) => set("name", e.target.value)} />
+        <label className="flex items-center gap-1 text-sm whitespace-nowrap" style={{ color: "var(--ink-mid)" }}><input type="checkbox" checked={r.active} onChange={(e) => set("active", e.target.checked)} /> Activa</label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(CATEGORIES).map(([k, v]) => (
+          <button key={k} type="button" aria-pressed={r.services.includes(k)} className={`club-chip ${r.services.includes(k) ? "club-chip-ok" : ""}`} onClick={() => toggle(k)}>{v}</button>
+        ))}
+      </div>
+      <button className="club-btn club-btn-sm" onClick={() => save("staff", "id", r, { name: r.name, active: r.active, services: r.services }, reload)}>Guardar</button>
+    </div>
+  );
+}
+
+function ServiceRow({ init, reload }: { init: Row; reload: () => void }) {
+  const [r, set] = useRow(init);
+  return (
+    <div className="club-card space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <input className="club-input" aria-label="Nombre en español" value={r.name_es} onChange={(e) => set("name_es", e.target.value)} />
+        <input className="club-input" aria-label="Nombre en inglés" value={r.name_en} onChange={(e) => set("name_en", e.target.value)} />
+      </div>
+      <div className="grid grid-cols-3 gap-2 items-end">
+        <Field label="Categoría"><select className="club-input" value={r.category} onChange={(e) => set("category", e.target.value)}>
+          {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></Field>
+        <Field label="Volver en (días)"><input className="club-input" type="number" min={1} value={r.rebook_after_days} onChange={(e) => set("rebook_after_days", e.target.value)} /></Field>
+        <label className="flex items-center gap-1 text-sm pb-3" style={{ color: "var(--ink-mid)" }}><input type="checkbox" checked={r.active} onChange={(e) => set("active", e.target.checked)} /> Activo</label>
+      </div>
+      <button className="club-btn club-btn-sm" onClick={() => save("services", "id", r, { name_es: r.name_es, name_en: r.name_en, category: r.category, rebook_after_days: Number(r.rebook_after_days), active: r.active }, reload)}>Guardar</button>
+    </div>
+  );
+}
+
+function TemplateRow({ init }: { init: Row }) {
+  const [r, set] = useRow(init);
+  return (
+    <div className="club-card space-y-2">
+      <p className="club-label">{r.key}</p>
+      <textarea className="club-input" aria-label={`${r.key} en español`} value={r.body_es} onChange={(e) => set("body_es", e.target.value)} />
+      <textarea className="club-input" aria-label={`${r.key} en inglés`} value={r.body_en} onChange={(e) => set("body_en", e.target.value)} />
+      <button className="club-btn club-btn-sm" onClick={() => save("sms_templates", "key", r, { body_es: r.body_es, body_en: r.body_en, updated_at: new Date().toISOString() })}>Guardar</button>
+    </div>
+  );
+}
+
+export default function Ajustes() {
+  const { data, reload } = useLoad(async () => {
+    const [settings, staff, services, templates, admins] = await Promise.all([
+      q<Row>(db.from("settings").select("*").single()),
+      q(db.from("staff").select("*").order("created_at")),
+      q(db.from("services").select("*").order("sort_order")),
+      q(db.from("sms_templates").select("*").order("key")),
+      q(db.from("admins").select("*").order("created_at")),
+    ]);
+    return { settings, staff, services, templates, admins };
+  });
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [open, setOpen] = useState("");
+  if (!data) return <Empty>Cargando…</Empty>;
+  const run = async (p: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
+    try { await q(p); reload(); } catch (e) { oops(e); }
+  };
+  const Fold = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
+    <>
+      <H right={<button className="text-sm underline" style={{ color: "var(--ink-light)" }} onClick={() => setOpen(open === id ? "" : id)}>{open === id ? "Cerrar" : "Abrir"}</button>}>{title}</H>
+      {open === id && children}
+    </>
+  );
+  return (
+    <div>
+      <H>Ajustes</H>
+      <SettingsForm init={data.settings} />
+
+      <H>Equipo</H>
+      <div className="space-y-3">
+        {data.staff.map((s: Row) => <StaffRow key={s.id} init={s} reload={reload} />)}
+        <div className="flex gap-2">
+          <input className="club-input" placeholder="Nombre de la estilista" value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="club-btn" disabled={!name.trim()} onClick={() => { run(db.from("staff").insert({ name: name.trim() })); setName(""); }}>Añadir</button>
+        </div>
+      </div>
+
+      <Fold id="services" title="Servicios y días para volver">
+        <div className="space-y-3">
+          {data.services.map((s: Row) => <ServiceRow key={s.id} init={s} reload={reload} />)}
+          <button className="club-btn club-btn-ghost" onClick={() => run(db.from("services").insert({ name_es: "Nuevo servicio", name_en: "New service", category: "cut", sort_order: data.services.length + 1 }))}>+ Añadir servicio</button>
+        </div>
+      </Fold>
+
+      <Fold id="templates" title="Textos">
+        <p className="text-sm mb-3" style={{ color: "var(--ink-light)" }}>Arriba español, abajo inglés. Deja las palabras entre llaves como están: se cambian solas por el nombre, la fecha o el código.</p>
+        <div className="space-y-3">{data.templates.map((t: Row) => <TemplateRow key={t.key} init={t} />)}</div>
+      </Fold>
+
+      <Fold id="admins" title="Quién entra al panel">
+        <div className="space-y-2">
+          {data.admins.map((a: Row) => (
+            <div key={a.email} className="club-card flex items-center justify-between gap-3 text-sm">
+              <span style={{ color: "var(--ink)" }}>{a.email}</span>
+              {data.admins.length > 1 && <button className="underline" style={{ color: "var(--ink-light)" }} onClick={() => run(db.from("admins").delete().eq("email", a.email))}>Quitar</button>}
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <input className="club-input" type="email" placeholder="correo@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button className="club-btn" disabled={!email.includes("@")} onClick={() => { run(db.from("admins").insert({ email: email.trim().toLowerCase() })); setEmail(""); }}>Añadir</button>
+          </div>
+          <p className="text-xs" style={{ color: "var(--ink-light)" }}>La persona crea su cuenta en esta página con ese mismo correo.</p>
+        </div>
+      </Fold>
+    </div>
+  );
+}

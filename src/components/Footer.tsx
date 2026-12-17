@@ -36,11 +36,13 @@ const Footer = () => {
               {lang === "es" ? "Menú" : "Menu"}
             </p>
             {[
-              { label: lang === "es" ? "Servicios" : "Services", href: "#servicios" },
-              { label: lang === "es" ? "Galería" : "Gallery", href: "#galeria" },
-              { label: lang === "es" ? "Nosotros" : "About", href: "#nosotros" },
-              { label: lang === "es" ? "Reseñas" : "Reviews", href: "#resenas" },
-              { label: lang === "es" ? "Contacto" : "Contact", href: "#contacto" },
+              { label: lang === "es" ? "Servicios" : "Services", href: "/#servicios" },
+              { label: lang === "es" ? "Galería" : "Gallery", href: "/#galeria" },
+              { label: lang === "es" ? "Nosotros" : "About", href: "/#nosotros" },
+              { label: lang === "es" ? "Reseñas" : "Reviews", href: "/#resenas" },
+              { label: lang === "es" ? "Contacto" : "Contact", href: "/#contacto" },
+              { label: lang === "es" ? "Reservar" : "Book", href: "/reservar" },
+              { label: "Club Pigmentarius", href: "/club" },
             ].map(l => (
               <a key={l.href} href={l.href}
                 className="block text-sm py-1.5 hover:opacity-100 transition-opacity"
