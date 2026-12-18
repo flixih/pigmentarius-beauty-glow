@@ -1,5 +1,9 @@
-@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-latin-full-normal.woff2') format('woff2-variations'); }
-@font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-latin-full-italic.woff2') format('woff2-variations'); }
+/* Fraunces is always used soft (SOFT 100, see .font-serif/.display below), so these files have that axis
+   fixed at 100 (normal also WONK 0): same shapes, half the size. scripts/make-fonts.py makes them from the
+   -full- files. The stamp "P" on the Club card is the one place Fraunces is used unsoft: it has its own tiny file. */
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-latin-soft-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-latin-soft-italic.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Fraunces Stamp'; font-style: italic; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/fraunces-stamp-p-italic.woff2') format('woff2-variations'); unicode-range: U+0050; }
 @font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./assets/fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2-variations'); }
 
 @tailwind base;

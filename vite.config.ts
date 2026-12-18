@@ -13,6 +13,10 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  build: {
+    // Keep fonts as files (never inlined into the CSS that blocks the first paint).
+    assetsInlineLimit: (file: string) => (file.endsWith(".woff2") ? false : undefined),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

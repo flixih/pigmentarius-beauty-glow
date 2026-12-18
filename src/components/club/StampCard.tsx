@@ -32,7 +32,7 @@ const Stamp = ({ on, fresh, i }: { on: boolean; fresh: boolean; i: number }) => 
           <g filter={`url(#sc-rough-${i})`}>
             <circle cx="24" cy="24" r="21" fill="#D6337F" />
             <circle cx="24" cy="24" r="17.2" fill="none" stroke="#FFFCFA" strokeWidth="0.8" opacity="0.85" />
-            <text x="24.5" y="32" textAnchor="middle" fontFamily="'Fraunces', Georgia, serif" fontStyle="italic" fontWeight="500" fontSize="23" fill="#FFFCFA">P</text>
+            <text x="24.5" y="32" textAnchor="middle" fontFamily="'Fraunces Stamp', 'Fraunces', Georgia, serif" fontStyle="italic" fontWeight="500" fontSize="23" fill="#FFFCFA">P</text>
           </g>
         </svg>
       </span>

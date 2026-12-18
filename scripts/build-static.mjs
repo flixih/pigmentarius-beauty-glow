@@ -18,7 +18,7 @@ const LOCAL_LINE = "Salón de belleza en Añasco (Anasco), Puerto Rico";
 const faqLd = (faq) => ({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 
 // Same palette and fonts as the React site (src/index.css).
-const CSS = `@font-face{font-family:Fraunces;src:url(/fonts/fraunces-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+const CSS = `@font-face{font-family:Fraunces;src:url(/fonts/fraunces-latin-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Hanken;src:url(/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:#F8EFE4;color:#2B0F1F;font:17px/1.65 Hanken,system-ui,sans-serif}
@@ -93,7 +93,7 @@ function page(p) {
 ${alternates.map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${h}">`).join("\n")}
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fraunces-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#2B0A1D">
 
 <meta property="og:title" content="${esc(p.title)}">
