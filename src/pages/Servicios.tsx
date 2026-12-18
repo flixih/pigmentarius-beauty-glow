@@ -83,10 +83,10 @@ const Servicios = () => {
   ];
   // Each category links to its guide page (static pages in public/<slug>/, Spanish only).
   const guides: [string, string, string][][] = [
-    [["/keratina-y-botox-capilar-anasco/", "Keratina y botox capilar en Añasco", "Keratin and hair botox (in Spanish)"], ["/balayage-y-color-anasco/", "Balayage, highlights y color en Añasco", "Balayage, highlights and color (in Spanish)"]],
-    [["/microblading-puerto-rico/", "Microblading en Añasco", "Microblading (in Spanish)"], ["/diseno-de-cejas-anasco/", "Diseño de cejas en Añasco", "Brow design (in Spanish)"], ["/maquillaje-permanente-puerto-rico/", "Maquillaje permanente en Añasco", "Permanent makeup (in Spanish)"]],
-    [["/depilacion-laser-anasco/", "Depilación láser en Añasco", "Laser hair removal (in Spanish)"]],
-    [["/unas-pedicura-facial-anasco/", "Shellac, pedicura y facial en Añasco", "Shellac, pedicure and facial (in Spanish)"]],
+    [["/keratina-y-botox-capilar-anasco/", "Keratina y botox capilar", "Keratin and hair botox"], ["/balayage-y-color-anasco/", "Balayage y color", "Balayage and color"]],
+    [["/microblading-puerto-rico/", "Microblading", "Microblading"], ["/diseno-de-cejas-anasco/", "Diseño de cejas", "Brow design"], ["/maquillaje-permanente-puerto-rico/", "Maquillaje permanente", "Permanent makeup"]],
+    [["/depilacion-laser-anasco/", "Depilación láser", "Laser hair removal"]],
+    [["/unas-pedicura-facial-anasco/", "Shellac, pedicura y facial", "Shellac, pedicure and facial"]],
   ];
   const es = lang === "es";
 
@@ -108,7 +108,8 @@ const Servicios = () => {
               <div className="lg:sticky" style={{ top: "calc(var(--nav-h) + 24px)" }}>
                 <h2 className="display" style={{ fontSize: "clamp(2rem, 3.6vw, 3rem)" }}>{cat.category[lang]}</h2>
                 <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} alt={catAlts[ci]?.[lang] ?? ""} loading={ci === 0 ? "eager" : "lazy"} /></div>
-                <ul className="mt-4">
+                <p className="kicker mt-6">{es ? "Guías en Añasco" : "Guides (in Spanish)"}</p>
+                <ul className="mt-1">
                   {guides[ci].map(([href, labelEs, labelEn]) => (
                     <li key={href}><a href={href} hrefLang="es-PR" className="tlink">{es ? labelEs : labelEn}<ArrowRight size={15} aria-hidden="true" /></a></li>
                   ))}
