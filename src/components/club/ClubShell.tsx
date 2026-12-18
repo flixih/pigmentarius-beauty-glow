@@ -1,10 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CONV } from "@/lib/club";
 
-export const ClubShell = ({ title, accent, intro, children }: { eyebrow?: string; title: string; accent: string; intro: string; children: ReactNode }) => (
+export const ClubShell = ({ title, accent, intro, children, footerBook = true }: { eyebrow?: string; title: string; accent: string; intro: string; children: ReactNode; footerBook?: boolean }) => (
   <div style={{ background: "var(--cream)", minHeight: "100vh" }}>
     <Navbar />
     <main id="main" className="pb-20 px-5" style={{ paddingTop: "calc(var(--nav-h) + 40px)" }}>
@@ -16,7 +16,7 @@ export const ClubShell = ({ title, accent, intro, children }: { eyebrow?: string
         {children}
       </div>
     </main>
-    <Footer />
+    <Footer book={footerBook} />
   </div>
 );
 
@@ -51,9 +51,32 @@ export const Consent = ({ checked, onChange }: { checked: boolean; onChange: (v:
   );
 };
 
-export const Done = ({ title, text }: { title: string; text: string }) => (
-  <div className="club-card text-center py-10" role="status">
-    <p className="font-serif text-3xl mb-3" style={{ color: "var(--ink)" }}>{title}</p>
-    <p style={{ color: "var(--ink-mid)" }}>{text}</p>
-  </div>
+/**
+ * A form is replaced by its result while the page stays scrolled down at the old button, so on a phone the
+ * result would sit above the screen with only the footer in view. Brings it to the top and gives it focus
+ * (screen readers announce it). Put the returned ref on the result's heading.
+ */
+export function useShowResult<T extends HTMLElement>(shown: boolean) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (!shown) return;
+    window.scrollTo(0, 0);
+    ref.current?.focus({ preventScroll: true });
+  }, [shown]);
+  return ref;
+}
+
+export const Done = ({ title, text }: { title: string; text: ReactNode }) => {
+  const ref = useShowResult<HTMLParagraphElement>(true);
+  return (
+    <div className="club-card text-center py-10" role="status">
+      <p ref={ref} tabIndex={-1} className="font-serif text-3xl mb-3 outline-none" style={{ color: "var(--ink)" }}>{title}</p>
+      <p style={{ color: "var(--ink-mid)" }}>{text}</p>
+    </div>
+  );
+};
+
+/** The small red line under a field or above a button. */
+export const FieldError = ({ id, children }: { id?: string; children: ReactNode }) => (
+  <p id={id} role="alert" className="text-sm mt-2" style={{ color: "hsl(0 60% 40%)" }}>{children}</p>
 );
