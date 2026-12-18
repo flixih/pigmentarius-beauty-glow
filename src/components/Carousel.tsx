@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { reduced } from "@/lib/motion";
 
 /** A simple swipeable row with previous/next arrows in the section header. */
 export function useCarousel() {
@@ -18,8 +19,8 @@ export function useCarousel() {
 
 export const CarouselArrows = ({ c, prevLabel, nextLabel }: { c: ReturnType<typeof useCarousel>; prevLabel: string; nextLabel: string }) => (
   <div className="flex gap-2.5 shrink-0">
-    <button type="button" className="arrow" aria-label={prevLabel} disabled={!c.edges.prev} onClick={() => c.api?.scrollPrev()}><ArrowLeft size={19} aria-hidden="true" /></button>
-    <button type="button" className="arrow" aria-label={nextLabel} disabled={!c.edges.next} onClick={() => c.api?.scrollNext()}><ArrowRight size={19} aria-hidden="true" /></button>
+    <button type="button" className="arrow" aria-label={prevLabel} disabled={!c.edges.prev} onClick={() => c.api?.scrollPrev(reduced())}><ArrowLeft size={19} aria-hidden="true" /></button>
+    <button type="button" className="arrow" aria-label={nextLabel} disabled={!c.edges.next} onClick={() => c.api?.scrollNext(reduced())}><ArrowRight size={19} aria-hidden="true" /></button>
   </div>
 );
 

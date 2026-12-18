@@ -63,7 +63,7 @@ const Sello = () => {
           {state === "neutral" ? (
             <p style={{ color: "var(--ink-mid)" }}>
               {es ? "¿Aún no eres del Club? " : "Not a Club member yet? "}
-              <Link to="/club" style={{ color: "var(--pink)", textDecoration: "underline" }}>{es ? "Únete aquí" : "Join here"}</Link>
+              <Link to="/club" style={{ color: "var(--pink-dark)", textDecoration: "underline" }}>{es ? "Únete aquí" : "Join here"}</Link>
             </p>
           ) : token ? (
             <Link to={`/t/${token}`} className="club-btn club-btn-ghost">{es ? "Ver mi tarjeta" : "See my card"}</Link>

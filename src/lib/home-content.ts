@@ -60,6 +60,24 @@ export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
 const look = import.meta.glob("@/assets/look/*.webp", { eager: true, import: "default" }) as Record<string, string>;
 export const LOOKBOOK: string[] = Object.keys(look).sort().map((k) => look[k]);
 
+// What each lookbook photo shows (alt text), by file name. Describe only what is visible; add a line for each new photo.
+const LOOK_ALT: Record<string, L> = {
+  "01": { es: "Cabello largo oscuro con mechas fucsia y ondas", en: "Long dark hair with fuchsia streaks and waves" },
+  "02": { es: "Cabello largo y lacio teñido de rojo intenso, visto de espalda", en: "Long straight hair dyed deep red, seen from behind" },
+  "03": { es: "Melena rubia platino lisa a la altura de los hombros", en: "Sleek platinum blonde shoulder-length bob" },
+  "04": { es: "Cabello largo con ondas, base oscura y mechas rosadas", en: "Long wavy hair, dark base with pink highlights" },
+  "05": { es: "Cabello largo color cobrizo con ondas, visto de espalda", en: "Long wavy copper hair, seen from behind" },
+  "06": { es: "Corte bob recto en cabello castaño oscuro y liso", en: "Straight bob cut on sleek dark brown hair" },
+  "07": { es: "Highlights rubios sobre cabello castaño largo y lacio", en: "Blonde highlights on long straight brown hair" },
+  "08": { es: "Cabello largo con ondas en tonos rojo y vino", en: "Long wavy hair in red and wine tones" },
+  "09": { es: "Cabello largo, lacio y oscuro, visto de espalda frente al logo del salón", en: "Long straight dark hair, seen from behind in front of the salon logo" },
+  "10": { es: "Cabello castaño lacio y brillante a media espalda", en: "Shiny straight brown hair to mid-back" },
+  "11": { es: "Cejas antes y después del trabajo en el salón", en: "Brows before and after work at the salon" },
+  "12": { es: "Cejas antes y después del trabajo en el salón", en: "Brows before and after work at the salon" },
+};
+const lookName = (k: string) => k.split("/").pop()!.replace(/\.webp$/, "");
+export const LOOKBOOK_ALT: L[] = Object.keys(look).sort().map((k) => LOOK_ALT[lookName(k)] ?? { es: "Trabajo hecho en Pigmentarius", en: "Work done at Pigmentarius" });
+
 export const REVIEWS: L[] = [
   { es: "Viajé desde Pennsylvania y finalmente logré el rubio que siempre quise. El Botox capilar con colágeno quedó absolutamente hermoso.", en: "I flew from Pennsylvania and finally got the blonde I always wanted. The collagen hair Botox was absolutely beautiful." },
   { es: "¡Me siento renacida! Windy me dio un corte rizado con capas largas y quedé impactada. Definitivamente aquí es donde ocurre la magia.", en: "I feel reborn! Windy gave me a curly cut with long layers and I was amazed. This is definitely where the magic happens." },

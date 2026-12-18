@@ -21,7 +21,7 @@ const MobileBar = () => {
   }, []);
 
   return (
-    <div className="mbar md:hidden fixed inset-x-0 bottom-0 z-40" data-show={show} aria-hidden={!show}
+    <nav aria-label={es ? "Reservar, llamar o cómo llegar" : "Book, call or directions"} className="mbar md:hidden fixed inset-x-0 bottom-0 z-40" data-show={show} aria-hidden={!show}
       style={{ background: "var(--cream)", color: "var(--ink)", borderTop: "1px solid var(--line)", boxShadow: "0 -8px 24px -16px rgba(43,15,31,0.35)", padding: "10px 16px calc(10px + env(safe-area-inset-bottom))" }}>
       <div className="flex items-center gap-2.5">
         <Link to="/reservar" tabIndex={show ? 0 : -1} className="btn flex-1" style={{ minHeight: 48 }}>{es ? "Reservar cita" : "Book"}</Link>
@@ -32,7 +32,7 @@ const MobileBar = () => {
         .mbar { transform: translateY(110%); transition: transform 220ms var(--ease-out); }
         .mbar[data-show="true"] { transform: translateY(0); transition-duration: 280ms; }
       `}</style>
-    </div>
+    </nav>
   );
 };
 

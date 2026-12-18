@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { FACTS, LOOKBOOK } from "@/lib/home-content";
+import { FACTS, LOOKBOOK, LOOKBOOK_ALT } from "@/lib/home-content";
 import { SectionHead } from "@/components/Carousel";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -32,8 +32,8 @@ const Lookbook = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
           {LOOKBOOK.map((src, i) => (
             <button key={src} type="button" onClick={() => setOpen(i)} className="look-item photo settle aspect-[3/4]" style={{ ["--d" as string]: i % 4 }}
-              aria-label={es ? `Ver foto ${i + 1} de ${LOOKBOOK.length}` : `View photo ${i + 1} of ${LOOKBOOK.length}`}>
-              <img src={src} alt="" loading="lazy" />
+              aria-haspopup="dialog">
+              <img src={src} alt={`${LOOKBOOK_ALT[i][lang]}. ${es ? `Foto ${i + 1} de ${LOOKBOOK.length}` : `Photo ${i + 1} of ${LOOKBOOK.length}`}`} loading="lazy" />
             </button>
           ))}
         </div>
@@ -54,13 +54,13 @@ const Lookbook = () => {
               else if (dy > 90) setOpen(null);
             }}>
             <Dialog.Title className="sr-only">{es ? "Galería de trabajos" : "Gallery of our work"}</Dialog.Title>
-            {open !== null && <img key={open} src={LOOKBOOK[open]} alt={es ? `Trabajo ${open + 1}` : `Work ${open + 1}`} className="look-full max-w-[94vw] max-h-[80svh] object-contain" style={{ borderRadius: 6 }} />}
+            {open !== null && <img key={open} src={LOOKBOOK[open]} alt={LOOKBOOK_ALT[open][lang]} className="look-full max-w-[94vw] max-h-[80svh] object-contain" style={{ borderRadius: 6 }} />}
             <div className="absolute bottom-5 inset-x-0 flex items-center justify-center gap-6" style={{ ["--fg" as string]: "#F8EFE4", ["--bg" as string]: "#2B0A1D" }}>
-              <button type="button" onClick={() => step(-1)} aria-label={es ? "Anterior" : "Previous"} className="arrow"><ArrowLeft size={19} /></button>
+              <button type="button" onClick={() => step(-1)} aria-label={es ? "Anterior" : "Previous"} className="arrow"><ArrowLeft size={19} aria-hidden="true" /></button>
               <span className="tnum text-sm font-bold w-16 text-center">{open !== null ? `${pad(open + 1)} / ${pad(LOOKBOOK.length)}` : ""}</span>
-              <button type="button" onClick={() => step(1)} aria-label={es ? "Siguiente" : "Next"} className="arrow"><ArrowRight size={19} /></button>
+              <button type="button" onClick={() => step(1)} aria-label={es ? "Siguiente" : "Next"} className="arrow"><ArrowRight size={19} aria-hidden="true" /></button>
             </div>
-            <Dialog.Close aria-label={es ? "Cerrar" : "Close"} className="arrow absolute top-4 right-4" style={{ ["--fg" as string]: "#F8EFE4", ["--bg" as string]: "#2B0A1D" }}><X size={20} /></Dialog.Close>
+            <Dialog.Close aria-label={es ? "Cerrar" : "Close"} className="arrow absolute top-4 right-4" style={{ ["--fg" as string]: "#F8EFE4", ["--bg" as string]: "#2B0A1D" }}><X size={20} aria-hidden="true" /></Dialog.Close>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

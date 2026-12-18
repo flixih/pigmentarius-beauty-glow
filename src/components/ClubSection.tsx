@@ -49,8 +49,8 @@ const ClubSection = () => {
 
         <div className="settle col-span-12 lg:col-span-6" style={{ ["--d" as string]: 1 }}>
           <div className="mx-auto w-full max-w-[470px]">
-            <button type="button" onClick={stamp} disabled={full} className="block w-full text-left" style={{ cursor: full ? "default" : "pointer" }}
-              aria-label={es ? "Tarjeta de ejemplo. Toca para poner un sello." : "Sample card. Tap to add a stamp."}>
+            <button type="button" onClick={stamp} disabled={full} className="block w-full text-left" style={{ cursor: full ? "default" : "pointer" }}>
+              <span className="sr-only">{es ? "Tarjeta de ejemplo. Toca para poner un sello." : "Sample card. Tap to add a stamp."}</span>
               <StampCard name={es ? "Princesa" : "Princess"} stamps={stamps} total={TOTAL} fresh={fresh} flipped={flipped} lang={lang} />
             </button>
             <div className="flex items-center justify-between gap-4 mt-8">
