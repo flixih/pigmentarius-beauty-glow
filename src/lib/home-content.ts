@@ -46,7 +46,7 @@ export const COVER = { main: coverMain, side: coverSide };
 // `cat` matches the service category in the booking form, so a row can preselect it.
 export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
   { cat: "hair_color", img: pg03, name: { es: "Color & Highlights", en: "Color & Highlights" }, desc: { es: "Color vibrante, mechas y balayage con dimensión.", en: "Vibrant color, highlights and balayage with dimension." } },
-  { cat: "keratin", img: svcKeratina, name: { es: "Keratina & Botox Capilar", en: "Keratin & Hair Botox" }, desc: { es: "Control del frizz y un cabello sedoso por meses.", en: "Frizz control and silky hair for months." } },
+  { cat: "keratin", img: svcKeratina, name: { es: "Keratina & Botox Capilar", en: "Keratin & Hair Botox" }, desc: { es: "Control del frizz y un cabello más suave.", en: "Frizz control and softer hair." } },
   { cat: "cut", img: pg06, name: { es: "Corte", en: "Haircut" }, desc: { es: "Para cabello rizado, liso, fino o grueso.", en: "For curly, straight, fine or thick hair." } },
   { cat: "brows", img: pg12, name: { es: "Diseño de Cejas", en: "Brow Design" }, desc: { es: "Un diseño que enmarca tu rostro.", en: "A design that frames your face." } },
   { cat: "microblading", img: svcMicro, name: { es: "Microblading", en: "Microblading" }, desc: { es: "Trazos finos semipermanentes, hechos a tu medida.", en: "Fine semi-permanent strokes, made for you." } },
