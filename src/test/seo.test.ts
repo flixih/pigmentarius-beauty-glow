@@ -69,4 +69,27 @@ describe("discovery files", () => {
     expect(r).toContain("Sitemap: https://pigmentariuspr.com/sitemap.xml");
     expect(r).not.toMatch(/Disallow: \/\s*$/m);
   });
+  it("robots keeps private pages out in every group", () => {
+    const groups = pub("robots.txt").split(/\n(?=User-agent:)/);
+    for (const g of groups) for (const x of ["/admin", "/t/", "/sello"]) expect(g).toContain(`Disallow: ${x}\n`);
+  });
+  it("sitemap has no private pages", () => {
+    const sm = pub("sitemap.xml");
+    for (const x of ["/admin", "/t/", "/sello", "/reset-password"]) expect(sm).not.toContain(`pigmentariuspr.com${x}`);
+  });
+});
+
+describe("static page schema and links", () => {
+  for (const p of PAGES) {
+    it(`${p.slug} ties to the salon entity and has x-default`, () => {
+      const html = pub(`${p.slug}/index.html`);
+      const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1])["@graph"];
+      const salon = graph.find((g: { "@id"?: string }) => g["@id"] === "https://pigmentariuspr.com/#salon");
+      expect(salon.telephone).toBe("+17878261684");
+      expect(salon.openingHoursSpecification[0].opens).toBe("09:00");
+      expect(graph.some((g: { "@type": string }) => g["@type"] === "Review")).toBe(false);
+      expect(html).toMatch(/hreflang="x-default"/);
+      for (const m of html.matchAll(/<img [^>]*alt="([^"]*)"/g)) expect(m[1].length).toBeGreaterThan(10);
+    });
+  }
 });

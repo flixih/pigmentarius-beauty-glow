@@ -26,7 +26,7 @@ const ServicesSection = () => {
                   <div className="photo aspect-[3/4]"><img src={s.img} srcSet={SRCSET[s.img]} sizes="(min-width: 1024px) 300px, (min-width: 768px) 31vw, (min-width: 640px) 44vw, 72vw" alt="" loading="lazy" decoding="async" draggable={false} /></div>
                   <h3 className="font-serif mt-4" style={{ fontSize: "1.4rem", fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.01em" }}>{s.name[lang]}</h3>
                   <p className="mt-1.5 text-[0.95rem]" style={{ color: "var(--ink-mid)" }}>{s.desc[lang]}</p>
-                  <span className="svc-go inline-flex items-center gap-2 mt-3 text-[0.8rem] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--pink)" }}>
+                  <span className="svc-go inline-flex items-center gap-2 mt-3 text-[0.8rem] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--pink-dark)" }}>
                     {es ? "Reservar" : "Book"}<ArrowRight size={15} aria-hidden="true" />
                   </span>
                 </Link>

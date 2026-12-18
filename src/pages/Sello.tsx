@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { withQuery } from "@/lib/query";
@@ -14,12 +14,13 @@ const Sello = () => {
   const k = params.get("k") ?? "";
   const { lang } = useLanguage();
   const es = lang === "es";
-  usePageMeta("Tu sello de hoy | Club Pigmentarius", "Pide tu sello del Club Pigmentarius en el salón.", "/club");
+  usePageMeta("Tu sello de hoy | Club Pigmentarius", "Pide tu sello del Club Pigmentarius en el salón.", "/sello", { noindex: true });
   const [token, setToken] = useState(getCardToken);
   const [phone, setPhone] = useState("");
   const [state, setState] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const sending = useRef(false);
   const { data: card, isLoading } = useQuery({
     queryKey: ["card", token],
     queryFn: () => callFn("club-public", { action: "card", token }),
@@ -30,6 +31,8 @@ const Sello = () => {
 
   const ask = async (e?: FormEvent) => {
     e?.preventDefault();
+    if (sending.current) return; // a second tap while the first is on its way
+    sending.current = true;
     setErr("");
     setBusy(true);
     try {
@@ -43,7 +46,7 @@ const Sello = () => {
         : m === "phone"
           ? (es ? "Revisa tu número de teléfono." : "Please check your phone number.")
           : (es ? "No pudimos pedir tu sello. Avísale al equipo." : "We couldn't request your stamp. Please tell the team."));
-    } finally { setBusy(false); }
+    } finally { sending.current = false; setBusy(false); }
   };
 
   const MSG: Record<string, [string, string]> = {
@@ -64,7 +67,7 @@ const Sello = () => {
           {state === "neutral" ? (
             <p style={{ color: "var(--ink-mid)" }}>
               {es ? "¿Aún no eres del Club? " : "Not a Club member yet? "}
-              <Link to="/club" style={{ color: "var(--pink)", textDecoration: "underline" }}>{es ? "Únete aquí" : "Join here"}</Link>
+              <Link to="/club" style={{ color: "var(--pink-dark)", textDecoration: "underline" }}>{es ? "Únete aquí" : "Join here"}</Link>
             </p>
           ) : token ? (
             <Link to={`/t/${token}`} className="club-btn club-btn-ghost">{es ? "Ver mi tarjeta" : "See my card"}</Link>
@@ -76,7 +79,7 @@ const Sello = () => {
         <div className="space-y-5">
           <p className="font-serif text-3xl" style={{ color: "var(--ink)" }}>{es ? `Hola, ${card.first_name}` : `Hi, ${card.first_name}`}</p>
           {err && <p role="alert" className="text-sm" style={{ color: "hsl(0 60% 40%)" }}>{err}</p>}
-          <button className="club-btn w-full" disabled={busy} onClick={() => ask()}>{busy ? "…" : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
+          <button className="club-btn w-full" disabled={busy} onClick={() => ask()}>{busy ? (es ? "Enviando…" : "Sending…") : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
           <button type="button" className="block mx-auto text-sm underline" style={{ color: "var(--ink-light)" }} onClick={() => setToken("")}>
             {es ? `No soy ${card.first_name}` : `I'm not ${card.first_name}`}
           </button>
@@ -86,7 +89,7 @@ const Sello = () => {
           <label className="block"><span className="club-label">{es ? "Tu teléfono móvil" : "Your mobile phone"}</span>
             <input className="club-input" required type="tel" inputMode="tel" autoComplete="tel" placeholder="(787) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
           {err && <p role="alert" className="text-sm" style={{ color: "hsl(0 60% 40%)" }}>{err}</p>}
-          <button className="club-btn w-full" disabled={busy}>{busy ? "…" : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
+          <button className="club-btn w-full" disabled={busy}>{busy ? (es ? "Enviando…" : "Sending…") : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
         </form>
       )}
     </ClubShell>

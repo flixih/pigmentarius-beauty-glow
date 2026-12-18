@@ -68,3 +68,15 @@ export const dayRange = (d: string): [string, string] => [
 export const fmtValue = (value: number, type: string) => (type === "percent" ? `${Number(value)}%` : `$${Number(value)}`);
 export const fullName = (c?: Row | null) => (c ? `${c.first_name} ${c.last_name ?? ""}`.trim() : "—");
 export const cleanSearch = (s: string) => s.replace(/[^\p{L}\p{N}+ ]/gu, "").trim();
+
+/** Same rule as normalizePhone() in the functions: 10 digits, 11 starting with 1, or an international +number. */
+export const phoneOk = (raw: string) => {
+  const d = raw.replace(/\D/g, "");
+  return d.length === 10 || (d.length === 11 && d.startsWith("1")) || (raw.trim().startsWith("+") && d.length >= 8 && d.length <= 15);
+};
+
+/** Which field a club-public 400 points at ({"phone":["invalid"]} arrives as its JSON text), or "" for anything else. */
+export const errorField = (e: unknown): string => {
+  const m = (e as Error)?.message ?? "";
+  return (["phone", "name", "preferred_date", "service_id"].find((k) => m.includes(`"${k}"`)) ?? "");
+};

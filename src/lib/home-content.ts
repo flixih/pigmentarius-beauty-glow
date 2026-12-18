@@ -46,7 +46,7 @@ export const COVER = { main: coverMain, side: coverSide };
 // `cat` matches the service category in the booking form, so a row can preselect it.
 export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
   { cat: "hair_color", img: pg03, name: { es: "Color & Highlights", en: "Color & Highlights" }, desc: { es: "Color vibrante, mechas y balayage con dimensión.", en: "Vibrant color, highlights and balayage with dimension." } },
-  { cat: "keratin", img: svcKeratina, name: { es: "Keratina & Botox Capilar", en: "Keratin & Hair Botox" }, desc: { es: "Control del frizz y un cabello sedoso por meses.", en: "Frizz control and silky hair for months." } },
+  { cat: "keratin", img: svcKeratina, name: { es: "Keratina & Botox Capilar", en: "Keratin & Hair Botox" }, desc: { es: "Control del frizz y un cabello más suave.", en: "Frizz control and softer hair." } },
   { cat: "cut", img: pg06, name: { es: "Corte", en: "Haircut" }, desc: { es: "Para cabello rizado, liso, fino o grueso.", en: "For curly, straight, fine or thick hair." } },
   { cat: "brows", img: pg12, name: { es: "Diseño de Cejas", en: "Brow Design" }, desc: { es: "Un diseño que enmarca tu rostro.", en: "A design that frames your face." } },
   { cat: "microblading", img: svcMicro, name: { es: "Microblading", en: "Microblading" }, desc: { es: "Trazos finos semipermanentes, hechos a tu medida.", en: "Fine semi-permanent strokes, made for you." } },
@@ -59,6 +59,24 @@ export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
 // (same size, lightly colour-corrected copies of the salon's own photos).
 const look = import.meta.glob("@/assets/look/*.webp", { eager: true, import: "default" }) as Record<string, string>;
 export const LOOKBOOK: string[] = Object.keys(look).sort().map((k) => look[k]);
+
+// What each lookbook photo shows (alt text), by file name. Describe only what is visible; add a line for each new photo.
+const LOOK_ALT: Record<string, L> = {
+  "01": { es: "Cabello largo oscuro con mechas fucsia y ondas", en: "Long dark hair with fuchsia streaks and waves" },
+  "02": { es: "Cabello largo y lacio teñido de rojo intenso, visto de espalda", en: "Long straight hair dyed deep red, seen from behind" },
+  "03": { es: "Melena rubia platino lisa a la altura de los hombros", en: "Sleek platinum blonde shoulder-length bob" },
+  "04": { es: "Cabello largo con ondas, base oscura y mechas rosadas", en: "Long wavy hair, dark base with pink highlights" },
+  "05": { es: "Cabello largo color cobrizo con ondas, visto de espalda", en: "Long wavy copper hair, seen from behind" },
+  "06": { es: "Corte bob recto en cabello castaño oscuro y liso", en: "Straight bob cut on sleek dark brown hair" },
+  "07": { es: "Highlights rubios sobre cabello castaño largo y lacio", en: "Blonde highlights on long straight brown hair" },
+  "08": { es: "Cabello largo con ondas en tonos rojo y vino", en: "Long wavy hair in red and wine tones" },
+  "09": { es: "Cabello largo, lacio y oscuro, visto de espalda frente al logo del salón", en: "Long straight dark hair, seen from behind in front of the salon logo" },
+  "10": { es: "Cabello castaño lacio y brillante a media espalda", en: "Shiny straight brown hair to mid-back" },
+  "11": { es: "Cejas antes y después del trabajo en el salón", en: "Brows before and after work at the salon" },
+  "12": { es: "Cejas antes y después del trabajo en el salón", en: "Brows before and after work at the salon" },
+};
+const lookName = (k: string) => k.split("/").pop()!.replace(/\.webp$/, "");
+export const LOOKBOOK_ALT: L[] = Object.keys(look).sort().map((k) => LOOK_ALT[lookName(k)] ?? { es: "Trabajo hecho en Pigmentarius", en: "Work done at Pigmentarius" });
 
 export const REVIEWS: L[] = [
   { es: "Viajé desde Pennsylvania y finalmente logré el rubio que siempre quise. El Botox capilar con colágeno quedó absolutamente hermoso.", en: "I flew from Pennsylvania and finally got the blonde I always wanted. The collagen hair Botox was absolutely beautiful." },

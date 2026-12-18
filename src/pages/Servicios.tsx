@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Phone } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -34,7 +34,7 @@ const Servicios = () => {
         { photo: pg02,         name: { es: "Corte de Cabello",         en: "Haircut"              }, desc: { es: "Especialistas en rizado, liso, fino o grueso.",                        en: "Specialists in curly, straight, fine or thick hair."            } },
         { photo: pg04,         name: { es: "Coloración",               en: "Hair Color"            }, desc: { es: "Color vibrante con productos profesionales.",                           en: "Vibrant color with professional products."                      } },
         { photo: pg03,         name: { es: "Highlights & Balayage",    en: "Highlights & Balayage" }, desc: { es: "Mechas y balayage de aspecto natural.",                                en: "Natural-looking highlights and balayage."                       } },
-        { photo: svcKeratina,  name: { es: "Keratina",                 en: "Keratin Treatment"     }, desc: { es: "Control total del frizz. Perfecto para el clima de PR.",               en: "Total frizz control. Perfect for PR's tropical climate."        } },
+        { photo: svcKeratina,  name: { es: "Keratina",                 en: "Keratin Treatment"     }, desc: { es: "Ayuda a controlar el frizz con la humedad de PR.",                     en: "Helps control frizz in PR's humid climate."                     } },
         { photo: pg01,         name: { es: "Botox Capilar",            en: "Hair Botox"            }, desc: { es: "Rejuvenecimiento profundo con colágeno.",                              en: "Deep rejuvenation with collagen for silky hair."                } },
         { photo: pg05,         name: { es: "Cirugía Plástica Capilar", en: "Hair Repair Treatment" }, desc: { es: "Tratamiento intensivo para cabello muy dañado.",                       en: "Intensive repair for severely damaged hair."                    } },
         { photo: pg06,         name: { es: "Brazilian Blowout",        en: "Brazilian Blowout"     }, desc: { es: "Alisado suave y duradero con brillo intenso.",                         en: "Smooth, long-lasting straightening with intense shine."         } },
@@ -55,13 +55,13 @@ const Servicios = () => {
       category: { es: "Depilación Láser", en: "Laser Hair Removal" },
       items: [
         { photo: svcLaser, name: { es: "Rostro Completo",   en: "Full Face"       }, desc: { es: "Tratamiento completo de rostro.",              en: "Full face laser treatment."               } },
-        { photo: svcLaser, name: { es: "Bigote",            en: "Upper Lip"       }, desc: { es: "Resultados desde la primera sesión.",          en: "Visible results from the first session."  } },
-        { photo: svcLaser, name: { es: "Mentón",            en: "Chin"            }, desc: { es: "Eliminación permanente del vello.",            en: "Permanent hair removal on the chin."      } },
-        { photo: svcLaser, name: { es: "Axilas",            en: "Underarms"       }, desc: { es: "Piel suave y libre de vello.",                 en: "Smooth, hair-free underarms."             } },
-        { photo: svcLaser, name: { es: "Piernas Completas", en: "Full Legs"       }, desc: { es: "Piernas perfectamente suaves para siempre.",  en: "Perfectly smooth legs permanently."       } },
+        { photo: svcLaser, name: { es: "Bigote",            en: "Upper Lip"       }, desc: { es: "Depilación láser del labio superior.",         en: "Laser hair removal on the upper lip."     } },
+        { photo: svcLaser, name: { es: "Mentón",            en: "Chin"            }, desc: { es: "Depilación láser del mentón.",                 en: "Laser hair removal on the chin."          } },
+        { photo: svcLaser, name: { es: "Axilas",            en: "Underarms"       }, desc: { es: "Depilación láser de axilas.",                  en: "Laser hair removal on the underarms."     } },
+        { photo: svcLaser, name: { es: "Piernas Completas", en: "Full Legs"       }, desc: { es: "Depilación láser de piernas completas.",       en: "Laser hair removal on the full legs."     } },
         { photo: svcLaser, name: { es: "Zona Bikini",       en: "Bikini Area"     }, desc: { es: "Tratamiento de zona bikini clásica.",         en: "Classic bikini area treatment."           } },
         { photo: svcLaser, name: { es: "Laser Brazilian",   en: "Laser Brazilian" }, desc: { es: "Tratamiento completo zona brasileña.",        en: "Full Brazilian area treatment."           } },
-        { photo: svcLaser, name: { es: "Cuerpo Completo",   en: "Full Body"       }, desc: { es: "Olvídate de la cera y la rasuradora.",        en: "Forget waxing and razors forever."        } },
+        { photo: svcLaser, name: { es: "Cuerpo Completo",   en: "Full Body"       }, desc: { es: "Varias sesiones; los resultados varían.",      en: "Several sessions; results vary."          } },
       ],
     },
     {
@@ -76,6 +76,19 @@ const Servicios = () => {
 
   // One photo per category; the services themselves are a plain, readable list.
   const catPhotos = [pg01, svcMicroblading, catLaser, catNails];
+  // Only the salon's own photos get alt text; the laser and nails pictures are illustrations, so they stay decorative.
+  const catAlts = [
+    { es: "Melena rubia platino lisa hecha en Pigmentarius", en: "Sleek platinum blonde bob done at Pigmentarius" },
+    { es: "Antes y después de microblading de cejas en Pigmentarius", en: "Brows before and after microblading at Pigmentarius" },
+    null, null,
+  ];
+  // Each category links to its guide page (static pages in public/<slug>/, Spanish only).
+  const guides: [string, string, string][][] = [
+    [["/keratina-y-botox-capilar-anasco/", "Keratina y botox capilar", "Keratin and hair botox"], ["/balayage-y-color-anasco/", "Balayage y color", "Balayage and color"]],
+    [["/microblading-puerto-rico/", "Microblading", "Microblading"], ["/diseno-de-cejas-anasco/", "Diseño de cejas", "Brow design"], ["/maquillaje-permanente-puerto-rico/", "Maquillaje permanente", "Permanent makeup"]],
+    [["/depilacion-laser-anasco/", "Depilación láser", "Laser hair removal"]],
+    [["/unas-pedicura-facial-anasco/", "Shellac, pedicura y facial", "Shellac, pedicure and facial"]],
+  ];
   const es = lang === "es";
 
   return (
@@ -95,7 +108,13 @@ const Servicios = () => {
             <div className="col-span-12 lg:col-span-4">
               <div className="lg:sticky" style={{ top: "calc(var(--nav-h) + 24px)" }}>
                 <h2 className="display" style={{ fontSize: "clamp(2rem, 3.6vw, 3rem)" }}>{cat.category[lang]}</h2>
-                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} srcSet={SRCSET[catPhotos[ci]]} sizes="(min-width: 1024px) 400px, 100vw" alt="" loading={ci === 0 ? "eager" : "lazy"} /></div>
+                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} srcSet={SRCSET[catPhotos[ci]]} sizes="(min-width: 1024px) 400px, 100vw" alt={catAlts[ci]?.[lang] ?? ""} loading={ci === 0 ? "eager" : "lazy"} /></div>
+                <p className="kicker mt-6">{es ? "Guías en Añasco" : "Guides (in Spanish)"}</p>
+                <ul className="mt-1">
+                  {guides[ci].map(([href, labelEs, labelEn]) => (
+                    <li key={href}><a href={href} hrefLang="es-PR" className="tlink">{es ? labelEs : labelEn}<ArrowRight size={15} aria-hidden="true" /></a></li>
+                  ))}
+                </ul>
               </div>
             </div>
             <ul className="col-span-12 lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 content-start">

@@ -30,7 +30,7 @@ const HeroSection = () => {
             <Link to="/reservar" className="btn">{es ? "Reserva tu cita" : "Book your appointment"}<ArrowRight size={17} aria-hidden="true" /></Link>
             <a href="#servicios" className="btn btn-line">{es ? "Ver servicios" : "See services"}</a>
           </div>
-          <a href={FACTS.reviewsUrl} target="_blank" rel="noopener noreferrer" className="hero-in inline-flex items-center gap-3 mt-9" style={{ ["--d" as string]: 4 }}>
+          <a href={FACTS.reviewsUrl} target="_blank" rel="noopener noreferrer" className="hero-in inline-flex items-center gap-3 mt-9 min-h-[44px]" style={{ ["--d" as string]: 4 }}>
             <span className="flex gap-0.5" aria-hidden="true" style={{ color: "var(--gold)" }}>{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={17} fill="currentColor" strokeWidth={0} />)}</span>
             <span className="tnum font-semibold text-[0.95rem]">{es ? `${FACTS.rating} en Google · ${FACTS.reviews} reseñas` : `${FACTS.rating} on Google · ${FACTS.reviews} reviews`}</span>
           </a>
@@ -62,11 +62,11 @@ const HeroSection = () => {
           </div>
           <div>
             <p className="kicker">{es ? "Dónde" : "Where"}</p>
-            <a href={FACTS.maps} target="_blank" rel="noopener noreferrer" className="mt-1.5 block font-medium underline decoration-transparent hover:decoration-current underline-offset-4 transition-colors">Plaza del Valle Mall · Añasco</a>
+            <a href={FACTS.maps} target="_blank" rel="noopener noreferrer" className="flex items-center min-h-[44px] font-medium underline decoration-transparent hover:decoration-current underline-offset-4 transition-colors">Plaza del Valle Mall · Añasco</a>
           </div>
           <div>
             <p className="kicker">{es ? "Llámanos" : "Call us"}</p>
-            <a href={FACTS.tel} className="mt-1.5 block font-medium tnum underline decoration-transparent hover:decoration-current underline-offset-4 transition-colors">{FACTS.phone}</a>
+            <a href={FACTS.tel} className="flex items-center min-h-[44px] font-medium tnum underline decoration-transparent hover:decoration-current underline-offset-4 transition-colors">{FACTS.phone}</a>
           </div>
         </div>
       </div>

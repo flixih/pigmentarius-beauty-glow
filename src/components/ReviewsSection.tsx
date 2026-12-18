@@ -20,7 +20,7 @@ const ReviewsSection = () => {
           <div className="settle">
             <p className="kicker">{es ? "Lo que dicen de nosotras" : "What they say about us"}</p>
             <h2 className="display h2 mt-3">{es ? <>Palabra de <em>clienta</em></> : <>In our clients’ <em>words</em></>}</h2>
-            <a href={FACTS.reviewsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 mt-5">
+            <a href={FACTS.reviewsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 mt-5 min-h-[44px]">
               <span className="font-serif tnum" style={{ fontSize: "2.2rem", fontWeight: 600, lineHeight: 1 }}>{FACTS.rating}</span>
               <span><Stars size={18} /><span className="block text-sm mt-1" style={{ color: "var(--ink-mid)" }}>{es ? `en Google · ${FACTS.reviews} reseñas` : `on Google · ${FACTS.reviews} reviews`}</span></span>
             </a>

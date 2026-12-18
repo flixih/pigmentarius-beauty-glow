@@ -1,10 +1,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function ResetPassword() {
   const [ready, setReady] = useState(window.location.hash.includes("type=recovery"));
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
+  usePageMeta("Nueva contraseña · Pigmentarius", "Cambia la contraseña del panel.", "/reset-password", { noindex: true });
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setReady(true); });
     return () => subscription.unsubscribe();

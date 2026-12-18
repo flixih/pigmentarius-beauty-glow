@@ -13,8 +13,9 @@ import { useReveals } from "@/lib/motion";
 
 const Index = () => {
   usePageMeta(
-    "Pigmentarius Hair & Brow Salon | Salón de Belleza en Añasco, PR – Cejas, Microblading, Láser, Keratina",
-    "Salón en Añasco cerca de Mayagüez y Rincón: cabello, cejas, microblading, láser y keratina. 4.8★, 20+ años. Llama al (787) 826-1684.",
+    // Same title and description as the static index.html (scripts/build-static.mjs).
+    "Pigmentarius Hair & Brow Salon | Salón de belleza en Añasco, PR",
+    "Salón en Añasco (Anasco) cerca de Mayagüez y Rincón: cabello, cejas, microblading, láser y keratina. 4.8★, 20+ años. Llama al (787) 826-1684.",
     "/",
   );
 

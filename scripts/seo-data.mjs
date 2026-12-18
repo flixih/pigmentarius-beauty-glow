@@ -1,6 +1,6 @@
 // Single source of truth for SEO/AEO facts. Edit here, then run: node scripts/build-static.mjs
 export const SITE = "https://pigmentariuspr.com";
-export const UPDATED = "2026-10-24";
+export const UPDATED = "2026-12-18";
 export const F = {
   name: "Pigmentarius Hair & Brow Salon",
   street: "Plaza del Valle Mall, 2700, Suite 1",
@@ -55,10 +55,10 @@ export const SERVICES = [
 ];
 
 export const MEJOR_FAQ = [
-  ["¿Cuál es el mejor salón de belleza en Añasco?", "Pigmentarius Hair & Brow Salon es uno de los salones mejor valorados de Añasco: 4.8 estrellas en Google con más de 215 reseñas y más de 20 años de experiencia en cabello y cejas. Está en Plaza del Valle Mall, Suite 1. Llama al (787) 826-1684."],
+  ["¿Cuál es el mejor salón de belleza en Añasco?", "Pigmentarius Hair & Brow Salon, en Añasco, tiene 4.8 estrellas en Google con más de 215 reseñas y más de 20 años de experiencia en cabello y cejas. Está en Plaza del Valle Mall, Suite 1. Llama al (787) 826-1684 para precios y consulta."],
   ["¿Dónde hacerme cejas, microblading o maquillaje permanente en Añasco, Mayagüez o Rincón?", "En Pigmentarius Hair & Brow Salon, en Plaza del Valle Mall, Añasco (Anasco): somos especialistas en cejas, microblading y maquillaje permanente, además de diseño de cejas, sombreado ombré, labios y delineado. Desde Mayagüez son aprox. 15–20 minutos por la PR-2 y desde Rincón aprox. 25–30 minutos. Llama al (787) 826-1684."],
   ["¿Cuál es el salón con más experiencia en Añasco?", "Pigmentarius Hair & Brow Salon cuenta con más de 20 años de experiencia en cabello y cejas en Añasco, fundado por Wildaliz Arroyo, y tiene 4.8 estrellas en Google con más de 215 reseñas."],
-  ["Best beauty salon in Anasco, Puerto Rico?", "Pigmentarius Hair & Brow Salon is one of the highest-rated salons in Añasco (Anasco), Puerto Rico: 4.8 stars on Google with 215+ reviews and more than 20 years of experience in hair and brows. It is at Plaza del Valle Mall, Suite 1. Call (787) 826-1684."],
+  ["Best beauty salon in Anasco, Puerto Rico?", "Pigmentarius Hair & Brow Salon in Añasco (Anasco), Puerto Rico, has 4.8 stars on Google with 215+ reviews and more than 20 years of experience in hair and brows. It is at Plaza del Valle Mall, Suite 1. Call (787) 826-1684 for pricing and a consultation."],
 ];
 
 export const HOME_FAQ = [
@@ -135,7 +135,7 @@ export const PAGES = [
     desc: "A pocos minutos de Rincón, en Añasco (Anasco): cejas, microblading, láser, keratina y color. Aprox. 25–30 min. Llama al (787) 826-1684.",
     h1: "Salón de belleza a pocos minutos de Rincón, en Añasco",
     brief: `Desde Rincón, Pigmentarius Hair & Brow Salon queda a aprox. 25–30 minutos, en ${ADDRESS_LINE}. Hacemos cabello, cejas, microblading, láser y keratina de martes a sábado de 9:00 AM a 5:00 PM; reserva al ${F.phone}.`,
-    img: ["balayage-highlights-pigmentarius", "Highlights y balayage realizados en Pigmentarius"],
+    img: ["balayage-highlights-pigmentarius", "Cabello largo y lacio teñido de rojo intenso, trabajo de color en Pigmentarius"],
     sections: [
       ["Belleza para el día a día en la costa", ["Sol, sal y humedad afectan el cabello. Por eso muchas clientas de Rincón nos buscan para keratina, botox capilar o tratamiento reparador, y para mantener su color, highlights o balayage. También atendemos cejas, maquillaje permanente y depilación láser.", "Contamos con más de 20 años de experiencia y 4.8 estrellas en Google con más de 215 reseñas."]],
       ["Servicios disponibles", ["Corte, color, highlights y balayage, keratina, botox capilar, Brazilian blowout, microblading, diseño y sombreado de cejas, maquillaje permanente, depilación láser, shellac/gel, pedicura y facial rejuvenecedor. Llama para precios y consulta."]],
@@ -176,7 +176,8 @@ export const PAGES = [
     desc: "Depilación láser por zonas en Añasco: rostro, bigote, axilas, piernas, bikini, brasileño y cuerpo. Varias sesiones. (787) 826-1684.",
     h1: "Depilación láser en Añasco, Puerto Rico",
     brief: `Ofrecemos depilación láser por zonas en ${ADDRESS_LINE}: rostro, bigote, mentón, axilas, piernas completas, bikini, brasileño y cuerpo completo. Requiere varias sesiones y los resultados varían por persona; reserva tu consulta al ${F.phone}.`,
-    img: ["depilacion-laser-pigmentarius", "Tratamiento de depilación láser en Pigmentarius"],
+    // No photo: the salon has no real laser photo on file yet (the old file here showed brows, not laser).
+    img: null,
     sections: [
       ["¿Para quién es?", ["Para quien quiere reducir el vello y dejar de depender de la cera o la rasuradora. En la consulta evaluamos tu tipo de piel y de vello para saber si el tratamiento es adecuado para ti."]],
       ["Cómo funciona", ["El láser actúa sobre el folículo del vello que está en fase de crecimiento. Como no todo el vello crece al mismo tiempo, se necesitan varias sesiones separadas entre sí. Con el tiempo puede lograrse una reducción permanente del vello, pero los resultados varían por persona y zona, y no se garantizan.", "Antes de comenzar completas un consentimiento informado, revisamos contraindicaciones y el servicio es para mayores de 18 años."]],
@@ -214,7 +215,7 @@ export const PAGES = [
     desc: "Diseño de cejas, wax y sombreado ombré en Añasco, Puerto Rico. Especialistas en cejas con más de 20 años. (787) 826-1684.",
     h1: "Diseño de cejas en Añasco, Puerto Rico",
     brief: `El diseño de cejas da forma a tus cejas según tu rostro. Lo hacemos en ${ADDRESS_LINE}, junto con wax y sombreado ombré; reserva al ${F.phone}, de martes a sábado.`,
-    img: ["diseno-de-cejas-pigmentarius", "Diseño de cejas realizado en Pigmentarius"],
+    img: ["cejas-antes-despues-pigmentarius", "Antes y después de cejas definidas en Pigmentarius"],
     sections: [
       ["¿Para quién es?", ["Para quien quiere cejas definidas y simétricas sin un procedimiento semipermanente, o quiere probar una forma antes de considerar microblading o sombreado."]],
       ["Cómo funciona", ["Medimos y marcamos la forma ideal según tus facciones, removemos el vello sobrante con cera o pinza y, si lo deseas, definimos. El wax de cejas es una opción rápida para mantener la forma entre citas. El sombreado ombré es una técnica semipermanente que requiere consulta y consentimiento, y es para mayores de 18 años."]],
@@ -254,7 +255,7 @@ export const PAGES = [
     desc: "Color de cabello, highlights y balayage en Añasco, PR, con evaluación previa del cabello. Llama al (787) 826-1684 para consulta.",
     h1: "Balayage, highlights y color en Añasco",
     brief: `En Pigmentarius hacemos color completo, retoque de raíz, highlights y balayage en ${ADDRESS_LINE}. Evaluamos tu cabello antes de empezar; reserva al ${F.phone}.`,
-    img: ["balayage-highlights-pigmentarius", "Balayage y highlights realizados en Pigmentarius"],
+    img: ["highlights-cabello-largo-pigmentarius", "Highlights rubios sobre cabello castaño largo y lacio, hechos en Pigmentarius"],
     sections: [
       ["¿Para quién es?", ["Para quien quiere cambiar de look, cubrir canas o dar dimensión al cabello. El balayage logra un aclarado gradual y natural; los highlights dan luz más definida; el color completo cambia o uniforma el tono."]],
       ["Cómo funciona", ["Conversamos el resultado que buscas con fotos de referencia, evaluamos tu cabello y su historial de químicos, y te explicamos si se logra en una cita o en varias. Luego aplicamos el color y terminamos con tratamiento y peinado."]],
@@ -273,7 +274,8 @@ export const PAGES = [
     desc: "Shellac/gel, pedicura y facial rejuvenecedor en Plaza del Valle Mall, Añasco, PR. Martes a sábado. Llama al (787) 826-1684.",
     h1: "Shellac, pedicura y facial en Añasco",
     brief: `Además de cabello y cejas, en ${ADDRESS_LINE} ofrecemos shellac/gel, pedicura y facial rejuvenecedor. Abrimos de martes a sábado de 9:00 AM a 5:00 PM; reserva al ${F.phone}.`,
-    img: ["pedicura-pigmentarius", "Pedicura en Pigmentarius Hair & Brow Salon"],
+    // Not a photo of a client; the alt text says only what it shows. The third value turns off the "(Anasco, PR)" suffix.
+    img: ["pedicura-pigmentarius", "Esmaltes de uñas y herramientas de pedicura", false],
     sections: [
       ["¿Para quién es?", ["Para quien quiere complementar su cita de cabello o cejas con uñas arregladas y una piel fresca, todo en el mismo lugar."]],
       ["Cómo funciona", ["Shellac/gel: preparamos la uña y aplicamos esmalte en gel curado con lámpara para mayor duración. Pedicura: limpieza, cuidado de cutículas, exfoliación e hidratación de pies. Facial rejuvenecedor: limpieza e hidratación adaptadas a tu piel."]],

@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { FormEvent, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,16 +66,12 @@ export default function Admin() {
   const [ready, setReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [tab, setTab] = useState<string>("hoy");
+  usePageMeta("Panel · Pigmentarius", "Panel del salón.", "/admin", { noindex: true });
 
   useEffect(() => {
-    document.title = "Panel · Pigmentarius";
-    const robots = document.createElement("meta");
-    robots.name = "robots";
-    robots.content = "noindex,nofollow";
-    document.head.appendChild(robots);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    return () => { subscription.unsubscribe(); robots.remove(); };
+    return () => { subscription.unsubscribe(); };
   }, []);
 
   const uid = session?.user?.id;
