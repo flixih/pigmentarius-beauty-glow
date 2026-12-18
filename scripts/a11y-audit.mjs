@@ -34,8 +34,8 @@ for (const [w, h] of SIZES) {
         const cs = getComputedStyle(el);
         if (!r.width || !r.height || cs.visibility === "hidden" || el.closest("[aria-hidden=true],[inert]")) continue;
         if (el.matches("input[type=checkbox],input[type=radio]") && el.closest("label")) continue;
-        const parent = el.parentElement;
-        const inline = cs.display === "inline" && parent && /^(P|SPAN|LI|SMALL|TD)$/.test(parent.tagName) && (parent.textContent || "").trim().length > (el.textContent || "").trim().length + 3;
+        const block = el.parentElement?.closest("p,li,dd,td,label,small");
+        const inline = cs.display === "inline" && block && (block.textContent || "").trim().length > (el.textContent || "").trim().length + 3;
         if (inline) continue;
         if (r.width < 44 || r.height < 44) out.push(`${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
       }

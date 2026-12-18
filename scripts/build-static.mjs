@@ -63,7 +63,7 @@ header .w{display:flex;justify-content:space-between;align-items:center;gap:12px
 .brand{font:600 19px/1.2 Fraunces,Georgia,serif;display:block;padding:3px 0}.brand small{display:block;font:500 11px/1.4 Hanken,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E0B25A}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;color:#40102B;text-wrap:balance}
 h1{font-size:34px;line-height:1.12;margin:8px 0 14px;letter-spacing:-.01em}h2{font-size:25px;line-height:1.2;margin:40px 0 10px}h3{font-size:19px;margin:22px 0 4px}
-.crumbs{font-size:14px;color:#6A4E5C}.crumbs a{color:#6A4E5C;display:inline-block;padding:13px 0}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
+.crumbs{font-size:14px;color:#6A4E5C}.crumbs a{color:#6A4E5C;display:inline-block;padding:13px 6px;margin:0 -6px}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
 .brief{background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px;padding:14px 16px;margin:0 0 18px}
 .cta{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 img{max-width:100%;height:auto;display:block;border-radius:6px;margin:18px 0}
