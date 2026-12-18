@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
-import logo from "@/assets/logo-real.png";
+// Black silhouette with the logo's alpha, 640px wide: it is only ever shown through a brightness(0) filter.
+import logo from "@/assets/logo-real-640w.webp";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { FACTS } from "@/lib/home-content";
 
@@ -40,7 +41,7 @@ const Navbar = () => {
         style={{ height: "var(--nav-h)", color: overHero ? "var(--cream)" : "var(--ink)", background: overHero ? "transparent" : "var(--cream)", borderBottom: `1px solid ${overHero || open ? "transparent" : "var(--line)"}`, transition: "background-color 260ms ease, color 260ms ease, border-color 260ms ease" }}>
         <div className="wrap h-full flex items-center justify-between gap-6">
           <a href="/#inicio" aria-label="Pigmentarius Hair & Brow Salon" className="shrink-0">
-            <img src={logo} alt="" className="h-8 md:h-10 w-auto" style={{ filter: overHero ? "brightness(0) invert(1)" : "brightness(0)", transition: "filter 260ms ease" }} />
+            <img src={logo} alt="" width={640} height={159} className="h-8 md:h-10 w-auto" style={{ filter: overHero ? "brightness(0) invert(1)" : "brightness(0)", transition: "filter 260ms ease" }} />
           </a>
 
           <div className="hidden md:flex items-center gap-7 lg:gap-9">

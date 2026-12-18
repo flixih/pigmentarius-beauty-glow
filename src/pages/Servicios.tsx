@@ -21,6 +21,7 @@ import pg08 from "@/assets/pg-08.webp";
 import pg09 from "@/assets/pg-09.webp";
 import catLaser from "@/assets/laser-treatment.webp";
 import catNails from "@/assets/svc-pedicura.webp";
+import { SRCSET } from "@/lib/image-sizes";
 
 const Servicios = () => {
   const { lang } = useLanguage();
@@ -94,7 +95,7 @@ const Servicios = () => {
             <div className="col-span-12 lg:col-span-4">
               <div className="lg:sticky" style={{ top: "calc(var(--nav-h) + 24px)" }}>
                 <h2 className="display" style={{ fontSize: "clamp(2rem, 3.6vw, 3rem)" }}>{cat.category[lang]}</h2>
-                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} alt="" loading={ci === 0 ? "eager" : "lazy"} /></div>
+                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} srcSet={SRCSET[catPhotos[ci]]} sizes="(min-width: 1024px) 400px, 100vw" alt="" loading={ci === 0 ? "eager" : "lazy"} /></div>
               </div>
             </div>
             <ul className="col-span-12 lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 content-start">

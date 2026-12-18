@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { FACTS, LOOKBOOK } from "@/lib/home-content";
 import { SectionHead } from "@/components/Carousel";
+import { SRCSET } from "@/lib/image-sizes";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -33,7 +34,7 @@ const Lookbook = () => {
           {LOOKBOOK.map((src, i) => (
             <button key={src} type="button" onClick={() => setOpen(i)} className="look-item photo settle aspect-[3/4]" style={{ ["--d" as string]: i % 4 }}
               aria-label={es ? `Ver foto ${i + 1} de ${LOOKBOOK.length}` : `View photo ${i + 1} of ${LOOKBOOK.length}`}>
-              <img src={src} alt="" loading="lazy" />
+              <img src={src} srcSet={SRCSET[src]} sizes="(min-width: 1024px) 300px, (min-width: 768px) 31vw, 48vw" alt="" loading="lazy" decoding="async" />
             </button>
           ))}
         </div>

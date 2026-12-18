@@ -2,7 +2,8 @@ import { FormEvent, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/club";
-import logo from "@/assets/logo-real.png";
+// Black silhouette with the logo's alpha, 640px wide: it is only ever shown through a brightness(0) filter.
+import logo from "@/assets/logo-real-640w.webp";
 import Hoy from "@/components/admin/Hoy";
 import Citas from "@/components/admin/Citas";
 import Clientes from "@/components/admin/Clientes";

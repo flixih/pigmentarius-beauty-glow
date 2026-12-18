@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SERVICES } from "@/lib/home-content";
 import { CarouselArrows, SectionHead, useCarousel } from "@/components/Carousel";
+import { SRCSET } from "@/lib/image-sizes";
 
 /** Services as photo cards. Tap one and the booking form opens with that service chosen. */
 const ServicesSection = () => {
@@ -22,7 +23,7 @@ const ServicesSection = () => {
             {SERVICES.map((s) => (
               <div key={s.cat} className="pl-4 md:pl-6 shrink-0 basis-[76%] sm:basis-[46%] md:basis-[33.333%] lg:basis-1/4">
                 <Link to={`/reservar?cat=${s.cat}`} className="svc-card group block h-full">
-                  <div className="photo aspect-[3/4]"><img src={s.img} alt="" loading="lazy" draggable={false} /></div>
+                  <div className="photo aspect-[3/4]"><img src={s.img} srcSet={SRCSET[s.img]} sizes="(min-width: 1024px) 300px, (min-width: 768px) 31vw, (min-width: 640px) 44vw, 72vw" alt="" loading="lazy" decoding="async" draggable={false} /></div>
                   <h3 className="font-serif mt-4" style={{ fontSize: "1.4rem", fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.01em" }}>{s.name[lang]}</h3>
                   <p className="mt-1.5 text-[0.95rem]" style={{ color: "var(--ink-mid)" }}>{s.desc[lang]}</p>
                   <span className="svc-go inline-flex items-center gap-2 mt-3 text-[0.8rem] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--pink)" }}>
