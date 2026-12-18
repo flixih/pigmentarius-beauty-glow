@@ -17,7 +17,7 @@
   --cream-dark: #E6D3C0;
   --ink:        #2B0F1F;
   --ink-mid:    #6A4E5C;
-  --ink-light:  #86707B;
+  --ink-light:  #735D68; /* was #86707B: 4.0:1 on cream; now 5.3:1 */
   --pink:       #D6337F;
   --pink-dark:  #B8246A;
   --pink-light: #FBE3EE;
@@ -83,13 +83,14 @@ body { background: var(--cream); color: var(--ink); font-family: 'Hanken Grotesk
 .btn:active { transform: scale(0.97); }
 .btn-line { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
 .btn-hot, .btn-ink, .btn-paper { background: var(--pink); color: #fff; }
-.tlink { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.84rem; letter-spacing: 0.12em; text-transform: uppercase; color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; text-decoration-color: var(--pink); transition: text-underline-offset 220ms var(--ease-out); }
+.tlink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; font-size: 0.84rem; letter-spacing: 0.12em; text-transform: uppercase; color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; text-decoration-color: var(--pink); transition: text-underline-offset 220ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: var(--pink-dark); }
   .btn:hover svg { transform: translateX(4px); }
   .btn-line:hover { background: var(--fg); color: var(--bg); }
   .tlink:hover { text-underline-offset: 10px; }
 }
+.tap { display: inline-flex; align-items: center; min-height: 44px; }
 .link-hover { position: relative; text-decoration: none; }
 .link-hover::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 1px; background: var(--pink); transition: width 0.3s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .link-hover:hover::after { width: 100%; } }
@@ -131,8 +132,10 @@ html.light-mode body { color: var(--ink); }
 #lovable-badge { display: none !important; }
 input, select, textarea, button { font-family: inherit; }
 
-.skip-link { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 4px; background: var(--ink); color: var(--cream); font-size: 14px; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 100; display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 4px; background: var(--ink); color: var(--cream); font-size: 14px; }
 .skip-link:focus { top: 8px; }
+/* the map iframe sits in a rounded, clipped box: show its focus ring on the box */
+.map-frame:focus-within { outline: 2px solid var(--pink); outline-offset: 3px; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
@@ -142,6 +145,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* ── Club Pigmentarius & admin ── */
 .club-input { width: 100%; padding: 13px 14px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: var(--white); color: var(--ink); font-size: 16px; transition: border-color 160ms ease; }
 .club-input:focus { border-color: var(--pink); outline: none; }
+.club-input:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
 textarea.club-input { min-height: 96px; resize: vertical; }
 .club-label { display: block; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--ink-mid); margin-bottom: 6px; }
 .club-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; min-height: 44px; border-radius: 3px; background: var(--pink); color: var(--white); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; transition: transform 140ms var(--ease-out), background-color 200ms ease; cursor: pointer; }

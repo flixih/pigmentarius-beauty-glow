@@ -14,6 +14,39 @@ const reviewsBlock = () => `<h2>Lo que dicen nuestras clientas</h2>
 ${REVIEWS.map((r) => `<blockquote><p>“${esc(r)}”</p><footer>Reseña de Google</footer></blockquote>`).join("\n")}
 <p>Resumen: 4.8 estrellas en Google con más de 215 reseñas.</p>`;
 const LOCAL_LINE = "Salón de belleza en Añasco (Anasco), Puerto Rico";
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const updatedEs = (() => { const [y, m, d] = UPDATED.split("-").map(Number); return `${d} de ${MESES[m - 1]} de ${y}`; })();
+
+// Real pixel size of a .webp in public/images, so width/height match the photo (no layout shift, no wrong aspect ratio).
+function webpSize(file) {
+  const b = fs.readFileSync(file);
+  if (b[0] === 0xff && b[1] === 0xd8) { // a JPEG saved with a .webp name: read its SOF marker
+    for (let i = 2; i < b.length - 9;) {
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  }
+  const kind = b.toString("ascii", 12, 16);
+  if (kind === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === "VP8L") { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+const hours = [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "09:00", closes: "17:00" }];
+const postal = { "@type": "PostalAddress", streetAddress: "2700 Plaza del Valle Mall, Suite 1", addressLocality: "Añasco", addressRegion: "PR", postalCode: "00610", addressCountry: "US" };
+const AREAS = ["Añasco", "Mayagüez", "Rincón", "Aguada", "Aguadilla", "San Germán", "Las Marías"];
+// The salon as one entity (same @id everywhere) so every page ties back to the same Google Maps listing.
+const salonCore = {
+  "@type": ["BeautySalon", "HairSalon"], "@id": SALON_ID, name: F.name, alternateName: F.alternateName, url: `${SITE}/`,
+  image: `${SITE}/images/og-pigmentarius.jpg`, logo: `${SITE}/favicon.png`, telephone: F.tel, email: F.email,
+  address: postal, geo: { "@type": "GeoCoordinates", latitude: F.lat, longitude: F.lng }, hasMap: F.maps,
+  openingHoursSpecification: hours, areaServed: AREAS.map(city), sameAs: [F.ig, F.fb, F.fresha],
+  aggregateRating: { "@type": "AggregateRating", ratingValue: F.rating, reviewCount: F.reviews, bestRating: "5" },
+  founder: { "@type": "Person", name: F.founder },
+};
+// Every static landing page, for the "more guides" links at the bottom of each page.
+const guideLinks = (current) => PAGES.filter((q) => q.slug !== current && !q.lang).map((q) => `<li><a href="/${q.slug}/">${esc(q.h1)}</a></li>`).join("");
 
 const faqLd = (faq) => ({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 
@@ -27,10 +60,10 @@ a{color:#B8246A;text-underline-offset:3px}a:focus-visible,.btn:focus-visible{out
 .w{max-width:760px;margin:0 auto;padding:20px}
 header{background:#2B0A1D;color:#F8EFE4}header a{color:#F8EFE4;text-decoration:none}
 header .w{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
-.brand{font:600 19px/1.2 Fraunces,Georgia,serif}.brand small{display:block;font:500 11px/1.4 Hanken,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E0B25A}
+.brand{font:600 19px/1.2 Fraunces,Georgia,serif;display:block;padding:3px 0}.brand small{display:block;font:500 11px/1.4 Hanken,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E0B25A}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;color:#40102B;text-wrap:balance}
 h1{font-size:34px;line-height:1.12;margin:8px 0 14px;letter-spacing:-.01em}h2{font-size:25px;line-height:1.2;margin:40px 0 10px}h3{font-size:19px;margin:22px 0 4px}
-.crumbs{font-size:14px;color:#6A4E5C}.crumbs a{color:#6A4E5C}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
+.crumbs{font-size:14px;color:#6A4E5C}.crumbs a{color:#6A4E5C;display:inline-block;padding:13px 6px;margin:0 -6px}.crumbs ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.crumbs li+li:before{content:"›";margin-right:6px}
 .brief{background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px;padding:14px 16px;margin:0 0 18px}
 .cta{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 img{max-width:100%;height:auto;display:block;border-radius:6px;margin:18px 0}
@@ -40,9 +73,11 @@ img{max-width:100%;height:auto;display:block;border-radius:6px;margin:18px 0}
 .btn:active{transform:scale(.97)}@media(hover:hover){.btn:hover{background:#B8246A}}
 .btn.alt{background:transparent;border:1.5px solid currentColor;color:#40102B!important}.box .btn.alt{color:#F8EFE4!important}
 blockquote{margin:14px 0;padding:14px 18px;background:#FFFAF5;border:1px solid #E4D2C2;border-radius:6px}blockquote p{margin:0 0 6px;font-style:italic}blockquote footer{font-size:13px;color:#6A4E5C;background:none;padding:0;margin:0}
-footer.site{background:#2B0A1D;color:#E6CFDA;font-size:14px;margin-top:48px;padding-bottom:76px}footer.site a{color:#F8EFE4}footer.site ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:14px}
+footer.site{background:#2B0A1D;color:#E6CFDA;font-size:14px;margin-top:48px;padding-bottom:76px}footer.site a{color:#F8EFE4}footer.site ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:0 18px}footer.site ul a{display:inline-flex;align-items:center;min-height:44px}footer.site h2{color:#E0B25A;font:700 12px/1.4 Hanken,sans-serif;letter-spacing:.16em;text-transform:uppercase;margin:24px 0 0}
+ul.links{list-style:none;padding:0}ul.links a{display:inline-block;padding:11px 0}p.lang a{display:inline-block;padding:11px 0}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#2B0A1D;z-index:9}.bar .btn{flex:1}
-@media(min-width:800px){h1{font-size:46px}footer.site{padding-bottom:0}.bar{display:none}}`;
+@media(min-width:800px){h1{font-size:46px}footer.site{padding-bottom:0}.bar{display:none}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}`;
 
 // Keeps ad and campaign tags (utm_*, gclid, fbclid) on the booking links so bookings can be traced to the ad.
 const KEEP_TAGS = `<script>(function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^gclid$|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;document.querySelectorAll('a[data-book]').forEach(function(a){var u=new URL(a.href,location.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});u.searchParams.set('landing',location.pathname);a.href=u.pathname+u.search})})();</script>`;
@@ -61,7 +96,9 @@ const contactBox = (p) => `<div class="box">
 <div class="cta"><a class="btn" data-book href="${bookUrl(p)}">Reservar cita</a><a class="btn alt" href="tel:${F.tel}">Llamar</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Cómo llegar</a></div>
 <p class="small">Precios: llama para precios y consulta. Al confirmar tu cita te indicamos fecha, hora y cualquier preparación previa. También puedes reservar en <a href="${F.fresha}" rel="noopener noreferrer">Fresha</a>.</p></div>`;
 
-const footer = () => `<footer class="site"><div class="w">
+const footer = (current) => `<footer class="site"><div class="w">
+<h2>Servicios y zonas</h2>
+<ul>${guideLinks(current)}</ul>
 <p>© ${esc(F.name)} · ${esc(ADDRESS_LINE)} · <a href="tel:${F.tel}">${F.phone}</a></p>
 <ul><li><a href="${SITE}/">Sitio principal</a></li><li><a href="${SITE}/servicios">Todos los servicios</a></li><li><a href="${SITE}/club">Club Pigmentarius</a></li><li><a href="/beauty-salon-anasco-pr/" hreflang="en-US">English</a></li>${LEGAL.map(([h, l]) => `<li><a href="${SITE}${h}">${l}</a></li>`).join("")}<li><a href="${F.ig}" rel="noopener noreferrer">Instagram</a></li><li><a href="${F.fb}" rel="noopener noreferrer">Facebook</a></li></ul>
 </div></footer>`;
@@ -71,16 +108,22 @@ function page(p) {
   const en = p.lang === "en";
   const t = en ? { home: "Home", faq: "Frequently asked questions", visit: "Visit or call", more: "Learn more on the", site: "Pigmentarius website", all: "full list of services", rel: "Related pages:", crumbs: "Breadcrumbs", line: "Beauty salon in Añasco (Anasco), Puerto Rico" }
     : { home: "Inicio", faq: "Preguntas frecuentes", visit: "Visítanos o llama", more: "Conoce más en el", site: "sitio de Pigmentarius", all: "lista completa de servicios", rel: "Páginas relacionadas:", crumbs: "Migas de pan", line: LOCAL_LINE };
-  const alt = p.slug.includes("anasco") || p.kind === "area" ? `${p.img[1]} (Anasco, PR)` : p.img[1];
-  const alternates = p.en ? [["es-PR", url], ["en-US", `${SITE}/${p.en}/`]] : p.es ? [["en-US", url], ["es-PR", `${SITE}/${p.es}/`]] : [["es-PR", url]];
+  const alt = p.img && ((p.slug.includes("anasco") || p.kind === "area") && p.img[2] !== false ? `${p.img[1]} (Anasco, PR)` : p.img[1]);
+  const [iw, ih] = p.img ? webpSize(pub(`images/${p.img[0]}.webp`)) : [0, 0];
+  // hreflang pairs are reciprocal; x-default points at the Spanish page (Spanish is the main language of the site).
+  const alternates = p.en ? [["es-PR", url], ["en-US", `${SITE}/${p.en}/`], ["x-default", url]] : p.es ? [["en-US", url], ["es-PR", `${SITE}/${p.es}/`], ["x-default", `${SITE}/${p.es}/`]] : [["es-PR", url], ["x-default", url]];
   const authority = p.authority ? `<h2>Por qué clientas de Añasco, Mayagüez y Rincón nos eligen</h2>
 <ul><li>Más de 20 años de experiencia en cabello y cejas.</li><li>4.8 estrellas en Google con más de 215 reseñas.</li><li>Fundado por ${esc(F.founder)}.</li><li>Especialistas en cejas, microblading y maquillaje permanente.</li>${p.authority.map((a) => `<li>${esc(a)}</li>`).join("")}<li>${esc(ADDRESS_LINE)} · ${esc(F.hours)}.</li></ul>` : "";
-  const main = p.kind === "service"
-    ? { "@type": "Service", "@id": `${url}#service`, name: p.service, serviceType: p.service, description: p.desc, url, areaServed: ["Añasco", "Mayagüez", "Rincón", "Aguada", "Aguadilla", "San Germán"].map(city), provider: { "@id": SALON_ID } }
-    : { "@type": "WebPage", "@id": `${url}#webpage`, name: p.title, description: p.desc, url, inLanguage: en ? "en-US" : "es-PR", about: { "@id": SALON_ID }, provider: { "@id": SALON_ID } };
+  const service = p.kind === "service"
+    ? { "@type": "Service", "@id": `${url}#service`, name: p.service, serviceType: p.service, description: p.desc, url, areaServed: AREAS.slice(0, 6).map(city), provider: { "@id": SALON_ID } }
+    : null;
+  const webpage = { "@type": "WebPage", "@id": `${url}#webpage`, name: p.title, description: p.desc, url, inLanguage: en ? "en-US" : "es-PR", dateModified: UPDATED,
+    isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": SALON_ID }, breadcrumb: { "@id": `${url}#breadcrumb` },
+    ...(p.img ? { primaryImageOfPage: { "@type": "ImageObject", url: `${SITE}/images/${p.img[0]}.webp`, width: iw, height: ih, caption: alt } } : {}),
+    ...(service ? { mainEntity: { "@id": service["@id"] } } : {}) };
   const ld = { "@context": "https://schema.org", "@graph": [
-    { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: t.home, item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: p.h1, item: url }] },
-    main, faqLd(p.faq)] };
+    { "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: [{ "@type": "ListItem", position: 1, name: t.home, item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: p.h1, item: url }] },
+    webpage, ...(service ? [service] : []), salonCore, faqLd(p.faq)] };
   const html = `<!doctype html>
 <html lang="${en ? "en-US" : "es-PR"}">
 <head>
@@ -110,9 +153,9 @@ ${alternates.map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${h}">
 <main class="w">
 <nav class="crumbs" aria-label="${t.crumbs}"><ol><li><a href="${SITE}/">${t.home}</a></li><li aria-current="page">${esc(p.h1)}</li></ol></nav>
 <h1>${esc(p.h1)}</h1>
-${p.kind === "area" ? `<p><strong>${esc(t.line)}</strong></p>\n` : ""}${p.authority ? `<p><small>Por ${esc(F.name)} · Actualizado: 24 de octubre de 2026</small></p>\n` : ""}<p class="brief"><strong>${en ? "In short" : "En breve"}:</strong> ${esc(p.brief)}</p>
+${p.kind === "area" ? `<p><strong>${esc(t.line)}</strong></p>\n` : ""}${p.authority ? `<p><small>Por ${esc(F.name)} · Actualizado: ${updatedEs}</small></p>\n` : ""}<p class="brief"><strong>${en ? "In short" : "En breve"}:</strong> ${esc(p.brief)}</p>
 <div class="cta"><a class="btn" data-book href="${bookUrl(p)}">${en ? "Book an appointment" : "Reservar cita"}</a><a class="btn alt" href="tel:${F.tel}">${en ? "Call" : "Llamar"} ${F.phone}</a></div>
-<img src="/images/${p.img[0]}.webp" alt="${esc(alt)}" width="640" height="800" loading="eager">
+${p.img ? `<img src="/images/${p.img[0]}.webp" alt="${esc(alt)}" width="${iw}" height="${ih}" loading="eager" fetchpriority="high">` : ""}
 ${p.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${ps.map((t) => `<p>${esc(t)}</p>`).join("\n")}`).join("\n")}
 ${authority}
 ${p.reviews ? reviewsBlock() : ""}
@@ -121,11 +164,11 @@ ${p.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join("\n")}
 <h2>${t.visit}</h2>
 ${en ? contactBoxEn(p) : contactBox(p)}
 <p>${t.more} <a href="${SITE}/">${t.site}</a> ${en ? "and the" : "y la"} <a href="${SITE}/servicios">${t.all}</a>.</p>
-${p.en ? `<p><a href="/${p.en}/" hreflang="en-US">English version</a></p>` : p.es ? `<p><a href="/${p.es}/" hreflang="es-PR">Versión en español</a></p>` : ""}
+${p.en ? `<p class="lang"><a href="/${p.en}/" hreflang="en-US" lang="en-US">English version</a></p>` : p.es ? `<p class="lang"><a href="/${p.es}/" hreflang="es-PR" lang="es-PR">Versión en español</a></p>` : ""}
 <p><strong>${t.rel}</strong></p>
-<ul>${p.related.map((s) => `<li><a href="/${s}/">${esc(bySlug[s].h1)}</a></li>`).join("")}</ul>
+<ul class="links">${p.related.map((s) => `<li><a href="/${s}/"${en ? ' hreflang="es-PR" lang="es-PR"' : ""}>${esc(bySlug[s].h1)}</a></li>`).join("")}</ul>
 </main>
-${footer()}
+${footer(p.slug)}
 <nav class="bar" aria-label="${en ? "Book" : "Reservar"}"><a class="btn" data-book href="${bookUrl(p)}">${en ? "Book" : "Reservar cita"}</a><a class="btn alt" style="color:#F8EFE4!important" href="tel:${F.tel}">${en ? "Call" : "Llamar"}</a></nav>
 ${KEEP_TAGS}
 </body>
@@ -138,15 +181,7 @@ PAGES.forEach(page);
 
 // ---------- index.html ----------
 const salon = {
-  "@type": ["BeautySalon", "HairSalon"], "@id": SALON_ID, name: F.name, alternateName: F.alternateName, url: `${SITE}/`,
-  image: `${SITE}/images/og-pigmentarius.jpg`, logo: `${SITE}/favicon.png`, telephone: F.tel, email: F.email,
-  address: { "@type": "PostalAddress", streetAddress: "2700 Plaza del Valle Mall, Suite 1", addressLocality: "Añasco", addressRegion: "PR", postalCode: "00610", addressCountry: "US" },
-  geo: { "@type": "GeoCoordinates", latitude: F.lat, longitude: F.lng },
-  openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "09:00", closes: "17:00" }],
-  areaServed: ["Añasco", "Mayagüez", "Rincón", "Aguada", "Aguadilla", "San Germán", "Las Marías"].map(city),
-  sameAs: [F.ig, F.fb, F.fresha],
-  aggregateRating: { "@type": "AggregateRating", ratingValue: F.rating, reviewCount: F.reviews, bestRating: "5" },
-  founder: { "@type": "Person", name: F.founder },
+  ...salonCore,
   knowsAbout: SERVICES.flatMap((c) => c.items.map((i) => i[0])),
   hasOfferCatalog: { "@type": "OfferCatalog", name: "Servicios", itemListElement: SERVICES.map((c) => ({ "@type": "OfferCatalog", name: c.cat, itemListElement: c.items.map(([n, d]) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: n, description: d, provider: { "@id": SALON_ID } } })) })) },
 };
@@ -170,10 +205,11 @@ ${reviewsBlock()}
 <p><a href="/beauty-salon-anasco-pr/" hreflang="en-US">English: Beauty salon in Añasco (Anasco), Puerto Rico</a></p>
 <p>${LEGAL.map(([h, l]) => `<a href="${h}">${l}</a>`).join(" · ")}</p>
 </main>`;
-const homeTitle = "Pigmentarius Hair & Brow Salon | Salón de Belleza en Añasco (Anasco), PR – Cejas, Microblading, Láser, Keratina";
+// Kept under ~65 characters so Google shows it whole; src/pages/Index.tsx uses the same title and description.
+const homeTitle = "Pigmentarius Hair & Brow Salon | Salón de belleza en Añasco, PR";
 const homeDesc = "Salón en Añasco (Anasco) cerca de Mayagüez y Rincón: cabello, cejas, microblading, láser y keratina. 4.8★, 20+ años. Llama al (787) 826-1684.";
 const index = `<!doctype html>
-<html lang="es">
+<html lang="es-PR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -197,6 +233,7 @@ const index = `<!doctype html>
     <meta name="twitter:image" content="${SITE}/images/og-pigmentarius.jpg" />
     <link rel="canonical" href="${SITE}/" />
     <link rel="alternate" hreflang="es-PR" href="${SITE}/" />
+    <link rel="alternate" hreflang="x-default" href="${SITE}/" />
     <script type="application/ld+json">${JSON.stringify(homeLd)}</script>
   </head>
   <body>
@@ -212,13 +249,17 @@ fs.writeFileSync(path.join(root, "index.html"), index);
 const urls = [["/", "1.0"], ["/servicios", "0.8"], ["/club", "0.6"], ["/reservar", "0.6"], ["/tienda", "0.4"], ...PAGES.map((p) => [`/${p.slug}/`, p.kind === "area" ? "0.8" : "0.7"]), ...LEGAL.map(([h]) => [h, "0.3"])];
 fs.writeFileSync(pub("sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([u, pr]) => `  <url><loc>${SITE}${u}</loc><priority>${pr}</priority></url>`).join("\n")}
+${urls.map(([u, pr]) => `  <url><loc>${SITE}${u}</loc>${u === "/" || /\/$/.test(u) ? `<lastmod>${UPDATED}</lastmod>` : ""}<priority>${pr}</priority></url>`).join("\n")}
 </urlset>
 `);
 
 // ---------- robots ----------
 const bots = ["OAI-SearchBot", "GPTBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot", "Applebot-Extended", "Amazonbot", "Meta-ExternalAgent", "DuckAssistBot", "CCBot", "bingbot", "Googlebot"];
-fs.writeFileSync(pub("robots.txt"), `${bots.map((b) => `User-agent: ${b}\nAllow: /\n`).join("\n")}\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+// Private pages (staff panel, client stamp cards, in-salon stamp page, password reset) stay out of search and AI answers.
+// A crawler obeys only the most specific group that names it, so every group carries the same Disallow lines.
+const PRIVATE = ["/admin", "/t/", "/sello", "/reset-password"];
+const group = (b) => `User-agent: ${b}\nAllow: /\n${PRIVATE.map((x) => `Disallow: ${x}\n`).join("")}`;
+fs.writeFileSync(pub("robots.txt"), `${[...bots, "*"].map(group).join("\n")}\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // ---------- llms ----------
 const llms = `# ${F.name}

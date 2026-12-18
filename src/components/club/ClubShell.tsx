@@ -38,7 +38,7 @@ export const PrefPicker = ({ value, onChange }: { value: string; onChange: (v: s
 
 export const Consent = ({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) => {
   const { lang } = useLanguage();
-  const link = { color: "var(--pink)", textDecoration: "underline" };
+  const link = { color: "var(--pink-dark)", textDecoration: "underline" };
   return (
     <label className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
       <input type="checkbox" required checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />

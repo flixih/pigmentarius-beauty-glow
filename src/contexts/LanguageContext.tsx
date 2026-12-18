@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
 type Lang = "es" | "en";
 
@@ -203,6 +203,8 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [lang, setLang] = useState<Lang>("es");
   const toggleLang = () => setLang((l) => (l === "es" ? "en" : "es"));
   const t = (key: TranslationKey) => translations[lang][key] ?? key;
+  // Screen readers pick their voice from <html lang>, so it follows the ES/EN toggle.
+  useEffect(() => { document.documentElement.lang = lang === "es" ? "es-PR" : "en-US"; }, [lang]);
   return (
     <LanguageContext.Provider value={{ lang, toggleLang, t }}>
       {children}

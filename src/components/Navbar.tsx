@@ -39,7 +39,7 @@ const Navbar = () => {
       <nav className="fixed top-0 inset-x-0 z-50"
         style={{ height: "var(--nav-h)", color: overHero ? "var(--cream)" : "var(--ink)", background: overHero ? "transparent" : "var(--cream)", borderBottom: `1px solid ${overHero || open ? "transparent" : "var(--line)"}`, transition: "background-color 260ms ease, color 260ms ease, border-color 260ms ease" }}>
         <div className="wrap h-full flex items-center justify-between gap-6">
-          <a href="/#inicio" aria-label="Pigmentarius Hair & Brow Salon" className="shrink-0">
+          <a href="/#inicio" aria-label="Pigmentarius Hair & Brow Salon" className="shrink-0 flex items-center min-h-[44px]">
             <img src={logo} alt="" className="h-8 md:h-10 w-auto" style={{ filter: overHero ? "brightness(0) invert(1)" : "brightness(0)", transition: "filter 260ms ease" }} />
           </a>
 
@@ -50,7 +50,7 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center gap-1 md:gap-4">
-            <button type="button" onClick={toggleLang} aria-label={es ? "Cambiar a inglés" : "Switch to Spanish"}
+            <button type="button" onClick={toggleLang} aria-label={es ? "EN: ver en inglés" : "ES: switch to Spanish"}
               className="nav-link min-w-[44px] min-h-[44px] text-[0.84rem] font-bold tracking-[0.12em]">
               {es ? "EN" : "ES"}
             </button>
@@ -65,7 +65,7 @@ const Navbar = () => {
       </nav>
 
       {/* Phone menu: a full paper sheet */}
-      <div id="menu-sheet" className="menu-sheet md:hidden fixed inset-0 z-40 flex flex-col" data-open={open} aria-hidden={!open}
+      <nav id="menu-sheet" aria-label={es ? "Menú" : "Menu"} className="menu-sheet md:hidden fixed inset-0 z-40 flex flex-col" data-open={open} aria-hidden={!open}
         style={{ background: "var(--cream)", color: "var(--ink)", paddingTop: "calc(var(--nav-h) + 12px)" }}>
         <ul className="wrap flex-1">
           {links.map((l, i) => (
@@ -78,7 +78,7 @@ const Navbar = () => {
           <a href="/reservar" tabIndex={open ? 0 : -1} className="btn w-full">{es ? "Reservar cita" : "Book appointment"}</a>
           <a href={FACTS.tel} tabIndex={open ? 0 : -1} className="btn btn-line w-full tnum">{FACTS.phone}</a>
         </div>
-      </div>
+      </nav>
 
       <style>{`
         .nav-link { color: inherit; transition: color 200ms ease; }

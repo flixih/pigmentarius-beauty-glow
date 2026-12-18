@@ -14,7 +14,7 @@ const Card = () => {
   const { token = "" } = useParams();
   const { lang } = useLanguage();
   const es = lang === "es";
-  usePageMeta("Mi tarjeta | Club Pigmentarius", "Tu tarjeta de sellos del Club Pigmentarius.", "/club");
+  usePageMeta("Mi tarjeta | Club Pigmentarius", "Tu tarjeta de sellos del Club Pigmentarius.", "/club", { noindex: true });
   const { data, error, isLoading } = useQuery({
     queryKey: ["card", token],
     queryFn: () => callFn("club-public", { action: "card", token }),

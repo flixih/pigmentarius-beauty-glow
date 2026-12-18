@@ -23,7 +23,7 @@ const ContactSection = () => {
             </div>
             <div>
               <dt className="kicker">{es ? "Teléfono" : "Phone"}</dt>
-              <dd className="mt-2"><a href={FACTS.tel} className="font-serif tnum" style={{ fontSize: "1.6rem", fontWeight: 600 }}>{FACTS.phone}</a></dd>
+              <dd className="mt-2"><a href={FACTS.tel} className="font-serif tnum inline-flex items-center min-h-[44px]" style={{ fontSize: "1.6rem", fontWeight: 600 }}>{FACTS.phone}</a></dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="kicker">{es ? "Horario" : "Hours"}</dt>
@@ -56,7 +56,7 @@ const ContactSection = () => {
         </div>
 
         <div className="settle col-span-12 lg:col-span-6" style={{ ["--d" as string]: 1 }}>
-          <div className="h-full min-h-[320px] lg:min-h-[460px] overflow-hidden" style={{ borderRadius: 8, background: "var(--berry-deep)" }}>
+          <div className="map-frame h-full min-h-[320px] lg:min-h-[460px] overflow-hidden" style={{ borderRadius: 8, background: "var(--berry-deep)" }}>
             <iframe title={es ? "Mapa: Pigmentarius en Plaza del Valle Mall, Añasco" : "Map: Pigmentarius at Plaza del Valle Mall, Añasco"}
               src="https://www.google.com/maps?q=18.2992483,-67.1669118&z=16&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
               className="w-full h-full min-h-[320px] lg:min-h-[460px] block" style={{ border: 0 }} />
