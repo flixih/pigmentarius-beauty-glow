@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { withQuery } from "@/lib/query";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ClubShell } from "@/components/club/ClubShell";
@@ -122,4 +123,4 @@ const Card = () => {
   );
 };
 
-export default Card;
+export default withQuery(Card);

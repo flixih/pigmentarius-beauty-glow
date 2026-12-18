@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { withQuery } from "@/lib/query";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ClubShell } from "@/components/club/ClubShell";
@@ -92,4 +93,4 @@ const Sello = () => {
   );
 };
 
-export default Sello;
+export default withQuery(Sello);
