@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Phone } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -75,6 +75,19 @@ const Servicios = () => {
 
   // One photo per category; the services themselves are a plain, readable list.
   const catPhotos = [pg01, svcMicroblading, catLaser, catNails];
+  // Only the salon's own photos get alt text; the laser and nails pictures are illustrations, so they stay decorative.
+  const catAlts = [
+    { es: "Melena rubia platino lisa hecha en Pigmentarius", en: "Sleek platinum blonde bob done at Pigmentarius" },
+    { es: "Antes y después de microblading de cejas en Pigmentarius", en: "Brows before and after microblading at Pigmentarius" },
+    null, null,
+  ];
+  // Each category links to its guide page (static pages in public/<slug>/, Spanish only).
+  const guides: [string, string, string][][] = [
+    [["/keratina-y-botox-capilar-anasco/", "Keratina y botox capilar en Añasco", "Keratin and hair botox (in Spanish)"], ["/balayage-y-color-anasco/", "Balayage, highlights y color en Añasco", "Balayage, highlights and color (in Spanish)"]],
+    [["/microblading-puerto-rico/", "Microblading en Añasco", "Microblading (in Spanish)"], ["/diseno-de-cejas-anasco/", "Diseño de cejas en Añasco", "Brow design (in Spanish)"], ["/maquillaje-permanente-puerto-rico/", "Maquillaje permanente en Añasco", "Permanent makeup (in Spanish)"]],
+    [["/depilacion-laser-anasco/", "Depilación láser en Añasco", "Laser hair removal (in Spanish)"]],
+    [["/unas-pedicura-facial-anasco/", "Shellac, pedicura y facial en Añasco", "Shellac, pedicure and facial (in Spanish)"]],
+  ];
   const es = lang === "es";
 
   return (
@@ -94,7 +107,12 @@ const Servicios = () => {
             <div className="col-span-12 lg:col-span-4">
               <div className="lg:sticky" style={{ top: "calc(var(--nav-h) + 24px)" }}>
                 <h2 className="display" style={{ fontSize: "clamp(2rem, 3.6vw, 3rem)" }}>{cat.category[lang]}</h2>
-                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} alt="" loading={ci === 0 ? "eager" : "lazy"} /></div>
+                <div className="photo mt-6 aspect-[16/10] lg:aspect-[4/5]"><img src={catPhotos[ci]} alt={catAlts[ci]?.[lang] ?? ""} loading={ci === 0 ? "eager" : "lazy"} /></div>
+                <ul className="mt-4">
+                  {guides[ci].map(([href, labelEs, labelEn]) => (
+                    <li key={href}><a href={href} hrefLang="es-PR" className="tlink">{es ? labelEs : labelEn}<ArrowRight size={15} aria-hidden="true" /></a></li>
+                  ))}
+                </ul>
               </div>
             </div>
             <ul className="col-span-12 lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 content-start">

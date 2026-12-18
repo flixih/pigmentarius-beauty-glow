@@ -13,6 +13,8 @@ const Footer = () => {
     { label: es ? "Reseñas" : "Reviews", href: "/#resenas" },
     { label: es ? "Tienda" : "Shop", href: "/tienda" },
   ];
+  // Static landing pages (public/<slug>/): plain <a> links, they are not React routes.
+  const towns: [string, string][] = [["/salon-de-belleza-anasco/", "Añasco"], ["/salon-de-belleza-mayaguez/", "Mayagüez"], ["/salon-de-belleza-rincon/", "Rincón"]];
   const legal: [string, string, string][] = [["/privacidad", "Privacidad", "Privacy"], ["/cookies", "Cookies", "Cookies"], ["/terminos", "Términos", "Terms"], ["/accesibilidad", "Accesibilidad", "Accessibility"]];
 
   return (
@@ -27,16 +29,23 @@ const Footer = () => {
 
         <nav aria-label={es ? "Pie de página" : "Footer"} className="col-span-6 md:col-span-3">
           <h2 className="kicker" style={{ color: "var(--gold)" }}>{es ? "El salón" : "The salon"}</h2>
-          <ul className="mt-4 space-y-2.5">{nav.map((l) => <li key={l.href}><a href={l.href} className="foot-link">{l.label}</a></li>)}</ul>
+          <ul className="mt-2">
+            {nav.map((l) => <li key={l.href}><a href={l.href} className="foot-link">{l.label}</a></li>)}
+            <li><a href="/beauty-salon-anasco-pr/" hrefLang="en-US" lang="en-US" className="foot-link">English</a></li>
+          </ul>
         </nav>
 
         <div className="col-span-6 md:col-span-4">
           <h2 className="kicker" style={{ color: "var(--gold)" }}>{es ? "Visítanos" : "Visit us"}</h2>
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-4 space-y-1.5">
             <li>{FACTS.street}<br />{FACTS.city}</li>
             <li><a href={FACTS.tel} className="foot-link tnum">{FACTS.phone}</a></li>
             <li className="tnum">{es ? "Martes a sábado · 9:00 AM – 5:00 PM" : "Tuesday to Saturday · 9:00 AM – 5:00 PM"}</li>
-            <li className="flex gap-5 pt-1">
+            <li>
+              {es ? "Atendemos clientas de " : "Clients come from "}
+              {towns.map(([h, n], i) => <span key={h}><a href={h} hrefLang="es-PR" className="foot-inline underline underline-offset-4">{n}</a>{i === 0 ? ", " : i === 1 ? (es ? " y " : " and ") : "."}</span>)}
+            </li>
+            <li className="flex gap-5">
               <a href={FACTS.instagram} target="_blank" rel="noopener noreferrer" className="foot-link">Instagram</a>
               <a href={FACTS.facebook} target="_blank" rel="noopener noreferrer" className="foot-link">Facebook</a>
             </li>
@@ -47,13 +56,14 @@ const Footer = () => {
       <div style={{ borderTop: "1px solid rgba(248,239,228,0.14)" }}>
         <div className="wrap py-6 flex flex-col md:flex-row md:items-center justify-between gap-3 text-sm">
           <span>© {new Date().getFullYear()} Pigmentarius Hair & Brow Salon. {es ? "Todos los derechos reservados." : "All rights reserved."}</span>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">{legal.map(([h, a, b]) => <a key={h} href={h} className="foot-link">{es ? a : b}</a>)}</nav>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-5">{legal.map(([h, a, b]) => <a key={h} href={h} className="foot-link">{es ? a : b}</a>)}</nav>
         </div>
       </div>
 
       <style>{`
-        .foot-link { color: inherit; transition: color 200ms ease; }
-        @media (hover: hover) and (pointer: fine) { .foot-link:hover { color: #fff; } }
+        .foot-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; transition: color 200ms ease; }
+        .foot-inline { color: inherit; transition: color 200ms ease; }
+        @media (hover: hover) and (pointer: fine) { .foot-link:hover, .foot-inline:hover { color: #fff; } }
       `}</style>
     </footer>
   );
