@@ -3,7 +3,8 @@ import logo from "@/assets/logo-real.png";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { FACTS } from "@/lib/home-content";
 
-const Footer = () => {
+/** `book={false}` on the booking page itself, where a second "book" button only sends her back to the same form. */
+const Footer = ({ book = true }: { book?: boolean }) => {
   const { lang } = useLanguage();
   const es = lang === "es";
   const nav = [
@@ -22,7 +23,7 @@ const Footer = () => {
         <div className="col-span-12 md:col-span-5">
           <img src={logo} alt="Pigmentarius Hair & Brow Salon" className="h-10 w-auto" style={{ filter: "brightness(0) invert(1)" }} />
           <p className="mt-5" style={{ maxWidth: "30ch" }}>{es ? "Cabello, cejas y láser en Añasco. Más de 20 años de experiencia." : "Hair, brows and laser in Añasco. Over 20 years of experience."}</p>
-          <Link to="/reservar" className="btn mt-7">{es ? "Reserva tu cita" : "Book your appointment"}</Link>
+          {book && <Link to="/reservar" className="btn mt-7">{es ? "Reserva tu cita" : "Book your appointment"}</Link>}
         </div>
 
         <nav aria-label={es ? "Pie de página" : "Footer"} className="col-span-6 md:col-span-3">

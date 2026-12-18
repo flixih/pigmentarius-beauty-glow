@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { ClubShell, PrefPicker, Consent, Done } from "@/components/club/ClubShell";
+import { ClubShell, PrefPicker, Consent, Done, useShowResult } from "@/components/club/ClubShell";
 import { callFn, Row } from "@/lib/club";
 import StampCard from "@/components/club/StampCard";
 import { getAttribution, saveCardToken } from "@/lib/attribution";
@@ -15,6 +15,7 @@ const Club = () => {
   const [f, setF] = useState({ name: "", phone: "", language: lang as string, pref: "depends", month: "", consent: false, website: "", openings: false });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Row | null>(null);
+  const welcome = useShowResult<HTMLParagraphElement>(!!done?.card_token);
   // An invitation link (/club?ref=CODE), or one opened earlier on this phone.
   const [attr] = useState(getAttribution);
   const ref = new URLSearchParams(window.location.search).get("ref") || attr?.ref || "";
@@ -51,7 +52,7 @@ const Club = () => {
       {done ? (
 done.card_token ? (
           <div className="space-y-6" role="status">
-            <p className="font-serif text-3xl" style={{ color: "var(--ink)" }}>{es ? "¡Bienvenida al Club!" : "Welcome to the Club!"}</p>
+            <p ref={welcome} tabIndex={-1} className="font-serif text-3xl outline-none" style={{ color: "var(--ink)" }}>{es ? "¡Bienvenida al Club!" : "Welcome to the Club!"}</p>
             <StampCard name={done.first_name} stamps={0} total={done.stamps_goal} lang={lang} />
             <p style={{ color: "var(--ink-mid)" }}>{es ? "Esta es tu tarjeta. También te la enviamos por texto." : "This is your card. We also sent it to you by text."}</p>
             <Link to={`/t/${done.card_token}`} className="club-btn w-full">{es ? "Abrir mi tarjeta" : "Open my card"}</Link>

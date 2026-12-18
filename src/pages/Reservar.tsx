@@ -58,7 +58,7 @@ const Reservar = () => {
   };
 
   return (
-    <ClubShell eyebrow="Pigmentarius Hair & Brow Salon" title={es ? "Reserva tu" : "Book your"} accent={es ? "cita" : "appointment"}
+    <ClubShell footerBook={false} eyebrow="Pigmentarius Hair & Brow Salon" title={es ? "Reserva tu" : "Book your"} accent={es ? "cita" : "appointment"}
       intro={es ? "Dinos qué servicio quieres y cuándo te conviene. Abrimos de martes a sábado, 9:00 AM a 5:00 PM." : "Tell us which service you'd like and when suits you. We're open Tuesday to Saturday, 9:00 AM to 5:00 PM."}>
       {done ? (
 <div className="space-y-5">
