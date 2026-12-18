@@ -73,7 +73,7 @@ const Sello = () => {
         <p style={{ color: "var(--ink-light)" }}>{es ? "Cargando…" : "Loading…"}</p>
       ) : known ? (
         <div className="space-y-5">
-          <p className="font-serif text-3xl" style={{ color: "var(--ink)" }}>{es ? `Hola ${card.first_name}, pide tu sello de hoy` : `Hi ${card.first_name}, ask for today's stamp`}</p>
+          <p className="font-serif text-3xl" style={{ color: "var(--ink)" }}>{es ? `Hola, ${card.first_name}` : `Hi, ${card.first_name}`}</p>
           {err && <p role="alert" className="text-sm" style={{ color: "hsl(0 60% 40%)" }}>{err}</p>}
           <button className="club-btn w-full" disabled={busy} onClick={() => ask()}>{busy ? "…" : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
           <button type="button" className="block mx-auto text-sm underline" style={{ color: "var(--ink-light)" }} onClick={() => setToken("")}>
