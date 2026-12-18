@@ -3,3 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+
+# Vite file names change whenever the content changes, so these can be cached for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
