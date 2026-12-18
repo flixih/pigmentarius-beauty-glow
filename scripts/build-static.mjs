@@ -47,6 +47,32 @@ footer.site{background:#2B0A1D;color:#E6CFDA;font-size:14px;margin-top:48px;padd
 // Keeps ad and campaign tags (utm_*, gclid, fbclid) on the booking links so bookings can be traced to the ad.
 const KEEP_TAGS = `<script>(function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^gclid$|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;document.querySelectorAll('a[data-book]').forEach(function(a){var u=new URL(a.href,location.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});u.searchParams.set('landing',location.pathname);a.href=u.pathname+u.search})})();</script>`;
 
+// Real pixel size of a photo in public/images, so the <img> (shown 640px wide) reserves a box of the
+// photo's own shape and the page does not jump when it loads.
+// Reads the WebP (VP8/VP8L/VP8X) or JPEG header; falls back to 640×800.
+const imgSizeCache = {};
+function imgSize(name) {
+  if (imgSizeCache[name]) return imgSizeCache[name];
+  let size = [640, 800];
+  try {
+    const b = fs.readFileSync(pub(`images/${name}.webp`));
+    if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
+      const kind = b.toString("ascii", 12, 16);
+      if (kind === "VP8X") size = [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+      else if (kind === "VP8 ") size = [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+      else if (kind === "VP8L") { const v = b.readUInt32LE(21); size = [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+    } else if (b[0] === 0xff && b[1] === 0xd8) {
+      for (let i = 2; i < b.length - 9;) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { size = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; break; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+  } catch { /* keep the fallback */ }
+  return (imgSizeCache[name] = size);
+}
+
 const bookUrl = (p) => `/reservar${p.cat ? `?cat=${p.cat}` : ""}`;
 
 const contactBoxEn = (p) => `<div class="box">
@@ -112,7 +138,7 @@ ${alternates.map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${h}">
 <h1>${esc(p.h1)}</h1>
 ${p.kind === "area" ? `<p><strong>${esc(t.line)}</strong></p>\n` : ""}${p.authority ? `<p><small>Por ${esc(F.name)} · Actualizado: 24 de octubre de 2026</small></p>\n` : ""}<p class="brief"><strong>${en ? "In short" : "En breve"}:</strong> ${esc(p.brief)}</p>
 <div class="cta"><a class="btn" data-book href="${bookUrl(p)}">${en ? "Book an appointment" : "Reservar cita"}</a><a class="btn alt" href="tel:${F.tel}">${en ? "Call" : "Llamar"} ${F.phone}</a></div>
-<img src="/images/${p.img[0]}.webp" alt="${esc(alt)}" width="640" height="800" loading="eager">
+<img src="/images/${p.img[0]}.webp" alt="${esc(alt)}" width="640" height="${Math.round((640 * imgSize(p.img[0])[1]) / imgSize(p.img[0])[0])}" loading="eager" fetchpriority="high">
 ${p.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${ps.map((t) => `<p>${esc(t)}</p>`).join("\n")}`).join("\n")}
 ${authority}
 ${p.reviews ? reviewsBlock() : ""}
