@@ -15,7 +15,7 @@ const Card = () => {
   const { lang } = useLanguage();
   const es = lang === "es";
   usePageMeta("Mi tarjeta | Club Pigmentarius", "Tu tarjeta de sellos del Club Pigmentarius.", "/club");
-  const { data, error, isLoading } = useQuery({
+  const { data, error, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["card", token],
     queryFn: () => callFn("club-public", { action: "card", token }),
     retry: false,
@@ -38,7 +38,11 @@ const Card = () => {
         intro={missing
           ? (es ? "Este enlace no corresponde a ninguna tarjeta del Club (error 404). Revisa el enlace que te llegó por texto." : "This link doesn't match any Club card (error 404). Check the link you got by text.")
           : (es ? "No pudimos cargar tu tarjeta ahora mismo. Intenta de nuevo en un momento." : "We couldn't load your card right now. Please try again in a moment.")}>
-        <Link to="/club" className="club-btn w-full">{es ? "Unirme al Club" : "Join the Club"}</Link>
+        {missing ? (
+          <Link to="/club" className="club-btn w-full">{es ? "Unirme al Club" : "Join the Club"}</Link>
+        ) : (
+          <button type="button" className="club-btn w-full" disabled={isFetching} onClick={() => refetch()}>{isFetching ? (es ? "Cargando…" : "Loading…") : es ? "Intentar de nuevo" : "Try again"}</button>
+        )}
       </ClubShell>
     );
   }
@@ -96,7 +100,7 @@ const Card = () => {
           </section>
         )}
 
-        <Link to="/reservar" className="club-btn w-full">{es ? "Reservar" : "Book"}</Link>
+        <Link to="/reservar" className="club-btn w-full">{es ? "Reservar cita" : "Book an appointment"}</Link>
 
         <section className="club-card space-y-3">
           <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{es ? "Trae a una amiga" : "Bring a friend"}</p>
