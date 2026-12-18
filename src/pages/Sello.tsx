@@ -13,7 +13,7 @@ const Sello = () => {
   const k = params.get("k") ?? "";
   const { lang } = useLanguage();
   const es = lang === "es";
-  usePageMeta("Tu sello de hoy | Club Pigmentarius", "Pide tu sello del Club Pigmentarius en el salón.", "/club");
+  usePageMeta("Tu sello de hoy | Club Pigmentarius", "Pide tu sello del Club Pigmentarius en el salón.", "/sello", { noindex: true });
   const [token, setToken] = useState(getCardToken);
   const [phone, setPhone] = useState("");
   const [state, setState] = useState("");
