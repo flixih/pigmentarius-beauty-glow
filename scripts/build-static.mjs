@@ -44,8 +44,10 @@ footer.site{background:#2B0A1D;color:#E6CFDA;font-size:14px;margin-top:48px;padd
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#2B0A1D;z-index:9}.bar .btn{flex:1}
 @media(min-width:800px){h1{font-size:46px}footer.site{padding-bottom:0}.bar{display:none}}`;
 
-// Keeps ad and campaign tags (utm_*, gclid, fbclid) on the booking links so bookings can be traced to the ad.
-const KEEP_TAGS = `<script>(function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^gclid$|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;document.querySelectorAll('a[data-book]').forEach(function(a){var u=new URL(a.href,location.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});u.searchParams.set('landing',location.pathname);a.href=u.pathname+u.search})})();</script>`;
+// Keeps ad and campaign tags (utm_*, gclid, fbclid) on the booking links so bookings can be traced to the ad,
+// and saves them like captureAttribution() in src/lib/attribution.ts (localStorage `pig_src`, same shape), so a
+// visitor who leaves the landing page and books days later is still traced to the ad.
+const KEEP_TAGS = `<script>(function(){var q=new URLSearchParams(location.search),k=[];q.forEach(function(v,n){if(/^utm_|^gclid$|^fbclid$/.test(n))k.push([n,v])});if(!k.length)return;var c=function(n){return(q.get(n)||'').trim().slice(0,100)},paid=!!(q.get('gclid')||q.get('fbclid'));try{localStorage.setItem('pig_src',JSON.stringify({source:c('utm_source')||(q.get('gclid')?'google_ads':q.get('fbclid')?'meta_ads':''),medium:c('utm_medium')||(paid?'cpc':''),campaign:c('utm_campaign'),landing:location.pathname.slice(0,100),ref:'',at:Date.now()}))}catch(e){}document.querySelectorAll('a[data-book]').forEach(function(a){var u=new URL(a.href,location.href);k.forEach(function(p){u.searchParams.set(p[0],p[1])});u.searchParams.set('landing',location.pathname);a.href=u.pathname+u.search})})();</script>`;
 
 const bookUrl = (p) => `/reservar${p.cat ? `?cat=${p.cat}` : ""}`;
 
