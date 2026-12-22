@@ -85,8 +85,8 @@ export default function Hoy() {
         </>
       )}
 
-      <H>Solicitudes pendientes</H>
-      {data.requests.length === 0 ? <Empty>No hay solicitudes.</Empty> : (
+      <H>Solicitudes nuevas</H>
+      {data.requests.length === 0 ? <Empty>No hay solicitudes nuevas.</Empty> : (
         <div className="space-y-3">
           {data.requests.map((a: Row) => (
             <div key={a.id} className="club-card">

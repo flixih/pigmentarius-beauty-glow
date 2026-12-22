@@ -163,6 +163,22 @@ Deno.serve(async (req) => {
         return ok({ ok: true })
       }
 
+      case 'manual_stamp': {
+        const { data: c } = await d.from('clients').select('id').eq('id', b.client_id).maybeSingle()
+        if (!c) throw new Error('Clienta no encontrada')
+        const [from, to] = prDayRange()
+        const { data: doneToday } = await d.from('appointments').select('id').eq('client_id', c.id)
+          .eq('status', 'completed').gte('completed_at', from).lte('completed_at', to).limit(1)
+        if (doneToday?.length) return ok({ ok: true, already: true })
+        const { data: appt, error } = await d.from('appointments').insert({
+          client_id: c.id, status: 'arrived', start_at: new Date().toISOString(), created_by: 'staff',
+          notes: 'Visita sin cita (sello añadido por el equipo)',
+        }).select().single()
+        if (error) throw new Error(error.message)
+        await complete(d, s, appt)
+        return ok({ ok: true })
+      }
+
       case 'manual_reward': {
         const value = Number(b.value)
         if (!b.client_id || !(value > 0)) throw new Error('Datos incompletos')

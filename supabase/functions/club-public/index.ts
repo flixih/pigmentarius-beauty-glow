@@ -78,30 +78,18 @@ Deno.serve(async (req) => {
     if (b.action === 'checkin') {
       const s = await getSettings(d)
       if (typeof b.k !== 'string' || !s.stamp_tag_key || b.k !== s.stamp_tag_key) return bad('bad_key', 403)
-      const byPhone = !b.token
-      let c: Row | null = null
-      if (byPhone) {
-        const phone = normalizePhone(b.phone)
-        if (!phone) return bad('phone')
-        c = (await d.from('clients').select('id, first_name').eq('phone', phone).maybeSingle()).data
-      } else {
-        const token = String(b.token)
-        if (TOKEN.test(token)) c = (await d.from('clients').select('id, first_name').eq('card_token', token).maybeSingle()).data
-        if (!c) return ok({ state: 'no_card' })
-      }
-      let dup = false
-      if (c) {
-        // one per client per Puerto Rico day (unique in the table)
-        const { error } = await d.from('checkins').insert({ client_id: c.id })
-        if (error && error.code !== '23505') throw new Error(error.message)
-        dup = !!error
-      }
-      // By phone the answer is always the same, so it never tells whether a number is a client.
-      if (byPhone) return ok({ state: 'neutral' })
-      if (!dup) return ok({ state: 'pending', first_name: c!.first_name })
+      // Only a browser that already holds the client's private card token may ask for a stamp.
+      const token = String(b.token ?? '')
+      if (b.phone || !TOKEN.test(token)) return bad('card_required')
+      const c: Row | null = (await d.from('clients').select('id, first_name').eq('card_token', token).maybeSingle()).data
+      if (!c) return ok({ state: 'no_card' })
+      // one per client per Puerto Rico day (unique in the table)
+      const { error } = await d.from('checkins').insert({ client_id: c.id })
+      if (error && error.code !== '23505') throw new Error(error.message)
+      if (!error) return ok({ state: 'pending', first_name: c.first_name })
       const today = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10)
-      const { data: ck } = await d.from('checkins').select('status').eq('client_id', c!.id).eq('day', today).maybeSingle()
-      return ok({ state: ck?.status === 'approved' ? 'approved' : 'already', first_name: c!.first_name })
+      const { data: ck } = await d.from('checkins').select('status').eq('client_id', c.id).eq('day', today).maybeSingle()
+      return ok({ state: ck?.status === 'approved' ? 'approved' : 'already', first_name: c.first_name })
     }
 
     if (b.action === 'openings') {

@@ -1,4 +1,4 @@
-import { FormEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { withQuery } from "@/lib/query";
@@ -16,7 +16,6 @@ const Sello = () => {
   const es = lang === "es";
   usePageMeta("Tu sello de hoy | Club Pigmentarius", "Pide tu sello del Club Pigmentarius en el salón.", "/sello", { noindex: true });
   const [token, setToken] = useState(getCardToken);
-  const [phone, setPhone] = useState("");
   const [state, setState] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -29,23 +28,20 @@ const Sello = () => {
   });
   const known = !!token && !!card?.first_name;
 
-  const ask = async (e?: FormEvent) => {
-    e?.preventDefault();
+  const ask = async () => {
     if (sending.current) return; // a second tap while the first is on its way
     sending.current = true;
     setErr("");
     setBusy(true);
     try {
-      const r = await callFn("club-public", known ? { action: "checkin", k, token } : { action: "checkin", k, phone });
+      const r = await callFn("club-public", { action: "checkin", k, token });
       if (r.state === "no_card") { clearCardToken(); setToken(""); }
       else setState(r.state);
     } catch (e2) {
       const m = (e2 as Error).message;
       setErr(m === "bad_key"
         ? (es ? "Este código ya no es válido. Pídele al equipo el código nuevo." : "This code is no longer valid. Ask the team for the new one.")
-        : m === "phone"
-          ? (es ? "Revisa tu número de teléfono." : "Please check your phone number.")
-          : (es ? "No pudimos pedir tu sello. Avísale al equipo." : "We couldn't request your stamp. Please tell the team."));
+        : (es ? "No pudimos pedir tu sello. Avísale al equipo." : "We couldn't request your stamp. Please tell the team."));
     } finally { sending.current = false; setBusy(false); }
   };
 
@@ -53,7 +49,6 @@ const Sello = () => {
     pending: ["Listo. Tu sello quedó pendiente; el equipo lo aprueba en un momento.", "Done. Your stamp is pending; the team will approve it in a moment."],
     already: ["Tu sello de hoy ya está pendiente. El equipo lo aprueba en un momento.", "Today's stamp is already pending. The team will approve it in a moment."],
     approved: ["Ya tienes tu sello de hoy.", "You already have today's stamp."],
-    neutral: ["Si eres del Club, tu sello quedó pendiente.", "If you're a Club member, your stamp is now pending."],
   };
 
   return (
@@ -64,14 +59,7 @@ const Sello = () => {
       ) : state ? (
         <div className="club-card text-center py-10 space-y-4" role="status">
           <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{es ? MSG[state]?.[0] : MSG[state]?.[1]}</p>
-          {state === "neutral" ? (
-            <p style={{ color: "var(--ink-mid)" }}>
-              {es ? "¿Aún no eres del Club? " : "Not a Club member yet? "}
-              <Link to="/club" style={{ color: "var(--pink-dark)", textDecoration: "underline" }}>{es ? "Únete aquí" : "Join here"}</Link>
-            </p>
-          ) : token ? (
-            <Link to={`/t/${token}`} className="club-btn club-btn-ghost">{es ? "Ver mi tarjeta" : "See my card"}</Link>
-          ) : null}
+          {token && <Link to={`/t/${token}`} className="club-btn club-btn-ghost">{es ? "Ver mi tarjeta" : "See my card"}</Link>}
         </div>
       ) : token && isLoading ? (
         <p style={{ color: "var(--ink-light)" }}>{es ? "Cargando…" : "Loading…"}</p>
@@ -80,17 +68,19 @@ const Sello = () => {
           <p className="font-serif text-3xl" style={{ color: "var(--ink)" }}>{es ? `Hola, ${card.first_name}` : `Hi, ${card.first_name}`}</p>
           {err && <p role="alert" className="text-sm" style={{ color: "hsl(0 60% 40%)" }}>{err}</p>}
           <button className="club-btn w-full" disabled={busy} onClick={() => ask()}>{busy ? (es ? "Enviando…" : "Sending…") : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
-          <button type="button" className="block mx-auto text-sm underline" style={{ color: "var(--ink-light)" }} onClick={() => setToken("")}>
+          <button type="button" className="block mx-auto text-sm underline" style={{ color: "var(--ink-light)" }} onClick={() => { clearCardToken(); setToken(""); }}>
             {es ? `No soy ${card.first_name}` : `I'm not ${card.first_name}`}
           </button>
         </div>
       ) : (
-        <form onSubmit={ask} className="space-y-5">
-          <label className="block"><span className="club-label">{es ? "Tu teléfono móvil" : "Your mobile phone"}</span>
-            <input className="club-input" required type="tel" inputMode="tel" autoComplete="tel" placeholder="(787) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-          {err && <p role="alert" className="text-sm" style={{ color: "hsl(0 60% 40%)" }}>{err}</p>}
-          <button className="club-btn w-full" disabled={busy}>{busy ? (es ? "Enviando…" : "Sending…") : es ? "Pedir mi sello" : "Ask for my stamp"}</button>
-        </form>
+        <div className="club-card space-y-5">
+          <p style={{ color: "var(--ink-mid)" }}>
+            {es
+              ? "Este teléfono no tiene tu tarjeta guardada. Abre el enlace de tu tarjeta que te llegó por texto y vuelve a acercar el teléfono a la placa, o pídele al equipo tu sello."
+              : "This phone doesn't have your card saved. Open the card link you received by text and tap the tag again, or ask the team for your stamp."}
+          </p>
+          <Link to="/club" className="club-btn w-full">{es ? "Únete al Club" : "Join the Club"}</Link>
+        </div>
       )}
     </ClubShell>
   );

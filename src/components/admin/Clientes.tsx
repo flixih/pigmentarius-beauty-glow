@@ -37,6 +37,13 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
     setEdit(null);
   }, "Guardado");
   const set = (k: string, v: unknown) => setEdit({ ...c, [k]: v });
+  const addStamp = async () => {
+    try {
+      const r = await callFn("admin-api", { action: "manual_stamp", client_id: id });
+      ok(r.already ? "Ya tenía su visita de hoy; no se añadió otro sello" : "Sello añadido");
+      reload();
+    } catch (e) { oops(e); }
+  };
   const optedIn = data.client.sms_opt_in && !data.client.sms_opted_out_at;
 
   return (
@@ -52,14 +59,17 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
         {data.client.referral_code && <span className="club-chip" title="Su código para invitar amigas">Invita con {data.client.referral_code}</span>}
         {data.client.wants_openings && <span className="club-chip">Quiere avisos de espacios</span>}
       </div>
-      {data.cardUrl && (
-        <div className="flex flex-wrap gap-2 mb-4">
-          <button className="club-btn club-btn-sm club-btn-ghost" onClick={async () => {
-            try { await navigator.clipboard.writeText(data.cardUrl); ok("Enlace copiado"); } catch { window.prompt("Copia el enlace:", data.cardUrl); }
-          }}>Copiar enlace de su tarjeta</button>
-          {optedIn && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => run(() => callFn("admin-api", { action: "send_card", client_id: id }), "Tarjeta enviada o en cola")}>Enviarle su tarjeta por texto</button>}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button className="club-btn club-btn-sm" onClick={addStamp}>Añadir sello</button>
+        {data.cardUrl && (
+          <>
+            <button className="club-btn club-btn-sm club-btn-ghost" onClick={async () => {
+              try { await navigator.clipboard.writeText(data.cardUrl); ok("Enlace copiado"); } catch { window.prompt("Copia el enlace:", data.cardUrl); }
+            }}>Copiar enlace de su tarjeta</button>
+            {optedIn && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => run(() => callFn("admin-api", { action: "send_card", client_id: id }), "Tarjeta enviada o en cola")}>Enviarle su tarjeta por texto</button>}
+          </>
+        )}
+      </div>
 
       <div className="club-card space-y-3">
         <div className="grid grid-cols-2 gap-2">
