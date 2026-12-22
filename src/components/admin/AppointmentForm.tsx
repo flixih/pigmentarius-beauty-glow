@@ -1,15 +1,22 @@
-import { FormEvent, useState } from "react";
-import { callFn, cleanSearch, CONV, db, fmtDay, fmtTime, fromLocalInput, fullName, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
-import { ConvBadge, Field, StatusChip, oops, ok, useLoad } from "./ui";
+import { FormEvent, useContext, useState } from "react";
+import { apptsOverlap, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
+import { ConvBadge, Field, StatusChip, TeamMode, oops, ok, useLoad } from "./ui";
 
 const HOUR: Record<string, string> = { morning: "09:00", midday: "12:00", afternoon: "14:00" };
 
-export const ApptCard = ({ a, onChange, onEdit, showDay }: { a: Row; onChange: () => void; onEdit: (a: Row) => void; showDay?: boolean }) => {
+// Steps that are hard to take back ask first.
+const ASK: Record<string, string> = { no_show: "¿Marcar que la clienta no vino?", cancelled: "¿Cancelar esta cita?" };
+
+export const ApptCard = ({ a, onChange, onEdit, showDay, clash }: { a: Row; onChange: () => void; onEdit: (a: Row) => void; showDay?: boolean; clash?: boolean }) => {
+  const team = useContext(TeamMode);
+  const [busy, setBusy] = useState(false);
   const act = async (status: string) => {
+    if (ASK[status] && !window.confirm(ASK[status])) return;
+    setBusy(true);
     try {
       await callFn("admin-api", { action: "set_status", id: a.id, status });
       onChange();
-    } catch (e) { oops(e); }
+    } catch (e) { oops(e); } finally { setBusy(false); }
   };
   const open = ["confirmed", "arrived", "rescheduling"].includes(a.status);
   const unconfirmed = a.status === "confirmed" && !a.confirmed_by_client;
@@ -25,11 +32,12 @@ export const ApptCard = ({ a, onChange, onEdit, showDay }: { a: Row; onChange: (
             {a.services?.name_es ?? "Sin servicio"} · {a.staff?.name ?? "Sin asignar"} · <a href={`tel:${a.clients?.phone}`} style={{ color: "var(--pink)" }}>{a.clients?.phone}</a>
           </p>
         </div>
-        <button className="text-xs underline flex-shrink-0" style={{ color: "var(--ink-light)" }} onClick={() => onEdit(a)}>Editar</button>
+        <button className={team ? "club-btn club-btn-sm club-btn-ghost flex-shrink-0" : "text-xs underline flex-shrink-0"} style={{ color: "var(--ink-light)" }} onClick={() => onEdit(a)}>Editar</button>
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
         <ConvBadge v={a.clients?.wants_conversation} />
         <StatusChip s={a.status} />
+        {clash && <span className="club-chip club-chip-bad">Se cruza con otra cita</span>}
         {a.status === "confirmed" && (
           <span className={`club-chip ${a.confirmed_by_client ? "club-chip-ok" : urgent ? "club-chip-bad" : ""}`}>
             {a.confirmed_by_client ? "Clienta confirmó" : urgent ? "Sin confirmar · llamar" : "Sin confirmar"}
@@ -38,18 +46,19 @@ export const ApptCard = ({ a, onChange, onEdit, showDay }: { a: Row; onChange: (
       </div>
       {a.notes && <p className="text-sm mt-2" style={{ color: "var(--ink-mid)" }}>{a.notes}</p>}
       {open && (
-        <div className="flex flex-wrap gap-2 mt-4">
-          {a.status !== "arrived" && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => act("arrived")}>Llegó</button>}
-          <button className="club-btn club-btn-sm" onClick={() => act("completed")}>Completada</button>
-          <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => act("no_show")}>No-show</button>
-          <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => act("cancelled")}>Cancelar</button>
+        <div className={team ? "team-actions mt-4" : "flex flex-wrap gap-2 mt-4"}>
+          {a.status !== "arrived" && <button className="club-btn club-btn-sm club-btn-ghost" disabled={busy} onClick={() => act("arrived")}>Llegó</button>}
+          <button className="club-btn club-btn-sm" disabled={busy} onClick={() => act("completed")}>Completada</button>
+          <button className="club-btn club-btn-sm club-btn-ghost" disabled={busy} onClick={() => act("no_show")}>{team ? "No vino" : "No-show"}</button>
+          <button className="club-btn club-btn-sm club-btn-ghost" disabled={busy} onClick={() => act("cancelled")}>Cancelar</button>
         </div>
       )}
     </div>
   );
 };
 
-export default function AppointmentForm({ appt, date, onDone, onCancel }: { appt?: Row | null; date?: string; onDone: () => void; onCancel: () => void }) {
+/** `walkIn`: the client is in the salon without an appointment; it is saved as arrived, starting now. */
+export default function AppointmentForm({ appt, date, walkIn, onDone, onCancel }: { appt?: Row | null; date?: string; walkIn?: boolean; onDone: () => void; onCancel: () => void }) {
   const { data: opts } = useLoad(async () => ({
     services: await q(db.from("services").select("*").eq("active", true).order("sort_order")),
     staff: await q(db.from("staff").select("*").eq("active", true).order("name")),
@@ -61,10 +70,25 @@ export default function AppointmentForm({ appt, date, onDone, onCancel }: { appt
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<Row>({
     service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? "", notes: appt?.notes ?? "",
-    start: appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T09:00`,
+    start: walkIn ? toLocalInput(new Date().toISOString()) : appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T09:00`,
     duration: appt?.start_at && appt?.end_at ? Math.round((new Date(appt.end_at).getTime() - new Date(appt.start_at).getTime()) / 60000) : 60,
-    status: appt && appt.status !== "requested" ? appt.status : "confirmed",
+    status: walkIn ? "arrived" : appt && appt.status !== "requested" ? appt.status : "confirmed",
   });
+  // Warns (never blocks) when the chosen stylist already has someone at that time.
+  const day = String(f.start).slice(0, 10);
+  const { data: sameDay } = useLoad<Row[]>(async () => {
+    if (!f.staff_id || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
+    const [a, b] = dayRange(day);
+    return q(db.from("appointments").select("id, start_at, end_at, clients(first_name, last_name)").eq("staff_id", f.staff_id)
+      .in("status", ["confirmed", "arrived", "rescheduling"]).gte("start_at", a).lte("start_at", b).order("start_at"));
+  }, [f.staff_id, day]);
+  const mine = (() => {
+    const s = Date.parse(`${f.start}:00-04:00`);
+    if (isNaN(s)) return null;
+    return { start_at: new Date(s).toISOString(), end_at: new Date(s + Number(f.duration || 60) * 60000).toISOString() };
+  })();
+  const clashes = mine && f.staff_id && ["confirmed", "arrived", "rescheduling"].includes(f.status)
+    ? (sameDay ?? []).filter((o) => o.id !== appt?.id && apptsOverlap(mine, o)) : [];
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
 
   const doSearch = async () => {
@@ -80,20 +104,20 @@ export default function AppointmentForm({ appt, date, onDone, onCancel }: { appt
     if (!client && !nc) return oops(new Error("Elige o crea una clienta"));
     setBusy(true);
     try {
-      const start_at = fromLocalInput(f.start);
+      const start_at = walkIn ? new Date().toISOString() : fromLocalInput(f.start);
       const end_at = new Date(new Date(start_at).getTime() + Number(f.duration || 60) * 60000).toISOString();
       await callFn("admin-api", {
         action: "save_appointment", id: appt?.id, client_id: client?.id, new_client: client ? null : nc,
         service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at, status: f.status, notes: f.notes,
       });
-      ok(f.status === "confirmed" ? "Cita guardada. Se envía la confirmación por texto." : "Cita guardada");
+      ok(walkIn ? "Visita guardada" : f.status === "confirmed" ? "Cita guardada. Se envía la confirmación por texto." : "Cita guardada");
       onDone();
     } catch (err) { oops(err); } finally { setBusy(false); }
   };
 
   return (
     <form onSubmit={submit} className="club-card space-y-4">
-      <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{appt ? (appt.status === "requested" ? "Confirmar solicitud" : "Editar cita") : "Nueva cita"}</p>
+      <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{walkIn ? "Llegó sin cita" : appt ? (appt.status === "requested" ? "Confirmar solicitud" : "Editar cita") : "Nueva cita"}</p>
       {appt?.status === "requested" && (
         <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
           Pidió: {appt.preferred_date ?? "—"} · {WINDOWS[appt.preferred_window]?.es ?? "—"}
@@ -146,13 +170,24 @@ export default function AppointmentForm({ appt, date, onDone, onCancel }: { appt
         <option value="">Sin asignar</option>
         {opts?.staff.map((s: Row) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select></Field>
-      <div className="grid grid-cols-3 gap-2">
-        <div className="col-span-2"><Field label="Fecha y hora"><input className="club-input" required type="datetime-local" value={f.start} onChange={(e) => set("start", e.target.value)} /></Field></div>
-        <Field label="Minutos"><input className="club-input" type="number" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
-      </div>
-      <Field label="Estado"><select className="club-input" value={f.status} onChange={(e) => set("status", e.target.value)}>
-        {Object.entries(STATUS).filter(([k]) => k !== "requested").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-      </select></Field>
+      {walkIn ? (
+        <Field label="Minutos"><input className="club-input" type="number" inputMode="numeric" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="col-span-2"><Field label="Fecha y hora"><input className="club-input" required type="datetime-local" value={f.start} onChange={(e) => set("start", e.target.value)} /></Field></div>
+            <Field label="Minutos"><input className="club-input" type="number" inputMode="numeric" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
+          </div>
+          <Field label="Estado"><select className="club-input" value={f.status} onChange={(e) => set("status", e.target.value)}>
+            {Object.entries(STATUS).filter(([k]) => k !== "requested").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></Field>
+        </>
+      )}
+      {clashes.length > 0 && (
+        <p role="status" className="club-card club-card-alert text-sm" style={{ color: "var(--ink)" }}>
+          Ojo: esta estilista ya tiene a {clashes.map((o) => `${fullName(o.clients)} a las ${fmtTime(o.start_at)}`).join(", ")}. Puedes guardarla igual.
+        </p>
+      )}
       <Field label="Notas"><textarea className="club-input" value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       <div className="flex gap-2">
         <button className="club-btn flex-1" disabled={busy}>{busy ? "…" : "Guardar"}</button>

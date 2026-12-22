@@ -18,15 +18,18 @@ export type Database = {
         Row: {
           created_at: string
           email: string
+          role: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           email: string
+          role?: string
         }
         Update: {
           created_at?: string
           email?: string
+          role?: string
         }
         Relationships: []
       }
@@ -579,6 +582,7 @@ export type Database = {
       club_random: { Args: { n: number }; Returns: string }
       club_referral_code: { Args: { p_name: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

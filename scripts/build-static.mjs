@@ -259,7 +259,7 @@ ${urls.map(([u, pr]) => `  <url><loc>${SITE}${u}</loc>${u === "/" || /\/$/.test(
 const bots = ["OAI-SearchBot", "GPTBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot", "Applebot-Extended", "Amazonbot", "Meta-ExternalAgent", "DuckAssistBot", "CCBot", "bingbot", "Googlebot"];
 // Private pages (staff panel, client stamp cards, in-salon stamp page, password reset) stay out of search and AI answers.
 // A crawler obeys only the most specific group that names it, so every group carries the same Disallow lines.
-const PRIVATE = ["/admin", "/t/", "/sello", "/reset-password"];
+const PRIVATE = ["/admin", "/equipo", "/t/", "/sello", "/reset-password"];
 const group = (b) => `User-agent: ${b}\nAllow: /\n${PRIVATE.map((x) => `Disallow: ${x}\n`).join("")}`;
 fs.writeFileSync(pub("robots.txt"), `${[...bots, "*"].map(group).join("\n")}\nSitemap: ${SITE}/sitemap.xml\n`);
 

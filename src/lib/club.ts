@@ -80,3 +80,29 @@ export const errorField = (e: unknown): string => {
   const m = (e as Error)?.message ?? "";
   return (["phone", "name", "preferred_date", "service_id"].find((k) => m.includes(`"${k}"`)) ?? "");
 };
+
+/** YYYY-MM-DD plus n days. */
+export const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
+/** Monday of the week that holds this day. */
+export const weekStart = (d: string) => addDays(d, -((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7));
+/** The Puerto Rico calendar day of a timestamp. */
+export const prDate = (iso: string) => toLocalInput(iso).slice(0, 10);
+const apptSpan = (a: Row): [number, number] => {
+  const s = new Date(a.start_at).getTime();
+  return [s, a.end_at ? new Date(a.end_at).getTime() : s + 3600e3];
+};
+/** True when two appointments share time (an appointment with no end counts as one hour). */
+export const apptsOverlap = (a: Row, b: Row) => {
+  const [as, ae] = apptSpan(a);
+  const [bs, be] = apptSpan(b);
+  return as < be && bs < ae;
+};
+/** Ids of appointments whose stylist has another open appointment at the same time. */
+export function overlapIds(list: Row[]): Set<string> {
+  const open = list.filter((a) => a.staff_id && a.start_at && ["confirmed", "arrived", "rescheduling"].includes(a.status));
+  const out = new Set<string>();
+  open.forEach((a, i) => open.slice(i + 1).forEach((b) => {
+    if (a.staff_id === b.staff_id && apptsOverlap(a, b)) { out.add(a.id); out.add(b.id); }
+  }));
+  return out;
+}

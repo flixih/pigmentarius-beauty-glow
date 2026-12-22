@@ -132,6 +132,61 @@ function TemplateRow({ init }: { init: Row }) {
   );
 }
 
+const ROLES: Record<string, string> = { owner: "Dueña", staff: "Empleada" };
+const TEAM_URL = "https://pigmentariuspr.com/equipo";
+
+/** Who can sign in: owners use this panel and /equipo; employees only /equipo. The database keeps at least one owner. */
+function TeamAccounts({ admins, reload }: { admins: Row[]; reload: () => void }) {
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("staff");
+  const owners = admins.filter((a) => a.role === "owner").length;
+  const run = async (p: PromiseLike<{ data: unknown; error: { message: string } | null }>, msg: string) => {
+    try { await q(p); ok(msg); } catch (e) { oops(e); }
+    reload();
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(TEAM_URL); ok("Enlace copiado"); } catch { window.prompt("Copia el enlace:", TEAM_URL); }
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
+        La dueña entra a este panel y al del equipo. La empleada solo entra al panel del equipo: ve clientas, citas y premios, pero no los ajustes ni los textos.
+      </p>
+      {admins.map((a) => {
+        const lastOwner = a.role === "owner" && owners <= 1;
+        return (
+          <div key={a.email} className="club-card flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span className="min-w-0 break-all" style={{ color: "var(--ink)" }}>{a.email}</span>
+            <span className="flex items-center gap-3">
+              <select className="club-input" style={{ width: "auto" }} aria-label={`Rol de ${a.email}`} value={a.role} disabled={lastOwner}
+                onChange={(e) => run(db.from("admins").update({ role: e.target.value }).eq("email", a.email), "Guardado")}>
+                {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              {lastOwner ? <span style={{ color: "var(--ink-light)" }}>Única dueña</span> : (
+                <button className="underline" style={{ color: "var(--ink-light)" }} onClick={() => {
+                  if (window.confirm(`¿Quitar el acceso de ${a.email}?`)) run(db.from("admins").delete().eq("email", a.email), "Acceso quitado");
+                }}>Quitar</button>
+              )}
+            </span>
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        <input className="club-input" style={{ flex: "1 1 220px", width: "auto" }} type="email" aria-label="Correo de la persona" placeholder="correo@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <select className="club-input" style={{ width: "auto" }} aria-label="Rol" value={role} onChange={(e) => setRole(e.target.value)}>
+          {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <button className="club-btn" disabled={!email.includes("@")} onClick={() => { run(db.from("admins").insert({ email: email.trim().toLowerCase(), role }), "Persona añadida"); setEmail(""); }}>Añadir</button>
+      </div>
+      <Field label="Enlace del panel del equipo (ábrelo en el iPad del salón)">
+        <input className="club-input" readOnly value={TEAM_URL} onFocus={(e) => e.target.select()} />
+      </Field>
+      <button className="club-btn club-btn-sm club-btn-ghost" onClick={copy}>Copiar enlace</button>
+      <p className="text-xs" style={{ color: "var(--ink-light)" }}>Cada persona crea su cuenta en ese enlace con el mismo correo que añadiste aquí y confirma el correo que le llega.</p>
+    </div>
+  );
+}
+
 export default function Ajustes() {
   const { data, reload } = useLoad(async () => {
     const [settings, staff, services, templates, admins] = await Promise.all([
@@ -144,7 +199,6 @@ export default function Ajustes() {
     return { settings, staff, services, templates, admins };
   });
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [open, setOpen] = useState("");
   if (!data) return <Empty>Cargando…</Empty>;
   const run = async (p: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
@@ -165,6 +219,9 @@ export default function Ajustes() {
       <NfcBlock init={data.settings.stamp_tag_key} />
 
       <H>Equipo</H>
+      <TeamAccounts admins={data.admins} reload={reload} />
+
+      <H>Estilistas</H>
       <div className="space-y-3">
         {data.staff.map((s: Row) => <StaffRow key={s.id} init={s} reload={reload} />)}
         <div className="flex gap-2">
@@ -183,22 +240,6 @@ export default function Ajustes() {
       <Fold id="templates" title="Textos">
         <p className="text-sm mb-3" style={{ color: "var(--ink-light)" }}>Arriba español, abajo inglés. Deja las palabras entre llaves como están: se cambian solas por el nombre, la fecha o el código.</p>
         <div className="space-y-3">{data.templates.map((t: Row) => <TemplateRow key={t.key} init={t} />)}</div>
-      </Fold>
-
-      <Fold id="admins" title="Quién entra al panel">
-        <div className="space-y-2">
-          {data.admins.map((a: Row) => (
-            <div key={a.email} className="club-card flex items-center justify-between gap-3 text-sm">
-              <span style={{ color: "var(--ink)" }}>{a.email}</span>
-              {data.admins.length > 1 && <button className="underline" style={{ color: "var(--ink-light)" }} onClick={() => run(db.from("admins").delete().eq("email", a.email))}>Quitar</button>}
-            </div>
-          ))}
-          <div className="flex gap-2">
-            <input className="club-input" type="email" placeholder="correo@ejemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className="club-btn" disabled={!email.includes("@")} onClick={() => { run(db.from("admins").insert({ email: email.trim().toLowerCase() })); setEmail(""); }}>Añadir</button>
-          </div>
-          <p className="text-xs" style={{ color: "var(--ink-light)" }}>La persona crea su cuenta en esta página con ese mismo correo.</p>
-        </div>
       </Fold>
     </div>
   );

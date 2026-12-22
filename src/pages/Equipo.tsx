@@ -1,0 +1,238 @@
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CalendarCheck, CalendarDays, Gift, MoreHorizontal, Plus, Search, Users } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { db, q, Row } from "@/lib/club";
+import Login from "@/components/admin/Login";
+import { useTeamSession } from "@/components/admin/session";
+import { TeamMode, useAutoRefresh, useLoad } from "@/components/admin/ui";
+import AppointmentForm from "@/components/admin/AppointmentForm";
+import Clientes from "@/components/admin/Clientes";
+import Recompensas from "@/components/admin/Recompensas";
+import TeamHoy from "@/components/equipo/TeamHoy";
+import Agenda from "@/components/equipo/Agenda";
+import { ApptOpts, TeamUI } from "@/components/equipo/context";
+import "@/components/equipo/equipo.css";
+
+const TABS = [["hoy", "Hoy", CalendarCheck], ["agenda", "Agenda", CalendarDays], ["clientas", "Clientas", Users], ["premios", "Premios", Gift]] as const;
+const SOUND_KEY = "pig_team_sound";
+
+/** Home-screen install tags, added only while /equipo is open so the public site keeps its own. */
+function useInstallTags() {
+  useEffect(() => {
+    const made: HTMLElement[] = [];
+    const add = (tag: "meta" | "link", attrs: Record<string, string>) => {
+      const el = document.createElement(tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      document.head.appendChild(el);
+      made.push(el);
+    };
+    add("link", { rel: "manifest", href: "/equipo-manifest.json" });
+    add("meta", { name: "mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "apple-mobile-web-app-title", content: "Equipo" });
+    add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" });
+    add("meta", { name: "theme-color", content: "#F8EFE4" });
+    // Lets the layout reach under the notch and home bar; the CSS adds the safe-area padding.
+    const vp = document.head.querySelector('meta[name="viewport"]');
+    const before = vp?.getAttribute("content") ?? "";
+    vp?.setAttribute("content", "width=device-width, initial-scale=1.0, viewport-fit=cover");
+    return () => {
+      made.forEach((el) => el.remove());
+      if (before) vp?.setAttribute("content", before);
+    };
+  }, []);
+}
+
+let audio: AudioContext | null = null;
+/** A short, soft tone. Browsers only allow it after the person has tapped the sound switch once. */
+function beep() {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    audio ??= new (window.AudioContext || (window as any).webkitAudioContext)();
+    const a = audio;
+    void a.resume();
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = "sine";
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.2, a.currentTime + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.5);
+    o.connect(g).connect(a.destination);
+    o.start();
+    o.stop(a.currentTime + 0.55);
+  } catch { /* no sound available */ }
+}
+
+function Dashboard({ email, owner }: { email: string; owner: boolean }) {
+  const [sp, setSp] = useSearchParams();
+  const tab = TABS.some(([k]) => k === sp.get("tab")) ? (sp.get("tab") as string) : "hoy";
+  const query = sp.get("q") ?? "";
+  const [term, setTerm] = useState(query);
+  const [form, setForm] = useState<ApptOpts | "choose" | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [sound, setSound] = useState(() => { try { return localStorage.getItem(SOUND_KEY) === "1"; } catch { return false; } });
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const known = useRef<Set<string> | null>(null);
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
+
+  // Pending requests and check-ins: the badge on "Hoy", whichever screen is open.
+  const { data: pending, reload } = useLoad(async () => {
+    const [r, c] = await Promise.all([
+      q(db.from("appointments").select("id").eq("status", "requested").limit(200)),
+      q(db.from("checkins").select("id").eq("status", "pending").limit(200)),
+    ]);
+    return [...r, ...c].map((x: Row) => x.id as string);
+  }, [tick]);
+  useAutoRefresh(reload);
+  useEffect(() => {
+    if (!pending) return;
+    if (!known.current) { known.current = new Set(pending); return; }
+    const added = pending.filter((id) => !known.current!.has(id));
+    added.forEach((id) => known.current!.add(id));
+    setFresh((old) => {
+      const next = new Set([...old, ...added].filter((id) => pending.includes(id)));
+      return next.size === old.size && added.length === 0 ? old : next;
+    });
+    if (added.length && soundRef.current) beep();
+  }, [pending]);
+
+  useEffect(() => {
+    if (!form && !menu) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setForm(null); setMenu(false); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [form, menu]);
+
+  const ui = useMemo(() => ({
+    openAppt: (o: ApptOpts) => { setFormKey((k) => k + 1); setForm(o); },
+    tick,
+    bump: () => setTick((t) => t + 1),
+    fresh,
+  }), [tick, fresh]);
+
+  const go = (k: string) => setSp((p) => {
+    const n = new URLSearchParams(p);
+    n.set("tab", k);
+    if (k !== "clientas") n.delete("q");
+    return n;
+  });
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    setSp((p) => {
+      const n = new URLSearchParams(p);
+      n.set("tab", "clientas");
+      if (term.trim()) n.set("q", term.trim()); else n.delete("q");
+      return n;
+    });
+  };
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    try { localStorage.setItem(SOUND_KEY, next ? "1" : "0"); } catch { /* storage blocked */ }
+    if (next) beep();
+  };
+  const count = pending?.length ?? 0;
+
+  return (
+    <TeamUI.Provider value={ui}>
+      <div className="team">
+        <nav className="team-nav" aria-label="Secciones">
+          <img className="team-nav-logo" src="/apple-touch-icon.png" alt="Pigmentarius" width={52} height={52} />
+          {TABS.map(([k, label, Icon]) => (
+            <button key={k} className="team-nav-btn" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>
+              <span className="team-nav-icon">
+                <Icon size={26} aria-hidden="true" />
+                {k === "hoy" && count > 0 && <span className="team-badge" aria-label={`${count} por atender`}>{count > 99 ? "99+" : count}</span>}
+              </span>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="team-body">
+          <header className="team-top">
+            <form className="team-search" role="search" onSubmit={search}>
+              <input className="club-input" type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar clienta por nombre o teléfono"
+                placeholder="Buscar clienta: nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
+              <button className="club-btn club-btn-ghost team-icon-btn" aria-label="Buscar"><Search size={22} aria-hidden="true" /></button>
+            </form>
+            <button className="club-btn team-add" onClick={() => setForm("choose")}><Plus size={20} aria-hidden="true" /> Cita</button>
+            <button className="club-btn club-btn-ghost team-icon-btn" aria-label="Más opciones" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+              <MoreHorizontal size={22} aria-hidden="true" />
+            </button>
+            {menu && (
+              <div className="club-card team-menu">
+                <p className="text-sm break-all" style={{ color: "var(--ink-mid)" }}>{email}</p>
+                <button className="club-btn club-btn-ghost" role="switch" aria-checked={sound} onClick={toggleSound}>
+                  Sonido de aviso: {sound ? "encendido" : "apagado"}
+                </button>
+                {owner && <Link className="club-btn club-btn-ghost" to="/admin">Panel de la dueña</Link>}
+                <button className="club-btn club-btn-ghost" onClick={() => supabase.auth.signOut()}>Salir</button>
+              </div>
+            )}
+          </header>
+
+          <main id="main" className="team-main">
+            {tab === "hoy" && <TeamHoy />}
+            {tab === "agenda" && <Agenda />}
+            {tab === "clientas" && <Clientes key={query} initialSearch={query} />}
+            {tab === "premios" && <Recompensas />}
+          </main>
+        </div>
+
+        {form && (
+          <div className="team-sheet" role="dialog" aria-modal="true" aria-label="Cita" onClick={(e) => { if (form === "choose" && e.target === e.currentTarget) setForm(null); }}>
+            <div className="team-sheet-box">
+              {form === "choose" ? (
+                <div className="team-choice">
+                  <p className="team-h team-h-flat">¿Qué quieres añadir?</p>
+                  <button className="club-btn" onClick={() => ui.openAppt({})}>Cita nueva</button>
+                  <button className="club-btn club-btn-ghost" onClick={() => ui.openAppt({ walkIn: true })}>Llegó sin cita</button>
+                  <button className="club-btn club-btn-ghost" onClick={() => setForm(null)}>Cerrar</button>
+                </div>
+              ) : (
+                <AppointmentForm key={formKey} appt={form.appt} date={form.date} walkIn={form.walkIn}
+                  onDone={() => { setForm(null); ui.bump(); }} onCancel={() => setForm(null)} />
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </TeamUI.Provider>
+  );
+}
+
+export default function Equipo() {
+  usePageMeta("Equipo · Pigmentarius", "Panel del equipo del salón.", "/equipo", { noindex: true });
+  useInstallTags();
+  const { session, ready, role } = useTeamSession();
+  const shell = (children: React.ReactNode) => <div className="team" style={{ paddingTop: "env(safe-area-inset-top)" }}>{children}</div>;
+  const wait = <p className="text-center pt-24" role="status" style={{ color: "var(--ink-light)" }}>Cargando…</p>;
+
+  if (!ready) return shell(wait);
+  if (!session) return shell(<Login title={<>Equipo <em style={{ color: "var(--pink)" }}>Pigmentarius</em></>} redirect="/equipo" />);
+  if (role === null) return shell(wait);
+  if (role === "none") {
+    return shell(
+      <div className="max-w-sm mx-auto pt-24 px-6 space-y-4">
+        <h1 className="font-serif text-3xl" style={{ color: "var(--ink)" }}>Sin acceso todavía</h1>
+        <p style={{ color: "var(--ink-mid)" }}>
+          La cuenta {session.user.email} aún no está en el equipo. Pídele a la dueña que añada este correo en Ajustes → Equipo, y confirma el correo que te llegó al crear la cuenta.
+        </p>
+        <button className="club-btn" onClick={() => window.location.reload()}>Volver a intentar</button>
+        <button className="club-btn club-btn-ghost" onClick={() => supabase.auth.signOut()}>Salir</button>
+      </div>,
+    );
+  }
+  return (
+    <TeamMode.Provider value={true}>
+      <Dashboard email={session.user.email ?? ""} owner={role === "owner"} />
+    </TeamMode.Provider>
+  );
+}

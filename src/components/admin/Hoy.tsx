@@ -32,7 +32,7 @@ export default function Hoy() {
     } catch (e) { oops(e); reload(); } finally { setBusy(""); }
   };
   const followed = async (id: string) => {
-    try { await q(db.from("feedback").update({ owner_followed_up: true }).eq("id", id)); reload(); } catch (e) { oops(e); }
+    try { await callFn("admin-api", { action: "feedback_followed_up", id }); reload(); } catch (e) { oops(e); }
   };
 
   if (edit) return <AppointmentForm appt={edit} onDone={done} onCancel={() => setEdit(null)} />;

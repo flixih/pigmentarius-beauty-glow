@@ -222,12 +222,20 @@ export async function createReward(d: DB, r: { client_id: string; type: string; 
   throw new Error('Could not create reward code')
 }
 
-export async function requireAdmin(req: Request, d: DB): Promise<Row | null> {
+/** The signed-in panel account and its role ('owner' | 'staff'), or null when the caller is not on the team. */
+export async function requireTeam(req: Request, d: DB): Promise<{ user: Row; role: 'owner' | 'staff' } | null> {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (!token) return null
   const { data } = await d.auth.getUser(token)
   const u = data?.user
   if (!u?.email || !u.email_confirmed_at) return null
-  const { data: a } = await d.from('admins').select('email').eq('email', u.email.toLowerCase()).maybeSingle()
-  return a ? u : null
+  const { data: a } = await d.from('admins').select('email, role').eq('email', u.email.toLowerCase()).maybeSingle()
+  if (!a) return null
+  return { user: u, role: a.role === 'owner' ? 'owner' : 'staff' }
+}
+
+/** Owners only. Staff accounts never pass this. */
+export async function requireAdmin(req: Request, d: DB): Promise<Row | null> {
+  const me = await requireTeam(req, d)
+  return me?.role === 'owner' ? me.user : null
 }

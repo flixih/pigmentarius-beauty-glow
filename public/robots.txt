@@ -1,6 +1,7 @@
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -8,6 +9,7 @@ Disallow: /reset-password
 User-agent: GPTBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -15,6 +17,7 @@ Disallow: /reset-password
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -22,6 +25,7 @@ Disallow: /reset-password
 User-agent: ClaudeBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -29,6 +33,7 @@ Disallow: /reset-password
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -36,6 +41,7 @@ Disallow: /reset-password
 User-agent: Claude-User
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -43,6 +49,7 @@ Disallow: /reset-password
 User-agent: anthropic-ai
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -50,6 +57,7 @@ Disallow: /reset-password
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -57,6 +65,7 @@ Disallow: /reset-password
 User-agent: Perplexity-User
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -64,6 +73,7 @@ Disallow: /reset-password
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -71,6 +81,7 @@ Disallow: /reset-password
 User-agent: Applebot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -78,6 +89,7 @@ Disallow: /reset-password
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -85,6 +97,7 @@ Disallow: /reset-password
 User-agent: Amazonbot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -92,6 +105,7 @@ Disallow: /reset-password
 User-agent: Meta-ExternalAgent
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -99,6 +113,7 @@ Disallow: /reset-password
 User-agent: DuckAssistBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -106,6 +121,7 @@ Disallow: /reset-password
 User-agent: CCBot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -113,6 +129,7 @@ Disallow: /reset-password
 User-agent: bingbot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -120,6 +137,7 @@ Disallow: /reset-password
 User-agent: Googlebot
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password
@@ -127,6 +145,7 @@ Disallow: /reset-password
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
 Disallow: /reset-password

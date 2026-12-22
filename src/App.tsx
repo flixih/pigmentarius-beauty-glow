@@ -14,10 +14,11 @@ const Legal = lazyPage(() => import("./pages/Legal.tsx"));
 const Club = lazyPage(() => import("./pages/Club.tsx"));
 const Reservar = lazyPage(() => import("./pages/Reservar.tsx"));
 const Admin = lazyPage(() => import("./pages/Admin.tsx"));
+const Equipo = lazyPage(() => import("./pages/Equipo.tsx"));
 const Card = lazyPage(() => import("./pages/Card.tsx"));
 const Sello = lazyPage(() => import("./pages/Sello.tsx"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword.tsx"));
-// Toasts are only used by the panel.
+// Toasts are only used by the panel and the team dashboard.
 const Toaster = lazy(() => import("@/components/ui/toaster").then((m) => ({ default: m.Toaster })));
 
 const ROUTE_PAGES: [RegExp, { preload: () => Promise<unknown> }][] = [
@@ -27,6 +28,7 @@ const ROUTE_PAGES: [RegExp, { preload: () => Promise<unknown> }][] = [
   [/^\/club\/?$/, Club],
   [/^\/reservar\/?$/, Reservar],
   [/^\/admin\/?$/, Admin],
+  [/^\/equipo\/?$/, Equipo],
   [/^\/t\/[^/]+\/?$/, Card],
   [/^\/sello\/?$/, Sello],
   [/^\/reset-password\/?$/, ResetPassword],
@@ -55,6 +57,7 @@ const App = () => (
             <Route path="/t/:token" element={<Card />} />
             <Route path="/sello" element={<Sello />} />
             <Route path="/admin" element={<><Suspense fallback={null}><Toaster /></Suspense><Admin /></>} />
+            <Route path="/equipo" element={<><Suspense fallback={null}><Toaster /></Suspense><Equipo /></>} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -15,6 +15,13 @@
       "when": 1797551533779,
       "tag": "0001_club_cards_checkins_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797969364709,
+      "tag": "0002_team_roles",
+      "breakpoints": true
     }
   ]
 }

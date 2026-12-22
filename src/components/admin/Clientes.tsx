@@ -1,39 +1,48 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useContext, useState } from "react";
 import { callFn, cleanSearch, CONV, db, fmtDateTime, fmtDay, fmtValue, fullName, q, REWARD_TYPES, Row, STATUS } from "@/lib/club";
-import { ConvBadge, Empty, Field, H, oops, ok, useLoad } from "./ui";
+import { ConvBadge, Empty, Field, H, LoadState, TeamMode, oops, ok, useAutoRefresh, useLoad } from "./ui";
 
 const isActive = (r: Row) => !r.redeemed_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now());
 export const redeem = async (id: string) => {
-  const rows = await q(db.from("rewards").update({ redeemed_at: new Date().toISOString() }).eq("id", id).is("redeemed_at", null).select());
-  if (!rows.length) throw new Error("Ese código ya fue canjeado");
+  await callFn("admin-api", { action: "redeem_reward", id });
 };
 
 function Profile({ id, onBack }: { id: string; onBack: () => void }) {
-  const { data, reload } = useLoad(async () => {
-    const [client, appts, rewards, sms, stg] = await Promise.all([
+  const team = useContext(TeamMode);
+  const { data, error, reload } = useLoad(async () => {
+    const [client, appts, rewards, sms, ctx] = await Promise.all([
       q<Row>(db.from("clients").select("*").eq("id", id).single()),
       q(db.from("appointments").select("*, services(name_es), staff(name)").eq("client_id", id).order("start_at", { ascending: false, nullsFirst: true }).limit(30)),
       q(db.from("rewards").select("*").eq("client_id", id).order("created_at", { ascending: false })),
-      q(db.from("sms_messages").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(40)),
-      q<Row>(db.from("settings").select("stamps_for_reward, booking_link").single()),
+      // Texts are for owners only; the team dashboard never asks for them.
+      team ? Promise.resolve([] as Row[]) : q(db.from("sms_messages").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(40)),
+      callFn("admin-api", { action: "team_context" }),
     ]);
-    let origin = "https://pigmentariuspr.com";
-    try { origin = new URL(stg.booking_link).origin; } catch { /* keep default */ }
-    return { client, appts, rewards, sms, goal: stg.stamps_for_reward, cardUrl: client.card_token ? `${origin}/t/${client.card_token}` : "" };
+    return { client, appts, rewards, sms, goal: ctx.stamps_for_reward, cardUrl: client.card_token ? `${ctx.origin}/t/${client.card_token}` : "" };
   }, [id]);
+  useAutoRefresh(reload);
   const [edit, setEdit] = useState<Row | null>(null);
   const [text, setText] = useState("");
   const [gift, setGift] = useState<Row | null>(null);
-  if (!data) return <Empty>Cargando…</Empty>;
+  if (!data) {
+    return (
+      <div>
+        <button className="text-sm underline mt-4" style={{ color: "var(--ink-light)" }} onClick={onBack}>← Clientas</button>
+        <LoadState data={data} error={error} reload={reload}>{null}</LoadState>
+      </div>
+    );
+  }
   const c = edit ?? data.client;
   const run = async (fn: () => Promise<unknown>, msg: string) => {
     try { await fn(); ok(msg); reload(); } catch (e) { oops(e); }
   };
   const save = () => run(async () => {
-    await q(db.from("clients").update({
-      first_name: c.first_name, last_name: c.last_name, email: c.email || null, language: c.language, notes: c.notes || null,
+    const client: Row = {
+      first_name: c.first_name, last_name: c.last_name ?? "", language: c.language, notes: c.notes ?? "",
       wants_conversation: c.wants_conversation, birthday_month: c.birthday_month ? Number(c.birthday_month) : null,
-    }).eq("id", id));
+    };
+    if (!team) client.email = c.email ?? "";
+    await callFn("admin-api", { action: "update_client", client_id: id, client });
     setEdit(null);
   }, "Guardado");
   const set = (k: string, v: unknown) => setEdit({ ...c, [k]: v });
@@ -85,14 +94,14 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
           </select></Field>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Email"><input className="club-input" type="email" value={c.email ?? ""} onChange={(e) => set("email", e.target.value)} /></Field>
-          <Field label="Mes de cumpleaños"><input className="club-input" type="number" min={1} max={12} value={c.birthday_month ?? ""} onChange={(e) => set("birthday_month", e.target.value)} /></Field>
+          {!team && <Field label="Email"><input className="club-input" type="email" value={c.email ?? ""} onChange={(e) => set("email", e.target.value)} /></Field>}
+          <Field label="Mes de cumpleaños"><input className="club-input" type="number" inputMode="numeric" min={1} max={12} value={c.birthday_month ?? ""} onChange={(e) => set("birthday_month", e.target.value)} /></Field>
         </div>
         <Field label="Notas"><textarea className="club-input" value={c.notes ?? ""} onChange={(e) => set("notes", e.target.value)} /></Field>
         {edit && <button className="club-btn club-btn-sm" onClick={save}>Guardar cambios</button>}
       </div>
 
-      <H right={<button className="club-btn club-btn-sm club-btn-ghost" onClick={() => setGift({ description: "", value: 10, value_type: "percent", valid_days: 30, notify: true })}>+ Regalo</button>}>Recompensas</H>
+      <H right={!team && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => setGift({ description: "", value: 10, value_type: "percent", valid_days: 30, notify: true })}>+ Regalo</button>}>{team ? "Premios" : "Recompensas"}</H>
       {gift && (
         <div className="club-card space-y-3 mb-3">
           <Field label="Motivo"><input className="club-input" value={gift.description} onChange={(e) => setGift({ ...gift, description: e.target.value })} /></Field>
@@ -133,14 +142,14 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
       )}
 
-      <H>Textos</H>
-      {optedIn && (
+      {!team && <H>Textos</H>}
+      {!team && optedIn && (
         <div className="flex gap-2 mb-3">
           <input className="club-input" placeholder="Escribe un texto…" maxLength={320} value={text} onChange={(e) => setText(e.target.value)} />
           <button className="club-btn" disabled={!text.trim()} onClick={() => run(async () => { await callFn("send-sms", { action: "send", client_id: id, body: text }); setText(""); }, "Texto enviado o en cola")}>Enviar</button>
         </div>
       )}
-      {data.sms.length === 0 ? <Empty>Sin mensajes.</Empty> : (
+      {team ? null : data.sms.length === 0 ? <Empty>Sin mensajes.</Empty> : (
         <div className="space-y-2">
           {data.sms.map((m: Row) => (
             <div key={m.id} className="club-card text-sm" style={{ marginLeft: m.direction === "out" ? "12%" : 0, marginRight: m.direction === "in" ? "12%" : 0, background: m.direction === "in" ? "var(--cream-alt)" : "var(--white)" }}>
@@ -154,12 +163,13 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
   );
 }
 
-export default function Clientes() {
-  const [term, setTerm] = useState("");
-  const [search, setSearch] = useState("");
+export default function Clientes({ initialSearch = "" }: { initialSearch?: string }) {
+  const team = useContext(TeamMode);
+  const [term, setTerm] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [sel, setSel] = useState<string | null>(null);
   const [add, setAdd] = useState<Row | null>(null);
-  const { data, reload } = useLoad(async () => {
+  const { data, error, reload } = useLoad(async () => {
     const s = cleanSearch(search);
     let qq = db.from("clients").select("*").order("created_at", { ascending: false }).limit(50);
     if (s) qq = qq.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`);
@@ -180,7 +190,7 @@ export default function Clientes() {
   if (sel) return <Profile id={sel} onBack={() => { setSel(null); reload(); }} />;
   return (
     <div>
-      <H right={<button className="club-btn club-btn-sm" onClick={() => setAdd({ first_name: "", last_name: "", phone: "", wants_conversation: "depends", source: "walk-in", sms_opt_in: false })}>+ Walk-in</button>}>Clientas</H>
+      <H right={<button className="club-btn club-btn-sm" onClick={() => setAdd({ first_name: "", last_name: "", phone: "", wants_conversation: "depends", source: "walk-in", sms_opt_in: false })}>{team ? "+ Clienta nueva" : "+ Walk-in"}</button>}>Clientas</H>
       {add && (
         <form onSubmit={create} className="club-card space-y-3 mb-4">
           <div className="grid grid-cols-2 gap-2">
@@ -207,16 +217,18 @@ export default function Clientes() {
         <input className="club-input" placeholder="Nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
         <button className="club-btn club-btn-ghost">Buscar</button>
       </form>
-      {!data ? <Empty>Cargando…</Empty> : data.length === 0 ? <Empty>No hay clientas.</Empty> : (
-        <div className="space-y-2">
-          {data.map((c: Row) => (
-            <button key={c.id} className="club-option flex items-center justify-between gap-3" onClick={() => setSel(c.id)}>
-              <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone} · {c.visit_count} visitas · ⭐ {c.stamps}</span></span>
-              <ConvBadge v={c.wants_conversation} />
-            </button>
-          ))}
-        </div>
-      )}
+      <LoadState data={data} error={error} reload={reload}>
+        {data?.length === 0 ? <Empty>{search ? "No aparece ninguna clienta con ese nombre o teléfono." : "No hay clientas."}</Empty> : (
+          <div className="space-y-2">
+            {data?.map((c: Row) => (
+              <button key={c.id} className="club-option flex items-center justify-between gap-3" onClick={() => setSel(c.id)}>
+                <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone} · {c.visit_count} visitas · ⭐ {c.stamps}</span></span>
+                <ConvBadge v={c.wants_conversation} />
+              </button>
+            ))}
+          </div>
+        )}
+      </LoadState>
     </div>
   );
 }

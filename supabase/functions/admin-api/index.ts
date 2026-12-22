@@ -1,10 +1,13 @@
-// Admin-only actions that carry business rules (visits, stamps, rewards, campaigns).
+// Panel actions that carry business rules (visits, stamps, rewards, campaigns).
+// Owners may run every action; staff accounts only the ones in STAFF_ACTIONS.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
-import { db, json, requireAdmin, getSettings, sendSms, flushQueue, createReward, normalizePhone, quietUntil, render, template, fmtDate, fmtTime, fmtValue, serviceName, MARKETING } from '../_shared/sms.ts'
+import { db, json, requireTeam, getSettings, sendSms, flushQueue, createReward, normalizePhone, quietUntil, render, template, fmtDate, fmtTime, fmtValue, serviceName, MARKETING } from '../_shared/sms.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
 const STATUSES = ['requested', 'confirmed', 'cancelled', 'rescheduling', 'arrived', 'completed', 'no_show']
+const STAFF_ACTIONS = new Set(['create_client', 'save_appointment', 'set_status', 'manual_stamp', 'checkin_approve', 'checkin_reject',
+  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context'])
 const days = (n: number) => new Date(Date.now() + n * 86400e3).toISOString()
 
 async function sendConfirmation(d: Row, s: Row, id: string) {
@@ -120,8 +123,11 @@ Deno.serve(async (req) => {
   const ok = (data: unknown) => json(data, 200, corsHeaders)
   try {
     const d = db()
-    if (!(await requireAdmin(req, d))) return json({ error: 'No autorizado' }, 401, corsHeaders)
+    const me = await requireTeam(req, d)
+    if (!me) return json({ error: 'No autorizado' }, 401, corsHeaders)
     const b: Row = await req.json().catch(() => ({}))
+    if (typeof b.action !== 'string') return json({ error: 'Acción desconocida' }, 400, corsHeaders)
+    if (me.role !== 'owner' && !STAFF_ACTIONS.has(b.action)) return json({ error: 'Solo la dueña puede hacer esto' }, 403, corsHeaders)
     const s = await getSettings(d)
 
     switch (b.action) {
@@ -176,6 +182,56 @@ Deno.serve(async (req) => {
         }).select().single()
         if (error) throw new Error(error.message)
         await complete(d, s, appt)
+        return ok({ ok: true })
+      }
+
+      case 'team_context': {
+        let origin = 'https://pigmentariuspr.com'
+        try { origin = new URL(s.booking_link).origin } catch { /* keep default */ }
+        return ok({ stamps_for_reward: s.stamps_for_reward, origin })
+      }
+
+      case 'redeem_reward': {
+        if (typeof b.id !== 'string') throw new Error('Falta la recompensa')
+        const { data, error } = await d.from('rewards').update({ redeemed_at: new Date().toISOString() })
+          .eq('id', b.id).is('redeemed_at', null).select('id')
+        if (error) throw new Error(error.message)
+        if (!data?.length) throw new Error('Ese código ya fue canjeado')
+        return ok({ ok: true })
+      }
+
+      case 'update_client': {
+        if (typeof b.client_id !== 'string') throw new Error('Falta la clienta')
+        const c: Row = b.client ?? {}
+        const patch: Row = {}
+        if ('first_name' in c) {
+          patch.first_name = String(c.first_name ?? '').trim().slice(0, 60)
+          if (!patch.first_name) throw new Error('Falta el nombre')
+        }
+        if ('last_name' in c) patch.last_name = String(c.last_name ?? '').trim().slice(0, 60)
+        if ('language' in c) patch.language = c.language === 'en' ? 'en' : 'es'
+        if ('wants_conversation' in c) {
+          if (!['chatty', 'quiet', 'depends'].includes(c.wants_conversation)) throw new Error('Preferencia inválida')
+          patch.wants_conversation = c.wants_conversation
+        }
+        if ('birthday_month' in c) {
+          const m = Number(c.birthday_month)
+          patch.birthday_month = Number.isInteger(m) && m >= 1 && m <= 12 ? m : null
+        }
+        if ('notes' in c) patch.notes = String(c.notes ?? '').trim().slice(0, 2000) || null
+        // Email is not on the staff list of editable fields.
+        if (me.role === 'owner' && 'email' in c) patch.email = String(c.email ?? '').trim().slice(0, 200) || null
+        if (!Object.keys(patch).length) throw new Error('Nada que guardar')
+        const { data, error } = await d.from('clients').update(patch).eq('id', b.client_id).select('id')
+        if (error) throw new Error(error.message)
+        if (!data?.length) throw new Error('Clienta no encontrada')
+        return ok({ ok: true })
+      }
+
+      case 'feedback_followed_up': {
+        if (typeof b.id !== 'string') throw new Error('Falta la calificación')
+        const { error } = await d.from('feedback').update({ owner_followed_up: true }).eq('id', b.id)
+        if (error) throw new Error(error.message)
         return ok({ ok: true })
       }
 
