@@ -74,12 +74,14 @@ async function pushAll(cert: string, key: string, topic: string, tokens: string[
     let client: any = null
     try {
       try { client = mk({ cert, key }) } catch { client = mk({ certChain: cert, privateKey: key }) }
-      for (const t of tokens) {
-        // deno-lint-ignore no-explicit-any
-        const r = await fetch(`${APNS}/3/device/${t}`, { method: 'POST', client, signal: AbortSignal.timeout(4000),
-          headers: { 'apns-topic': topic, 'content-type': 'application/json' }, body: '{}' } as any)
-        record(r.status, t)
-        await r.body?.cancel()
+      for (let k = 0; k < tokens.length; k += 20) {
+        await Promise.all(tokens.slice(k, k + 20).map(async (t) => {
+          // deno-lint-ignore no-explicit-any
+          const r = await fetch(`${APNS}/3/device/${t}`, { method: 'POST', client, signal: AbortSignal.timeout(4000),
+            headers: { 'apns-topic': topic, 'content-type': 'application/json' }, body: '{}' } as any)
+          record(r.status, t)
+          await r.body?.cancel()
+        }))
       }
       return out
     } catch (e) {
@@ -96,7 +98,7 @@ async function pushAll(cert: string, key: string, topic: string, tokens: string[
       // deno-lint-ignore no-explicit-any
       const session: any = http2.connect(APNS, { cert, key })
       let left = tokens.length
-      const timer = setTimeout(() => { try { session.destroy() } catch { /* gone */ } reject(new Error('timeout')) }, 5000)
+      const timer = setTimeout(() => { try { session.destroy() } catch { /* gone */ } reject(new Error('timeout')) }, 5000 + tokens.length * 20)
       const finish = () => { clearTimeout(timer); try { session.close() } catch { /* gone */ } resolve() }
       session.on('error', (e: Error) => { clearTimeout(timer); reject(e) })
       for (const t of tokens) {
@@ -114,6 +116,34 @@ async function pushAll(cert: string, key: string, topic: string, tokens: string[
   }
 }
 
+async function pushTo(d: DB, tokens: string[], serials: string[]) {
+  if (!tokens.length) return
+  const { data: i } = await d.from('apple_pass_identity').select('private_key, cert_pem, cert_expires_at, pass_type_id').maybeSingle()
+  if (!i?.private_key || !i.cert_pem || new Date(i.cert_expires_at).getTime() <= Date.now()) return
+  const res = await pushAll(i.cert_pem, await openKey(i.private_key), i.pass_type_id, tokens)
+  if (res.gone.length) await d.from('apple_devices').delete().in('serial', serials).in('push_token', res.gone)
+  const status = res.failed ? `Falló (${res.ok} de ${tokens.length} enviados): ${res.note}` : `Enviado a ${res.ok} teléfono(s)`
+  if (res.failed) console.warn('apple wallet: push', status)
+  await d.from('apple_pass_identity').update({ last_push_at: new Date().toISOString(), last_push_status: status }).eq('id', true)
+}
+
+/** After the card design changes: marks every Apple Wallet card of this business as changed and tells the phones (up to 1000). Never throws. */
+export async function syncAppleAll(d: DB, brand: string): Promise<void> {
+  try {
+    const { data: passes } = await d.from('apple_passes').update({ updated_at: new Date().toISOString() }).eq('brand', brand).select('serial')
+    const serials: string[] = (passes ?? []).map((p: Row) => p.serial)
+    if (!serials.length) return
+    const tokens = new Set<string>()
+    for (let k = 0; k < serials.length && tokens.size < 1000; k += 200) {
+      const { data: devs } = await d.from('apple_devices').select('push_token').in('serial', serials.slice(k, k + 200)).limit(1000)
+      for (const x of devs ?? []) tokens.add(x.push_token)
+    }
+    await pushTo(d, Array.from(tokens).slice(0, 1000), serials)
+  } catch (e) {
+    console.warn('apple wallet: design push skipped', (e as Error).message)
+  }
+}
+
 /**
  * After her stamps or rewards change: marks her Apple Wallet card as changed and tells her phones to fetch it.
  * Does nothing when she never added the card. Never throws.
@@ -127,13 +157,7 @@ export async function syncApple(d: DB, clientId: string): Promise<void> {
     const { data: devs } = await d.from('apple_devices').select('push_token').eq('serial', p.serial).limit(20)
     const tokens: string[] = Array.from(new Set((devs ?? []).map((x: Row) => x.push_token)))
     if (!tokens.length) return
-    const { data: i } = await d.from('apple_pass_identity').select('private_key, cert_pem, cert_expires_at, pass_type_id').maybeSingle()
-    if (!i?.private_key || !i.cert_pem || new Date(i.cert_expires_at).getTime() <= Date.now()) return
-    const res = await pushAll(i.cert_pem, await openKey(i.private_key), i.pass_type_id, tokens)
-    if (res.gone.length) await d.from('apple_devices').delete().eq('serial', p.serial).in('push_token', res.gone)
-    const status = res.failed ? `Falló (${res.ok} de ${tokens.length} enviados): ${res.note}` : `Enviado a ${res.ok} teléfono(s)`
-    if (res.failed) console.warn('apple wallet: push', status)
-    await d.from('apple_pass_identity').update({ last_push_at: new Date().toISOString(), last_push_status: status }).eq('id', true)
+    await pushTo(d, tokens, [p.serial])
   } catch (e) {
     console.warn('apple wallet: push skipped', (e as Error).message)
   }

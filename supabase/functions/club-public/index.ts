@@ -5,6 +5,7 @@ import { z } from 'npm:zod@3'
 import { db, json, getSettings, sendSms, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
 import { walletOn, walletSaveUrl } from '../_shared/wallet.ts'
 import { appleOn } from '../_shared/apple.ts'
+import { imageBytes, validImagePath } from '../_shared/card.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -20,6 +21,9 @@ const base = {
 }
 const Signup = z.object({
   ...base,
+  // Texts are optional for the card: name and phone are what the card needs.
+  consent: z.boolean().optional().default(false),
+  email: z.string().trim().max(200).email().optional().or(z.literal('')),
   birthday_month: z.number().int().min(1).max(12).nullable().optional(),
   wants_openings: z.boolean().optional(),
 })
@@ -49,6 +53,15 @@ Deno.serve(async (req) => {
   const ok = (data: unknown) => json(data, 200, corsHeaders)
   try {
     const d = db()
+    // Wallet card images (logos and artwork the owner uploaded, never client data): the bucket is private, this is their public address.
+    if (req.method === 'GET') {
+      const url = new URL(req.url)
+      const path = url.searchParams.get('p') ?? ''
+      if (!/\/card-image\/?$/.test(url.pathname) || !validImagePath(path)) return bad('not_found', 404)
+      const bytes = await imageBytes(d, path)
+      if (!bytes) return bad('not_found', 404)
+      return new Response(bytes, { headers: { ...corsHeaders, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } })
+    }
     const b = await req.json().catch(() => ({}))
 
     if (b.action === 'services') {
@@ -159,21 +172,40 @@ Deno.serve(async (req) => {
 
     const { data: existing } = await d.from('clients').select('*').eq('phone', phone).maybeSingle()
     const wasIn = !!existing?.sms_opt_in && !existing?.sms_opted_out_at
+    const consent = b.action === 'booking' || p.consent === true
+    /** Her card link by text, at most once a day. Only reaches her own phone, and only if she accepts texts. */
+    const textCard = async (c: Row) => {
+      const { count } = await d.from('sms_messages').select('id', { count: 'exact', head: true }).eq('client_id', c.id)
+        .eq('direction', 'out').in('type', ['card', 'welcome']).gte('created_at', new Date(Date.now() - 86400e3).toISOString())
+      if (!count) await sendSms(d, { client: c, template: 'card_link', type: 'card', settings: s })
+    }
+
+    // A phone that is already a client and did not tick the texts box: never a second client, nothing in her record
+    // changes, and her card is never shown here (anyone could type her number).
+    if (b.action === 'signup' && existing && !consent) {
+      if (wasIn) await textCard(existing)
+      return ok({ ok: true, existing: true, texted: wasIn })
+    }
+
     const fields = {
       first_name: first, last_name: rest.join(' '), language: p.language, wants_conversation: p.wants_conversation,
-      sms_opt_in: true, sms_opted_out_at: null, ...(wasIn ? {} : { sms_opt_in_at: now }),
+      ...(consent ? { sms_opt_in: true, sms_opted_out_at: null, ...(wasIn ? {} : { sms_opt_in_at: now }) } : {}),
       ...(p.birthday_month ? { birthday_month: p.birthday_month } : {}),
-      ...(p.wants_openings ? { wants_openings: true } : {}),
+      // "Avísame si se abre un espacio" is a text, so it needs the texts box too.
+      ...(p.wants_openings && consent ? { wants_openings: true } : {}),
     }
     let res
     if (existing) {
-      res = await d.from('clients').update(fields).eq('id', existing.id).select().single()
+      // Typing a number on the sign-up page never renames the client who owns it.
+      const { first_name: _f, last_name: _l, ...rest2 } = fields
+      res = await d.from('clients').update(b.action === 'signup' ? rest2 : fields).eq('id', existing.id).select().single()
     } else {
-      // Referral and where she came from are written once, only when the client is new.
+      // Referral, email and where she came from are written once, only when the client is new.
       const code = refCode(p.ref) || refCode(attr?.ref)
       const referrer = code ? (await d.from('clients').select('id').eq('referral_code', code).maybeSingle()).data : null
       res = await d.from('clients').insert({
-        ...fields, phone, source: referrer ? 'referral' : 'website', referred_by: referrer?.id ?? null,
+        ...fields, phone, ...(p.email ? { email: p.email.toLowerCase() } : {}),
+        source: referrer ? 'referral' : 'website', referred_by: referrer?.id ?? null,
         acq_source: attr?.source || (referrer ? 'referral' : null), acq_medium: attr?.medium || null,
         acq_campaign: attr?.campaign || null, acq_landing: attr?.landing || null,
       }).select().single()
@@ -183,18 +215,15 @@ Deno.serve(async (req) => {
 
     if (b.action === 'signup') {
       if (!existing) {
+        // sendSms() does nothing when she did not accept texts.
         await sendSms(d, { client, template: 'welcome', type: 'welcome', settings: s })
-        return ok({ ok: true, card_token: client.card_token, first_name: client.first_name, stamps_goal: s.stamps_for_reward })
+        return ok({ ok: true, card_token: client.card_token, first_name: client.first_name, stamps_goal: s.stamps_for_reward, texted: consent })
       }
       // A phone that is already a client never gets her card on screen (anyone could type her number):
       // the link goes to her phone instead, at most once a day.
       if (!wasIn) await sendSms(d, { client, template: 'welcome', type: 'welcome', settings: s })
-      else {
-        const { count } = await d.from('sms_messages').select('id', { count: 'exact', head: true }).eq('client_id', client.id)
-          .eq('direction', 'out').in('type', ['card', 'welcome']).gte('created_at', new Date(Date.now() - 86400e3).toISOString())
-        if (!count) await sendSms(d, { client, template: 'card_link', type: 'card', settings: s })
-      }
-      return ok({ ok: true })
+      else await textCard(client)
+      return ok({ ok: true, existing: true, texted: true })
     }
 
     const today = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10)

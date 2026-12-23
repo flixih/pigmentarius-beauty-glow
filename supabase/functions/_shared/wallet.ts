@@ -2,6 +2,7 @@
 // Optional: without GOOGLE_WALLET_ISSUER_ID and GOOGLE_WALLET_SERVICE_ACCOUNT_JSON nothing here runs,
 // and a failure never reaches the caller (a stamp must never wait on Google).
 import { fmtValue } from './sms.ts'
+import { getCard, slotUrl } from './card.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -41,9 +42,28 @@ const siteOrigin = (s: Row) => {
 const classId = (cfg: Cfg) => `${cfg.issuer}.pigmentarius_club`
 const objectId = (cfg: Cfg, clientId: string) => `${cfg.issuer}.card-${clientId}`
 
-/** The loyalty class (the program) and this client's object (her card). Only first name, stamps, reward and card link. */
+/** The loyalty class (the program): everything that is the same on every card, from the saved card design. */
+function classOf(cfg: Cfg, s: Row, card: Row) {
+  const origin = siteOrigin(s)
+  const logo = slotUrl(card, 'google_logo') ?? `${origin}/apple-touch-icon.png`
+  const hero = slotUrl(card, 'google_hero')
+  const uris: Row[] = []
+  if (card.website) uris.push({ id: 'site', uri: card.website, description: 'Página web' })
+  if (card.review_url) uris.push({ id: 'review', uri: card.review_url, description: 'Déjanos una reseña en Google' })
+  return {
+    id: classId(cfg), issuerName: card.business_name, programName: card.card_name,
+    programLogo: { sourceUri: { uri: logo }, contentDescription: { defaultValue: { language: 'es', value: card.business_name } } },
+    heroImage: hero ? { sourceUri: { uri: hero }, contentDescription: { defaultValue: { language: 'es', value: card.card_name } } } : null,
+    hexBackgroundColor: card.background_color, countryCode: 'PR', reviewStatus: 'UNDER_REVIEW',
+    multipleDevicesAndHoldersAllowedStatus: 'ONE_USER_ALL_DEVICES',
+    textModulesData: card.terms ? [{ id: 'terms', header: 'Términos y condiciones', body: card.terms }] : [],
+    linksModuleData: { uris },
+  }
+}
+
+/** This client's object (her card). Only first name, stamps, reward and card link. */
 // deno-lint-ignore no-explicit-any
-async function build(d: any, cfg: Cfg, s: Row, c: Row) {
+async function objectOf(d: any, cfg: Cfg, s: Row, c: Row) {
   const origin = siteOrigin(s)
   const en = c.language === 'en'
   const card = `${origin}/t/${c.card_token}`
@@ -54,13 +74,7 @@ async function build(d: any, cfg: Cfg, s: Row, c: Row) {
   const reward = top
     ? (en ? `${fmtValue(top.value, top.value_type)} off · code ${top.code}` : `${fmtValue(top.value, top.value_type)} de descuento · código ${top.code}`)
     : (en ? `${prize} off when you reach ${s.stamps_for_reward} stamps` : `${prize} de descuento al llegar a ${s.stamps_for_reward} sellos`)
-  const cls = {
-    id: classId(cfg), issuerName: 'Pigmentarius Hair & Brow Salon', programName: 'Club Pigmentarius',
-    programLogo: { sourceUri: { uri: `${origin}/apple-touch-icon.png` }, contentDescription: { defaultValue: { language: 'es', value: 'Pigmentarius' } } },
-    hexBackgroundColor: '#40102B', countryCode: 'PR', reviewStatus: 'UNDER_REVIEW',
-    multipleDevicesAndHoldersAllowedStatus: 'ONE_USER_ALL_DEVICES',
-  }
-  const obj = {
+  return {
     id: objectId(cfg, c.id), classId: classId(cfg), state: 'ACTIVE',
     accountId: c.referral_code || c.id, accountName: c.first_name,
     loyaltyPoints: { label: en ? 'Stamps' : 'Sellos', balance: { string: `${c.stamps} / ${s.stamps_for_reward}` } },
@@ -71,7 +85,36 @@ async function build(d: any, cfg: Cfg, s: Row, c: Row) {
       { id: 'book', uri: s.booking_link || `${origin}/reservar`, description: en ? 'Book an appointment' : 'Reservar cita' },
     ] },
   }
-  return { cls, obj, origin }
+}
+
+async function accessToken(cfg: Cfg): Promise<string | null> {
+  const now = Math.floor(Date.now() / 1000)
+  const assertion = await sign(cfg, {
+    iss: cfg.email, scope: 'https://www.googleapis.com/auth/wallet_object.issuer',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600,
+  })
+  const tk = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', signal: AbortSignal.timeout(4000),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+  })
+  const token = (await tk.json().catch(() => ({}))).access_token
+  if (!token) console.warn('wallet: no access token', tk.status)
+  return token ?? null
+}
+
+async function patchObject(token: string, obj: Row) {
+  const res = await fetch(`${API}/loyaltyObject/${encodeURIComponent(obj.id)}`, {
+    method: 'PATCH', signal: AbortSignal.timeout(4000),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      accountName: obj.accountName, loyaltyPoints: obj.loyaltyPoints, barcode: obj.barcode,
+      textModulesData: obj.textModulesData, linksModuleData: obj.linksModuleData,
+    }),
+  })
+  // 404: she never added the card to her Wallet. Nothing to update.
+  if (!res.ok && res.status !== 404) console.warn('wallet: update failed', res.status)
+  await res.body?.cancel()
 }
 
 /** "Add to Google Wallet" link for this client, or null when Wallet is not set up. */
@@ -79,13 +122,15 @@ async function build(d: any, cfg: Cfg, s: Row, c: Row) {
 export async function walletSaveUrl(d: any, s: Row, c: Row): Promise<string | null> {
   const cfg = config()
   if (!cfg || !c?.card_token) return null
-  const { cls, obj, origin } = await build(d, cfg, s, c)
+  const { heroImage, ...cls } = classOf(cfg, s, await getCard(d))
   const jwt = await sign(cfg, {
-    iss: cfg.email, aud: 'google', typ: 'savetowallet', iat: Math.floor(Date.now() / 1000), origins: [origin],
-    payload: { loyaltyClasses: [cls], loyaltyObjects: [obj] },
+    iss: cfg.email, aud: 'google', typ: 'savetowallet', iat: Math.floor(Date.now() / 1000), origins: [siteOrigin(s)],
+    payload: { loyaltyClasses: [heroImage ? { ...cls, heroImage } : cls], loyaltyObjects: [await objectOf(d, cfg, s, c)] },
   })
   return `https://pay.google.com/gp/v/save/${jwt}`
 }
+
+const CLIENT = 'id, first_name, language, stamps, card_token, referral_code'
 
 /** Refreshes her card in Google Wallet after stamps or rewards change. Never throws; does nothing when not set up or never saved. */
 // deno-lint-ignore no-explicit-any
@@ -93,33 +138,46 @@ export async function syncWallet(d: any, s: Row, clientId: string): Promise<void
   try {
     const cfg = config()
     if (!cfg || !clientId) return
-    const { data: c } = await d.from('clients').select('id, first_name, language, stamps, card_token, referral_code').eq('id', clientId).maybeSingle()
+    const { data: c } = await d.from('clients').select(CLIENT).eq('id', clientId).maybeSingle()
     if (!c?.card_token) return
-    const now = Math.floor(Date.now() / 1000)
-    const assertion = await sign(cfg, {
-      iss: cfg.email, scope: 'https://www.googleapis.com/auth/wallet_object.issuer',
-      aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600,
-    })
-    const tk = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST', signal: AbortSignal.timeout(4000),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-    })
-    const token = (await tk.json().catch(() => ({}))).access_token
-    if (!token) { console.warn('wallet: no access token', tk.status); return }
-    const { obj } = await build(d, cfg, s, c)
-    const res = await fetch(`${API}/loyaltyObject/${encodeURIComponent(obj.id)}`, {
-      method: 'PATCH', signal: AbortSignal.timeout(4000),
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        accountName: obj.accountName, loyaltyPoints: obj.loyaltyPoints, barcode: obj.barcode,
-        textModulesData: obj.textModulesData, linksModuleData: obj.linksModuleData,
-      }),
-    })
-    // 404: she never added the card to her Wallet. Nothing to update.
-    if (!res.ok && res.status !== 404) console.warn('wallet: update failed', res.status)
-    await res.body?.cancel()
+    const token = await accessToken(cfg)
+    if (!token) return
+    await patchObject(token, await objectOf(d, cfg, s, c))
   } catch (e) {
     console.warn('wallet: skipped', (e as Error).message)
+  }
+}
+
+/**
+ * After the card design changes: updates the program in Google Wallet (name, colours, images, terms, links), which
+ * every saved card shows. With `objects`, also refreshes each client's own card (stamps goal and reward wording),
+ * most recent visitors first, up to 300. Never throws; does nothing when Google Wallet is not set up.
+ */
+// deno-lint-ignore no-explicit-any
+export async function syncWalletAll(d: any, s: Row, objects: boolean): Promise<void> {
+  try {
+    const cfg = config()
+    if (!cfg) return
+    const token = await accessToken(cfg)
+    if (!token) return
+    const { id: _id, ...cls } = classOf(cfg, s, await getCard(d))
+    const res = await fetch(`${API}/loyaltyClass/${encodeURIComponent(classId(cfg))}`, {
+      method: 'PATCH', signal: AbortSignal.timeout(6000),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cls),
+    })
+    // 404: nobody has saved a card yet, so the program does not exist at Google. The next "Add" creates it.
+    if (!res.ok && res.status !== 404) console.warn('wallet: class update failed', res.status)
+    await res.body?.cancel()
+    if (!objects || res.status === 404) return
+    const { data: list } = await d.from('clients').select(CLIENT).not('card_token', 'is', null)
+      .order('last_visit_at', { ascending: false, nullsFirst: false }).limit(300)
+    const all: Row[] = list ?? []
+    for (let i = 0; i < all.length; i += 10) {
+      await Promise.all(all.slice(i, i + 10).map(async (c) => {
+        try { await patchObject(token, await objectOf(d, cfg, s, c)) } catch { /* next one */ }
+      }))
+    }
+  } catch (e) {
+    console.warn('wallet: design update skipped', (e as Error).message)
   }
 }

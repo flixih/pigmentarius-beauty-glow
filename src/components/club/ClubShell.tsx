@@ -36,16 +36,17 @@ export const PrefPicker = ({ value, onChange }: { value: string; onChange: (v: s
   );
 };
 
-export const Consent = ({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) => {
+/** The text-message consent box. `optional` (the card sign-up) leaves it unticked and not required. */
+export const Consent = ({ checked, onChange, optional = false }: { checked: boolean; onChange: (v: boolean) => void; optional?: boolean }) => {
   const { lang } = useLanguage();
   const link = { color: "var(--pink-dark)", textDecoration: "underline" };
   return (
     <label className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
-      <input type="checkbox" required checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />
+      <input type="checkbox" required={!optional} checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />
       {lang === "es" ? (
-        <span>Acepto recibir mensajes de texto de Pigmentarius Hair & Brow Salon sobre mis citas, recompensas y ofertas. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o AYUDA para ayuda. El consentimiento no es condición de compra. Ver <a href="/privacidad" style={link}>Privacidad</a> y <a href="/terminos" style={link}>Términos</a>.</span>
+        <span>{optional && "(Opcional) "}Acepto recibir mensajes de texto de Pigmentarius Hair & Brow Salon sobre mis citas, recompensas y ofertas. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o AYUDA para ayuda. El consentimiento no es condición de compra. Ver <a href="/privacidad" style={link}>Privacidad</a> y <a href="/terminos" style={link}>Términos</a>.</span>
       ) : (
-        <span>I agree to receive text messages from Pigmentarius Hair & Brow Salon about my appointments, rewards and offers. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase. See <a href="/privacidad" style={link}>Privacy</a> and <a href="/terminos" style={link}>Terms</a>.</span>
+        <span>{optional && "(Optional) "}I agree to receive text messages from Pigmentarius Hair & Brow Salon about my appointments, rewards and offers. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase. See <a href="/privacidad" style={link}>Privacy</a> and <a href="/terminos" style={link}>Terms</a>.</span>
       )}
     </label>
   );

@@ -726,6 +726,61 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_cards: {
+        Row: {
+          ask_review: boolean
+          background_color: string
+          brand: string
+          business_name: string
+          card_name: string
+          images: NonNullable<Json>
+          label_color: string
+          locations: NonNullable<Json>
+          lock_text: string
+          logo_has_name: boolean
+          review_url: string
+          terms: string
+          text_color: string
+          updated_at: string
+          website: string
+        }
+        ComputedFields: never
+        Insert: {
+          ask_review?: boolean
+          background_color?: string
+          brand: string
+          business_name?: string
+          card_name?: string
+          images?: NonNullable<Json>
+          label_color?: string
+          locations?: NonNullable<Json>
+          lock_text?: string
+          logo_has_name?: boolean
+          review_url?: string
+          terms?: string
+          text_color?: string
+          updated_at?: string
+          website?: string
+        }
+        Update: {
+          ask_review?: boolean
+          background_color?: string
+          brand?: string
+          business_name?: string
+          card_name?: string
+          images?: NonNullable<Json>
+          label_color?: string
+          locations?: NonNullable<Json>
+          lock_text?: string
+          logo_has_name?: boolean
+          review_url?: string
+          terms?: string
+          text_color?: string
+          updated_at?: string
+          website?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

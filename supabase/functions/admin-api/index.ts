@@ -4,6 +4,8 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { db, json, requireTeam, getSettings, sendSms, flushQueue, createReward, normalizePhone, quietUntil, render, template, fmtDate, fmtTime, fmtValue, serviceName, MARKETING } from '../_shared/sms.ts'
 import { syncWallet as syncGoogle } from '../_shared/wallet.ts'
 import { syncApple } from '../_shared/apple.ts'
+import { getCard } from '../_shared/card.ts'
+import { cardGet, cardImage, cardSave } from './card.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -15,6 +17,25 @@ const days = (n: number) => new Date(Date.now() + n * 86400e3).toISOString()
 async function syncWallet(d: Row, s: Row, clientId: string) {
   await syncGoogle(d, s, clientId)
   await syncApple(d, clientId)
+}
+
+/**
+ * "Pedir reseña" on the Wallet card: after a stamp, ONE text per client, ever, with the card's review link.
+ * Every client is asked the same way, whatever her visit or rating was; sendSms() keeps consent and texting hours.
+ * It takes the place of the 1-5 question for that visit, so she gets one text about it, not two.
+ */
+async function askCardReview(d: Row, s: Row, client: Row, apptId: string) {
+  try {
+    const card = await getCard(d)
+    if (!card.ask_review || !card.review_url) return
+    const { count } = await d.from('sms_messages').select('id', { count: 'exact', head: true })
+      .eq('client_id', client.id).eq('direction', 'out').eq('type', 'card_review')
+    if (count) return
+    const r = await sendSms(d, { client, template: 'card_review', type: 'card_review', settings: s, vars: { review_link: card.review_url } })
+    if (!r.skipped && !r.error) await d.from('appointments').update({ review_request_sent_at: new Date().toISOString() }).eq('id', apptId)
+  } catch (e) {
+    console.warn('card review request skipped', (e as Error).message)
+  }
 }
 
 async function sendConfirmation(d: Row, s: Row, id: string) {
@@ -65,6 +86,7 @@ async function complete(d: Row, s: Row, appt: Row) {
     await sendSms(d, { client, template: 'loyalty', type: 'loyalty', settings: s,
       vars: { value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, c.language) } })
   }
+  await askCardReview(d, s, client, appt.id)
   // Her Wallet cards follow the new stamp count; a failure there never stops the visit.
   await syncWallet(d, s, c.id)
 }
@@ -345,6 +367,14 @@ Deno.serve(async (req) => {
           throw e
         }
       }
+
+      // Wallet card editor (owners only: not in STAFF_ACTIONS).
+      case 'card_get':
+        return ok(await cardGet(d, s, b))
+      case 'card_save':
+        return ok(await cardSave(d, s, b))
+      case 'card_image':
+        return ok(await cardImage(d, s, b))
 
       case 'rotate_tag_key': {
         const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'

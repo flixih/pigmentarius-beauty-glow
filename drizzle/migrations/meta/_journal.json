@@ -36,6 +36,13 @@
       "when": 1798004131480,
       "tag": "0004_apple_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798004673347,
+      "tag": "0005_wallet_card_builder",
+      "breakpoints": true
     }
   ]
 }

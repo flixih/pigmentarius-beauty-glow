@@ -3,6 +3,7 @@ import forgeMod from 'npm:node-forge@1.3.1'
 import { zipSync } from 'npm:fflate@0.8.2'
 import { fmtValue } from '../_shared/sms.ts'
 import { openKey } from '../_shared/apple.ts'
+import { cardLocations, getCard, imageBytes, rgb, SLOTS } from '../_shared/card.ts'
 import { BRANDS, WWDR_G4_PEM } from './brand.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -55,6 +56,7 @@ const siteOrigin = (s: Row) => {
 // deno-lint-ignore no-explicit-any
 export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise<Uint8Array> {
   const brand = BRANDS[p.brand] ?? BRANDS.pigmentarius
+  const card = await getCard(d, p.brand)
   const en = c.language === 'en'
   const origin = siteOrigin(s)
   const goal = s.stamps_for_reward
@@ -66,6 +68,8 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
     ? (en ? `${fmtValue(top.value, top.value_type)} off · code ${top.code}` : `${fmtValue(top.value, top.value_type)} de descuento · código ${top.code}`)
     : (en ? `${prize} off at ${goal} stamps` : `${prize} de descuento al llegar a ${goal} sellos`)
   const booking = s.booking_link || `${origin}/reservar`
+  const locations = cardLocations(card)
+  const org = card.business_name || brand.organization
 
   const pass = {
     formatVersion: 1,
@@ -74,16 +78,20 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
     serialNumber: p.serial,
     authenticationToken: p.auth_token,
     webServiceURL: `${Deno.env.get('SUPABASE_URL')}/functions/v1/apple-wallet/`,
-    organizationName: brand.organization,
-    description: brand.description[en ? 1 : 0],
-    backgroundColor: brand.background,
-    foregroundColor: brand.foreground,
-    labelColor: brand.label,
+    organizationName: card.business_name || brand.organization,
+    description: card.card_name ? (en ? `${card.card_name} stamp card` : `Tarjeta de sellos ${card.card_name}`) : brand.description[en ? 1 : 0],
+    // Shown next to the logo only when the logo does not already spell the name.
+    ...(card.logo_has_name ? {} : { logoText: card.business_name }),
+    backgroundColor: rgb(card.background_color),
+    foregroundColor: rgb(card.text_color),
+    labelColor: rgb(card.label_color),
     sharingProhibited: true,
+    // The card comes up on the lock screen near the salon. Only locations whose coordinates the owner entered.
+    ...(locations.length ? { locations: locations.map((l) => ({ latitude: l.lat, longitude: l.lng, ...(card.lock_text ? { relevantText: card.lock_text } : {}) })) } : {}),
     storeCard: {
       headerFields: [{ key: 'stamps', label: en ? 'STAMPS' : 'SELLOS', value: en ? `${c.stamps} of ${goal}` : `${c.stamps} de ${goal}`,
         changeMessage: en ? 'Your stamps: %@' : 'Tus sellos: %@' }],
-      primaryFields: [{ key: 'name', label: 'CLUB PIGMENTARIUS', value: c.first_name }],
+      primaryFields: [{ key: 'name', label: String(card.card_name || 'Club').toUpperCase(), value: c.first_name }],
       secondaryFields: [{ key: 'reward', label: en ? 'REWARD' : 'RECOMPENSA', value: reward, changeMessage: en ? 'Your reward: %@' : 'Tu recompensa: %@' }],
       backFields: [
         { key: 'how', label: en ? 'How the card works' : 'Cómo funciona la tarjeta',
@@ -91,7 +99,11 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
             ? `Every completed visit earns one stamp. At ${goal} stamps you get ${prize} off. Only the salon team adds stamps: show this card's code at the salon and they scan it.`
             : `Cada visita completada te da un sello. Al llegar a ${goal} sellos recibes ${prize} de descuento. Solo el equipo del salón añade los sellos: enseña el código de esta tarjeta en el salón y ellas lo escanean.` },
         { key: 'book', label: en ? 'Book an appointment' : 'Reservar cita', value: booking },
-        { key: 'salon', label: en ? 'Salon' : 'Salón', value: `${brand.organization}\n${s.salon_address}\n${s.salon_phone}` },
+        { key: 'salon', label: en ? 'Salon' : 'Salón',
+          value: `${org}\n${locations.length ? locations.map((l) => l.address).filter(Boolean).join('\n') || s.salon_address : s.salon_address}\n${s.salon_phone}` },
+        ...(card.website ? [{ key: 'site', label: en ? 'Website' : 'Página web', value: card.website }] : []),
+        ...(card.review_url ? [{ key: 'review', label: en ? 'Leave us a Google review' : 'Déjanos una reseña en Google', value: card.review_url }] : []),
+        ...(card.terms ? [{ key: 'terms', label: en ? 'Terms and conditions' : 'Términos y condiciones', value: card.terms }] : []),
         { key: 'provider', label: en ? 'Card provider' : 'Proveedor de la tarjeta', value: `${i.provider_name}\n${i.provider_address}\n${i.provider_phone}` },
         { key: 'complaints', label: en ? 'Complaints about this card' : 'Quejas sobre esta tarjeta', value: i.provider_email },
       ],
@@ -103,6 +115,17 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
 
   const files: Record<string, Uint8Array> = { 'pass.json': new TextEncoder().encode(JSON.stringify(pass)) }
   for (const [name, data] of Object.entries(brand.images)) files[name] = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))
+  // Images the owner uploaded replace the defaults, a whole slot at a time (logo, icon) or add to them (strip).
+  for (const slot of ['apple_logo', 'apple_icon', 'apple_strip']) {
+    const custom: Record<string, string> = card.images?.[slot] ?? {}
+    const loaded: Record<string, Uint8Array> = {}
+    for (const name of SLOTS[slot]) {
+      const bytes = custom[name] ? await imageBytes(d, custom[name]) : null
+      if (bytes) loaded[name] = bytes
+    }
+    // Only when every density arrived, so a storage hiccup never produces a half-branded card.
+    if (Object.keys(loaded).length === SLOTS[slot].length) Object.assign(files, loaded)
+  }
   const manifest: Record<string, string> = {}
   for (const [name, data] of Object.entries(files)) manifest[name] = await sha1(data)
   const manifestText = JSON.stringify(manifest)
