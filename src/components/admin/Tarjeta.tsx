@@ -2,6 +2,9 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { callFn, fmtValue, Row } from "@/lib/club";
 import defaultLogo from "@/assets/logo-real-640w.webp";
+import stripArt from "@/assets/wallet/strip-art.png.asset.json";
+import googleHero from "@/assets/wallet/google-hero.png.asset.json";
+import googleLogo from "@/assets/wallet/google-logo.png.asset.json";
 import { Field, H, LoadState, oops, ok, useLoad } from "./ui";
 
 type Fit = "contain" | "cover" | "pad";
@@ -9,13 +12,13 @@ type Fit = "contain" | "cover" | "pad";
 const SLOTS: Record<string, { label: string; hint: string; none: string; fit: Fit; files: [string, number, number][] }> = {
   apple_logo: { label: "Logo de Apple", hint: "Mejor un PNG ancho con fondo transparente (hasta 480 × 150).", none: "Usa el logo del salón", fit: "contain",
     files: [["logo.png", 160, 50], ["logo@2x.png", 320, 100], ["logo@3x.png", 480, 150]] },
-  apple_strip: { label: "Imagen de franja de Apple (1125 × 432)", hint: "Una foto real del salón. Se recorta al centro a 1125 × 432.", none: "Sin imagen: color sólido", fit: "cover",
+  apple_strip: { label: "Imagen de franja de Apple (1125 × 432)", hint: "El arte se recorta al centro y los sellos se dibujan encima.", none: "Arte dorado de Pigmentarius", fit: "cover",
     files: [["strip.png", 375, 144], ["strip@2x.png", 750, 288], ["strip@3x.png", 1125, 432]] },
   apple_icon: { label: "Ícono de Apple", hint: "Cuadrado. Sale en los avisos de la tarjeta.", none: "Usa la P rosita", fit: "cover",
     files: [["icon.png", 29, 29], ["icon@2x.png", 58, 58], ["icon@3x.png", 87, 87]] },
   google_logo: { label: "Logo de Google (660 × 660)", hint: "Cuadrado; Google lo muestra dentro de un círculo.", none: "Usa la P rosita", fit: "pad",
     files: [["logo.png", 660, 660]] },
-  google_hero: { label: "Imagen principal de Google (1032 × 336)", hint: "Una foto real del salón. Se recorta al centro a 1032 × 336.", none: "Sin imagen", fit: "cover",
+  google_hero: { label: "Imagen principal de Google (1032 × 336)", hint: "El arte se recorta al centro y los sellos cambian con la clienta.", none: "Arte dorado de Pigmentarius", fit: "cover",
     files: [["hero.png", 1032, 336]] },
 };
 
@@ -48,10 +51,43 @@ function toPng(img: HTMLImageElement, w: number, h: number, fit: Fit, bg: string
 }
 
 const rewardText = (p: Row) => `${fmtValue(Number(p.loyalty_reward_value) || 0, p.loyalty_reward_value_type)} de descuento al llegar a ${p.stamps_for_reward || "…"} sellos`;
+const DEFAULT_IMAGES: Row = { apple_strip: stripArt.url, google_hero: googleHero.url, google_logo: googleLogo.url };
+
+/** SVG twin of the server layout, so the owner sees the same circles the signed/rendered cards receive. */
+function StampCircles({ stamps, goal, google = false }: { stamps: number; goal: number; google?: boolean }) {
+  const w = google ? 1032 : 1125, h = google ? 336 : 432;
+  const rows = goal > 6 ? [Math.ceil(goal / 2), Math.floor(goal / 2)] : [goal];
+  const max = Math.max(...rows);
+  const radius = Math.min(w * 0.82 / max * 0.34, h * (rows.length === 2 ? 0.16 : 0.22));
+  const spacing = Math.min(w * 0.82 / max, radius * 3);
+  let n = 0;
+  const points = rows.flatMap((count, row) => Array.from({ length: count }, (_, i) => ({
+    n: ++n, r: radius, x: w / 2 + (i - (count - 1) / 2) * spacing,
+    y: rows.length === 1 ? h / 2 : h / 2 + (row === 0 ? -1 : 1) * h * 0.20,
+  })));
+  return <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+    {points.map((p) => {
+      const earned = p.n <= stamps, last = p.n === goal, colour = earned ? "#F8EFE4" : "#40102B";
+      return <g key={p.n}>
+        <circle cx={p.x} cy={p.y + p.r * 0.06} r={p.r * 1.06} fill="#40102B" opacity={0.22} />
+        <circle cx={p.x} cy={p.y} r={p.r} fill={earned ? "#D6337F" : "#F8EFE4"} fillOpacity={earned ? 1 : 0.94}
+          stroke={earned ? "none" : "#E0B25A"} strokeWidth={earned ? 0 : Math.max(1.5, p.r * 0.055)} />
+        {last ? <g fill="none" stroke={colour} strokeWidth={Math.max(1.5, p.r * 0.075)} strokeLinecap="round" strokeLinejoin="round">
+          <rect x={p.x - p.r * 0.42} y={p.y - p.r * 0.15} width={p.r * 0.84} height={p.r * 0.58} />
+          <path d={`M ${p.x - p.r * 0.5} ${p.y - p.r * 0.33} H ${p.x + p.r * 0.5} V ${p.y - p.r * 0.15} H ${p.x - p.r * 0.5} Z M ${p.x} ${p.y - p.r * 0.33} V ${p.y + p.r * 0.43}`} />
+          <path d={`M ${p.x} ${p.y - p.r * 0.33} L ${p.x - p.r * 0.27} ${p.y - p.r * 0.58} L ${p.x - p.r * 0.36} ${p.y - p.r * 0.35} Z M ${p.x} ${p.y - p.r * 0.33} L ${p.x + p.r * 0.27} ${p.y - p.r * 0.58} L ${p.x + p.r * 0.36} ${p.y - p.r * 0.35} Z`} />
+        </g> : earned ? <path d={`M ${p.x - p.r * 0.42} ${p.y} L ${p.x - p.r * 0.12} ${p.y + p.r * 0.30} L ${p.x + p.r * 0.45} ${p.y - p.r * 0.32}`}
+          fill="none" stroke="#F8EFE4" strokeWidth={Math.max(2, p.r * 0.11)} strokeLinecap="round" strokeLinejoin="round" />
+          : <text x={p.x} y={p.y} fill="#40102B" fontFamily="DejaVu Sans, Arial, sans-serif" fontWeight={700} fontSize={p.r * 0.95} textAnchor="middle" dominantBaseline="central">{p.n}</text>}
+      </g>;
+    })}
+  </svg>;
+}
 
 /** How the two cards look with what is in the form right now. A sample client, never a real one. */
 function Preview({ c, p, urls, qr }: { c: Row; p: Row; urls: Row; qr: string }) {
-  const stamps = Math.min(3, Number(p.stamps_for_reward) || 0);
+  const goal = Math.max(1, Math.min(20, Number(p.stamps_for_reward) || 1));
+  const stamps = Math.min(3, goal);
   const box = { borderRadius: 14, overflow: "hidden", boxShadow: "0 6px 24px rgba(0,0,0,0.18)", background: c.background_color, color: c.text_color } as const;
   const label = { color: c.label_color, fontSize: 10, letterSpacing: "0.08em", fontWeight: 600 } as const;
   const qrBox = qr && <img src={qr} alt="" width={84} height={84} style={{ background: "#fff", padding: 6, borderRadius: 6 }} />;
@@ -69,13 +105,13 @@ function Preview({ c, p, urls, qr }: { c: Row; p: Row; urls: Row; qr: string }) 
             </span>
             <span className="text-right flex-shrink-0"><span style={label}>SELLOS</span><br /><span style={{ fontSize: 17 }}>{stamps} de {p.stamps_for_reward || "…"}</span></span>
           </div>
-          <div style={{ position: "relative", minHeight: 84, background: urls.apple_strip ? `center / cover url(${urls.apple_strip})` : "transparent" }}>
-            <div style={{ padding: "8px 14px" }}>
-              <span style={label}>{String(c.card_name || "").toUpperCase()}</span><br />
-              <span style={{ fontSize: 30, lineHeight: 1.1, textShadow: urls.apple_strip ? "0 1px 6px rgba(0,0,0,0.5)" : "none" }}>María</span>
-            </div>
+          <div style={{ position: "relative", aspectRatio: "1125 / 432", background: `center / cover url(${urls.apple_strip || stripArt.url})` }}>
+            <StampCircles stamps={stamps} goal={goal} />
           </div>
-          <div style={{ padding: "10px 14px" }}><span style={label}>RECOMPENSA</span><br /><span style={{ fontSize: 14 }}>{rewardText(p)}</span></div>
+          <div className="grid grid-cols-2 gap-3" style={{ padding: "10px 14px" }}>
+            <div><span style={label}>{String(c.card_name || "").toUpperCase()}</span><br /><span style={{ fontSize: 18 }}>María</span></div>
+            <div><span style={label}>RECOMPENSA</span><br /><span style={{ fontSize: 14 }}>{rewardText(p)}</span></div>
+          </div>
           <div className="flex flex-col items-center gap-1" style={{ padding: "8px 14px 16px" }}>{qrBox}<span style={{ fontSize: 11 }}>Enséñala en el salón</span></div>
         </div>
       </figure>
@@ -83,7 +119,7 @@ function Preview({ c, p, urls, qr }: { c: Row; p: Row; urls: Row; qr: string }) 
         <figcaption className="club-label">Google Wallet</figcaption>
         <div style={box}>
           <div className="flex items-center gap-3" style={{ padding: "14px 16px" }}>
-            <img src={urls.google_logo || "/apple-touch-icon.png"} alt="" width={36} height={36} style={{ borderRadius: "50%", background: "#fff", objectFit: "cover" }} />
+            <img src={urls.google_logo || googleLogo.url} alt="" width={36} height={36} style={{ borderRadius: "50%", objectFit: "cover" }} />
             <span className="truncate" style={{ fontSize: 15 }}>{c.business_name}</span>
           </div>
           <div style={{ padding: "0 16px 10px" }}>
@@ -94,7 +130,10 @@ function Preview({ c, p, urls, qr }: { c: Row; p: Row; urls: Row; qr: string }) 
             </div>
           </div>
           <div className="flex flex-col items-center gap-1" style={{ padding: "8px 16px 14px" }}>{qrBox}<span style={{ fontSize: 11 }}>Mi tarjeta</span></div>
-          {urls.google_hero && <img src={urls.google_hero} alt="" style={{ display: "block", width: "100%", aspectRatio: "1032 / 336", objectFit: "cover" }} />}
+          <div style={{ position: "relative", aspectRatio: "1032 / 336" }}>
+            <img src={urls.google_hero || googleHero.url} alt="" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+            <StampCircles stamps={stamps} goal={goal} google />
+          </div>
         </div>
         <p className="text-xs mt-2" style={{ color: "var(--ink-light)" }}>Google elige el color del texto y siempre muestra el nombre del negocio junto al logo.</p>
       </figure>
@@ -102,13 +141,14 @@ function Preview({ c, p, urls, qr }: { c: Row; p: Row; urls: Row; qr: string }) 
   );
 }
 
-function ImageSlot({ slot, url, bg, busy, onPick, onRemove }: { slot: string; url: string | null; bg: string; busy: boolean; onPick: (f: File) => void; onRemove: () => void }) {
+function ImageSlot({ slot, url, defaultUrl, bg, busy, onPick, onRemove }: { slot: string; url: string | null; defaultUrl?: string; bg: string; busy: boolean; onPick: (f: File) => void; onRemove: () => void }) {
   const spec = SLOTS[slot];
+  const shown = url || defaultUrl;
   const input = useRef<HTMLInputElement>(null);
   return (
     <div className="flex flex-wrap items-center gap-3 py-3" style={{ borderTop: "1px solid hsl(var(--border))" }}>
       <div className="flex items-center justify-center flex-shrink-0" style={{ width: 96, height: 56, borderRadius: 6, background: bg, overflow: "hidden" }}>
-        {url ? <img src={url} alt="" style={{ maxWidth: "100%", maxHeight: "100%" }} /> : <span style={{ color: "#fff", opacity: 0.7, fontSize: 11 }}>Actual</span>}
+        {shown ? <img src={shown} alt="" style={{ maxWidth: "100%", maxHeight: "100%" }} /> : <span style={{ color: "#fff", opacity: 0.7, fontSize: 11 }}>Actual</span>}
       </div>
       <div className="min-w-0" style={{ flex: "1 1 200px" }}>
         <p style={{ color: "var(--ink)" }}>{spec.label}</p>
@@ -263,9 +303,9 @@ export default function Tarjeta() {
           </div>
           <div>
             <p className="club-label mt-2">Imágenes</p>
-            <p className="text-xs mb-1" style={{ color: "var(--ink-light)" }}>Cada imagen se guarda al subirla. Usa solo tu logo y fotos reales del salón.</p>
+            <p className="text-xs mb-1" style={{ color: "var(--ink-light)" }}>Cada imagen se guarda al subirla. Usa solo tu logo, fotos reales del salón o arte decorativo autorizado.</p>
             {Object.keys(SLOTS).map((slot) => (
-              <ImageSlot key={slot} slot={slot} url={urls[slot] ?? null} bg={c.background_color} busy={busy === slot}
+              <ImageSlot key={slot} slot={slot} url={urls[slot] ?? null} defaultUrl={DEFAULT_IMAGES[slot]} bg={c.background_color} busy={busy === slot}
                 onPick={(f) => image(slot, f)} onRemove={() => image(slot, null)} />
             ))}
           </div>

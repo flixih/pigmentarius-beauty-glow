@@ -52,6 +52,13 @@ export const slotUrl = (card: Row, slot: string): string | null => {
   return files?.[name] ? imageUrl(files[name]) : null
 }
 
+/** Count + design version make every rendered Google hero immutable and cache-safe. */
+export const cardArtVersion = (card: Row) => String(card.updated_at ?? card.images?.google_hero?.['hero.png'] ?? 'gold-line-v1')
+export const stampArtUrl = (card: Row, stamps: number, goal: number) => {
+  const q = new URLSearchParams({ brand: String(card.brand ?? DEFAULT_BRAND), stamps: String(stamps), goal: String(goal), v: cardArtVersion(card) })
+  return `${Deno.env.get('SUPABASE_URL')}/functions/v1/club-public/stamp-art?${q}`
+}
+
 const cache = new Map<string, Uint8Array>()
 /** Bytes of a stored card image. Paths carry their upload time, so a path never changes content. */
 export async function imageBytes(d: DB, path: string): Promise<Uint8Array | null> {

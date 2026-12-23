@@ -5,7 +5,8 @@ import { z } from 'npm:zod@3'
 import { db, json, getSettings, sendSms, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
 import { walletOn, walletSaveUrl } from '../_shared/wallet.ts'
 import { appleOn } from '../_shared/apple.ts'
-import { imageBytes, validImagePath } from '../_shared/card.ts'
+import { getCard, imageBytes, validImagePath } from '../_shared/card.ts'
+import { renderStampPng } from '../_shared/stamp-art.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -34,6 +35,12 @@ const Booking = z.object({
   preferred_window: z.enum(['morning', 'midday', 'afternoon']),
 })
 const Intake = z.object({ answers: z.record(z.unknown()), submit: z.boolean().optional() })
+const StampArtQuery = z.object({
+  brand: z.string().regex(/^[a-z0-9_-]{1,40}$/).default('pigmentarius'),
+  stamps: z.coerce.number().int().min(0).max(20),
+  goal: z.coerce.number().int().min(1).max(20),
+  v: z.string().max(200).default('gold-line-v1'),
+})
 const WINDOW: Record<string, string> = { morning: 'mañana', midday: 'mediodía', afternoon: 'tarde' }
 const TOKEN = /^[A-Za-z0-9_-]{8,32}$/
 
@@ -56,6 +63,16 @@ Deno.serve(async (req) => {
     // Wallet card images (logos and artwork the owner uploaded, never client data): the bucket is private, this is their public address.
     if (req.method === 'GET') {
       const url = new URL(req.url)
+      if (/\/stamp-art\/?$/.test(url.pathname)) {
+        const q = StampArtQuery.safeParse(Object.fromEntries(url.searchParams))
+        if (!q.success) return bad(q.error.flatten().fieldErrors)
+        const card = await getCard(d, q.data.brand)
+        const customPath = card.images?.google_hero?.['hero.png']
+        const custom = customPath ? await imageBytes(d, customPath) : null
+        const bytes = await renderStampPng(1032, 336, q.data.stamps, q.data.goal, custom, `${q.data.v}:${customPath ?? 'default'}`)
+        if (!bytes) return bad('art_unavailable', 503)
+        return new Response(bytes, { headers: { ...corsHeaders, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } })
+      }
       const path = url.searchParams.get('p') ?? ''
       if (!/\/card-image\/?$/.test(url.pathname) || !validImagePath(path)) return bad('not_found', 404)
       const bytes = await imageBytes(d, path)

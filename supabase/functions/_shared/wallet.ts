@@ -2,7 +2,8 @@
 // Optional: without GOOGLE_WALLET_ISSUER_ID and GOOGLE_WALLET_SERVICE_ACCOUNT_JSON nothing here runs,
 // and a failure never reaches the caller (a stamp must never wait on Google).
 import { fmtValue } from './sms.ts'
-import { getCard, slotUrl } from './card.ts'
+import { getCard, slotUrl, stampArtUrl } from './card.ts'
+import { DEFAULT_GOOGLE_LOGO_URL } from './stamp-art.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -44,16 +45,15 @@ const objectId = (cfg: Cfg, clientId: string) => `${cfg.issuer}.card-${clientId}
 
 /** The loyalty class (the program): everything that is the same on every card, from the saved card design. */
 function classOf(cfg: Cfg, s: Row, card: Row) {
-  const origin = siteOrigin(s)
-  const logo = slotUrl(card, 'google_logo') ?? `${origin}/apple-touch-icon.png`
-  const hero = slotUrl(card, 'google_hero')
+  const logo = slotUrl(card, 'google_logo') ?? DEFAULT_GOOGLE_LOGO_URL
+  const hero = stampArtUrl(card, 0, Number(s.stamps_for_reward) || 5)
   const uris: Row[] = []
   if (card.website) uris.push({ id: 'site', uri: card.website, description: 'Página web' })
   if (card.review_url) uris.push({ id: 'review', uri: card.review_url, description: 'Déjanos una reseña en Google' })
   return {
     id: classId(cfg), issuerName: card.business_name, programName: card.card_name,
     programLogo: { sourceUri: { uri: logo }, contentDescription: { defaultValue: { language: 'es', value: card.business_name } } },
-    heroImage: hero ? { sourceUri: { uri: hero }, contentDescription: { defaultValue: { language: 'es', value: card.card_name } } } : null,
+    heroImage: { sourceUri: { uri: hero }, contentDescription: { defaultValue: { language: 'es', value: card.card_name } } },
     hexBackgroundColor: card.background_color, countryCode: 'PR', reviewStatus: 'UNDER_REVIEW',
     multipleDevicesAndHoldersAllowedStatus: 'ONE_USER_ALL_DEVICES',
     textModulesData: card.terms ? [{ id: 'terms', header: 'Términos y condiciones', body: card.terms }] : [],
@@ -67,6 +67,7 @@ async function objectOf(d: any, cfg: Cfg, s: Row, c: Row) {
   const origin = siteOrigin(s)
   const en = c.language === 'en'
   const card = `${origin}/t/${c.card_token}`
+  const design = await getCard(d)
   const { data: rw } = await d.from('rewards').select('code, value, value_type, expires_at')
     .eq('client_id', c.id).is('redeemed_at', null).or(`expires_at.is.null,expires_at.gt."${new Date().toISOString()}"`).order('expires_at').limit(1)
   const top = rw?.[0]
@@ -78,6 +79,8 @@ async function objectOf(d: any, cfg: Cfg, s: Row, c: Row) {
     id: objectId(cfg, c.id), classId: classId(cfg), state: 'ACTIVE',
     accountId: c.referral_code || c.id, accountName: c.first_name,
     loyaltyPoints: { label: en ? 'Stamps' : 'Sellos', balance: { string: `${c.stamps} / ${s.stamps_for_reward}` } },
+    heroImage: { sourceUri: { uri: stampArtUrl(design, Number(c.stamps) || 0, Number(s.stamps_for_reward) || 5) },
+      contentDescription: { defaultValue: { language: en ? 'en' : 'es', value: design.card_name } } },
     barcode: { type: 'QR_CODE', value: card, alternateText: en ? 'My card' : 'Mi tarjeta' },
     textModulesData: [{ id: 'reward', header: en ? 'Reward' : 'Recompensa', body: reward }],
     linksModuleData: { uris: [
@@ -108,7 +111,7 @@ async function patchObject(token: string, obj: Row) {
     method: 'PATCH', signal: AbortSignal.timeout(4000),
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      accountName: obj.accountName, loyaltyPoints: obj.loyaltyPoints, barcode: obj.barcode,
+      accountName: obj.accountName, loyaltyPoints: obj.loyaltyPoints, heroImage: obj.heroImage, barcode: obj.barcode,
       textModulesData: obj.textModulesData, linksModuleData: obj.linksModuleData,
     }),
   })

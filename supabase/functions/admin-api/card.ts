@@ -77,7 +77,8 @@ export async function cardSave(d: Row, s: Row, b: Row) {
     settings = up.data
   }
   await syncAppleAll(d, brand)
-  await syncWalletAll(d, settings, programChanged)
+  // Each object carries its own count-rendered hero, so its art version must refresh too.
+  await syncWalletAll(d, settings, true)
   return cardGet(d, settings, { brand })
 }
 
@@ -113,6 +114,6 @@ export async function cardImage(d: Row, s: Row, b: Row) {
   if (error) throw new Error(error.message)
   if (old.length) await d.storage.from(BUCKET).remove(old).catch(() => null)
   await syncAppleAll(d, brand)
-  await syncWalletAll(d, s, false)
+  await syncWalletAll(d, s, true)
   return cardGet(d, s, { brand })
 }

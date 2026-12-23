@@ -3,7 +3,8 @@ import forgeMod from 'npm:node-forge@1.3.1'
 import { zipSync } from 'npm:fflate@0.8.2'
 import { fmtValue } from '../_shared/sms.ts'
 import { openKey } from '../_shared/apple.ts'
-import { cardLocations, getCard, imageBytes, rgb, SLOTS } from '../_shared/card.ts'
+import { cardArtVersion, cardLocations, getCard, imageBytes, rgb, SLOTS } from '../_shared/card.ts'
+import { appleStampStrips } from '../_shared/stamp-art.ts'
 import { BRANDS, WWDR_G4_PEM } from './brand.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -91,8 +92,10 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
     storeCard: {
       headerFields: [{ key: 'stamps', label: en ? 'STAMPS' : 'SELLOS', value: en ? `${c.stamps} of ${goal}` : `${c.stamps} de ${goal}`,
         changeMessage: en ? 'Your stamps: %@' : 'Tus sellos: %@' }],
-      primaryFields: [{ key: 'name', label: String(card.card_name || 'Club').toUpperCase(), value: c.first_name }],
-      secondaryFields: [{ key: 'reward', label: en ? 'REWARD' : 'RECOMPENSA', value: reward, changeMessage: en ? 'Your reward: %@' : 'Tu recompensa: %@' }],
+      secondaryFields: [
+        { key: 'name', label: String(card.card_name || 'Club').toUpperCase(), value: c.first_name },
+        { key: 'reward', label: en ? 'REWARD' : 'RECOMPENSA', value: reward, changeMessage: en ? 'Your reward: %@' : 'Tu recompensa: %@' },
+      ],
       backFields: [
         { key: 'how', label: en ? 'How the card works' : 'Cómo funciona la tarjeta',
           value: en
@@ -115,8 +118,8 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
 
   const files: Record<string, Uint8Array> = { 'pass.json': new TextEncoder().encode(JSON.stringify(pass)) }
   for (const [name, data] of Object.entries(brand.images)) files[name] = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))
-  // Images the owner uploaded replace the defaults, a whole slot at a time (logo, icon) or add to them (strip).
-  for (const slot of ['apple_logo', 'apple_icon', 'apple_strip']) {
+  // Images the owner uploaded replace the default logo and icon, a whole slot at a time.
+  for (const slot of ['apple_logo', 'apple_icon']) {
     const custom: Record<string, string> = card.images?.[slot] ?? {}
     const loaded: Record<string, Uint8Array> = {}
     for (const name of SLOTS[slot]) {
@@ -126,6 +129,11 @@ export async function buildPass(d: any, i: Row, p: Row, c: Row, s: Row): Promise
     // Only when every density arrived, so a storage hiccup never produces a half-branded card.
     if (Object.keys(loaded).length === SLOTS[slot].length) Object.assign(files, loaded)
   }
+  // The strip is unique to the stamp count. The owner's replacement is its base art; the default is the gold line art.
+  const customStrip = card.images?.apple_strip?.['strip@3x.png']
+  const stripSource = customStrip ? await imageBytes(d, customStrip) : null
+  const strips = await appleStampStrips(Number(c.stamps) || 0, goal, stripSource, `${cardArtVersion(card)}:${customStrip ?? 'default'}`)
+  if (strips) Object.assign(files, strips)
   const manifest: Record<string, string> = {}
   for (const [name, data] of Object.entries(files)) manifest[name] = await sha1(data)
   const manifestText = JSON.stringify(manifest)
