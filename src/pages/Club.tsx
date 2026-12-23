@@ -1,4 +1,4 @@
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { withQuery } from "@/lib/query";
@@ -7,8 +7,10 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { ClubShell, PrefPicker, Consent, Done, FieldError, useShowResult } from "@/components/club/ClubShell";
 import { callFn, Row, phoneOk, errorField } from "@/lib/club";
 import { FACTS } from "@/lib/home-content";
-import StampCard from "@/components/club/StampCard";
+import WalletButtons from "@/components/club/WalletButtons";
 import { getAttribution, saveCardToken } from "@/lib/attribution";
+
+const REQ_KEY = "pig_card_req";
 
 const Club = () => {
   const { lang } = useLanguage();
@@ -16,8 +18,29 @@ const Club = () => {
   usePageMeta("Club Pigmentarius | Sellos y recompensas", "Únete al Club Pigmentarius: un sello por visita, recompensas y recordatorios de tus citas por texto.", "/club");
   const [f, setF] = useState({ name: "", phone: "", email: "", language: lang as string, pref: "depends", month: "", consent: false, website: "", openings: false });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<Row | null>(null);
-  const welcome = useShowResult<HTMLParagraphElement>(!!done?.card_token);
+  // The request left for the team to approve. Its secret stays on this phone so the page can come back to it.
+  const [req, setReq] = useState(() => { try { return localStorage.getItem(REQ_KEY) || ""; } catch { return ""; } });
+  const [ready, setReady] = useState<Row | null>(null);
+  const [rejected, setRejected] = useState(false);
+  const forget = () => { try { localStorage.removeItem(REQ_KEY); } catch { /* private mode */ } };
+  // Asks every 3 seconds while she waits; react-query pauses it while the tab is hidden and asks again when it is back.
+  const { data: status } = useQuery({
+    queryKey: ["card-request", req],
+    queryFn: () => callFn("club-public", { action: "request_status", request: req }),
+    enabled: !!req && !ready && !rejected,
+    refetchInterval: 3000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+  useEffect(() => {
+    if (!status?.state || status.state === "pending") return;
+    forget();
+    if (status.state === "approved" && status.card_token) { saveCardToken(status.card_token); setReady(status); }
+    else if (status.state === "rejected") setRejected(true);
+    else setReq(""); // expired: back to the form
+  }, [status]);
+  const result = useShowResult<HTMLParagraphElement>(!!req || !!ready);
   // An invitation link (/club?ref=CODE), or one opened earlier on this phone.
   const [attr] = useState(getAttribution);
   const ref = new URLSearchParams(window.location.search).get("ref") || attr?.ref || "";
@@ -46,8 +69,9 @@ const Club = () => {
         action: "signup", ref, attribution: attr, wants_openings: f.openings, name: f.name, phone: f.phone, language: f.language, wants_conversation: f.pref,
         birthday_month: f.month ? Number(f.month) : null, consent: f.consent, website: f.website, email: f.email.trim(),
       });
-      if (r.card_token) saveCardToken(r.card_token);
-      setDone(r);
+      if (!r.request) throw new Error("no_request");
+      try { localStorage.setItem(REQ_KEY, r.request); } catch { /* private mode: the page still waits while it stays open */ }
+      setReq(r.request);
     } catch (e2) {
       if (errorField(e2) === "phone") { setPhoneErr(phoneMsg); phoneRef.current?.focus(); }
       else setErr(es ? "No pudimos registrarte. Intenta de nuevo o llámanos." : "We couldn't sign you up. Try again or call us.");
@@ -60,29 +84,26 @@ const Club = () => {
   return (
     <ClubShell eyebrow="Pigmentarius Hair & Brow Salon" title="Club" accent="Pigmentarius"
       intro={es ? "Cada visita te da un sello. Junta tus sellos y gana recompensas. Si aceptas mensajes de texto, también recibes un regalo en tu mes de cumpleaños y recordatorios de tus citas." : "Every visit earns a stamp. Collect stamps for rewards. If you accept text messages, you also get a birthday-month treat and appointment reminders."}>
-      {done ? (
-done.card_token ? (
-          <div className="space-y-6" role="status">
-            <p ref={welcome} tabIndex={-1} className="font-serif text-3xl outline-none" style={{ color: "var(--ink)" }}>{es ? "¡Bienvenida al Club!" : "Welcome to the Club!"}</p>
-            <StampCard name={done.first_name} stamps={0} total={done.stamps_goal} lang={lang} />
-            <p style={{ color: "var(--ink-mid)" }}>{done.texted
-              ? (es ? "Esta es tu tarjeta. También te la enviamos por texto." : "This is your card. We also sent it to you by text.")
-              : (es ? "Esta es tu tarjeta. Ábrela y guárdala en tu teléfono para no perderla." : "This is your card. Open it and save it to your phone so you don't lose it.")}</p>
-            <Link to={`/t/${done.card_token}`} className="club-btn w-full">{es ? "Abrir mi tarjeta" : "Open my card"}</Link>
-            <Link to="/reservar" className="club-btn club-btn-ghost w-full">{es ? "Reservar mi próxima cita" : "Book my next visit"}</Link>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {done.texted ? (
-              <Done title={es ? "¡Bienvenida al Club!" : "Welcome to the Club!"} text={es ? "Te enviamos el enlace de tu tarjeta por texto." : "We sent your card link by text."} />
-            ) : (
-              // This number already has a card and does not receive texts: the card is never shown to whoever types the number.
-              <Done title={es ? "Ese número ya tiene tarjeta" : "That number already has a card"}
-                text={es ? "Por seguridad no la mostramos aquí. Abre el enlace de tu tarjeta en tu teléfono, o pídela al equipo en tu próxima visita o llamando al salón." : "For your safety we don't show it here. Open your card link on your phone, or ask the team for it at your next visit or by calling the salon."} />
-            )}
-            <Link to="/reservar" className="club-btn club-btn-ghost w-full">{es ? "Reservar mi próxima cita" : "Book my next visit"}</Link>
-          </div>
-        )
+      {ready ? (
+        <div className="space-y-6" role="status">
+          <p ref={result} tabIndex={-1} className="font-serif text-3xl outline-none" style={{ color: "var(--ink)" }}>
+            {es ? `¡Tu tarjeta está lista, ${ready.first_name}!` : `Your card is ready, ${ready.first_name}!`}
+          </p>
+          <WalletButtons token={ready.card_token} apple={!!ready.apple} google={!!ready.wallet} />
+          <Link to={`/t/${ready.card_token}`} className="club-btn club-btn-big w-full">{es ? "Abrir mi tarjeta" : "Open my card"}</Link>
+          <Link to="/reservar" className="club-btn club-btn-ghost w-full">{es ? "Reservar mi próxima cita" : "Book my next visit"}</Link>
+        </div>
+      ) : rejected ? (
+        <Done title={es ? "Lo sentimos" : "We're sorry"}
+          text={es ? "No pudimos aprobar tu tarjeta. Pregunta en recepción." : "We couldn't approve your card. Please ask at the front desk."} />
+      ) : req ? (
+        <div className="club-card text-center py-10" role="status">
+          <p ref={result} tabIndex={-1} className="font-serif text-3xl mb-3 outline-none" style={{ color: "var(--ink)" }}>{es ? "Casi lista" : "Almost ready"}</p>
+          <p style={{ color: "var(--ink-mid)" }}>
+            {es ? "Enséñale esta pantalla a la recepción para que aprueben tu tarjeta. Esta página se actualiza sola." : "Show this screen at the front desk so they can approve your card. This page updates by itself."}
+          </p>
+          <div className="club-spinner mx-auto mt-8" aria-hidden="true" />
+        </div>
       ) : (
         <form onSubmit={submit} className="space-y-6">
           {invited?.valid && <p className="text-sm" style={{ color: "var(--ink-mid)" }}>{es ? "Te invitó una clienta del Club." : "A Club member invited you."}</p>}

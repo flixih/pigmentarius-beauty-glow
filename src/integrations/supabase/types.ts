@@ -243,6 +243,88 @@ export type Database = {
           },
         ]
       }
+      card_requests: {
+        Row: {
+          attribution: Json | null
+          birthday_month: number | null
+          client_id: string | null
+          consent: boolean | null
+          created_at: string | null
+          decided_at: string | null
+          decided_by: string | null
+          email: string | null
+          existing_client_id: string | null
+          first_name: string | null
+          id: string
+          language: string | null
+          last_name: string | null
+          phone: string
+          ref: string | null
+          secret: string
+          status: string
+          wants_conversation: string | null
+          wants_openings: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          attribution?: Json | null
+          birthday_month?: number | null
+          client_id?: string | null
+          consent?: boolean | null
+          created_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string | null
+          existing_client_id?: string | null
+          first_name?: string | null
+          id?: string
+          language?: string | null
+          last_name?: string | null
+          phone: string
+          ref?: string | null
+          secret: string
+          status?: string
+          wants_conversation?: string | null
+          wants_openings?: boolean | null
+        }
+        Update: {
+          attribution?: Json | null
+          birthday_month?: number | null
+          client_id?: string | null
+          consent?: boolean | null
+          created_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string | null
+          existing_client_id?: string | null
+          first_name?: string | null
+          id?: string
+          language?: string | null
+          last_name?: string | null
+          phone?: string
+          ref?: string | null
+          secret?: string
+          status?: string
+          wants_conversation?: string | null
+          wants_openings?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_requests_existing_client_id_fkey"
+            columns: ["existing_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           client_id: string

@@ -1,8 +1,8 @@
-// The only public door: club sign-ups, booking requests, the stamp card and salon check-ins.
+// The only public door: club card requests, booking requests, the stamp card and salon check-ins.
 // It never returns a phone, last name or notes.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3'
-import { db, json, getSettings, sendSms, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
+import { db, json, getSettings, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
 import { walletOn, walletSaveUrl } from '../_shared/wallet.ts'
 import { appleOn } from '../_shared/apple.ts'
 import { getCard, imageBytes, validImagePath } from '../_shared/card.ts'
@@ -174,6 +174,22 @@ Deno.serve(async (req) => {
       return ok({ ok: true })
     }
 
+    // The waiting screen on /club: only whoever holds the request's secret learns the outcome, and the card
+    // token is handed over only after the team approved it.
+    if (b.action === 'request_status') {
+      const secret = String(b.request ?? '')
+      if (!/^[a-f0-9]{32,96}$/.test(secret)) return ok({ state: 'expired' })
+      const { data: r } = await d.from('card_requests').select('status, client_id, created_at').eq('secret', secret).maybeSingle()
+      if (!r || r.status === 'expired') return ok({ state: 'expired' })
+      if (r.status === 'rejected') return ok({ state: 'rejected' })
+      if (r.status === 'pending') {
+        return ok({ state: Date.now() - new Date(r.created_at).getTime() > 12 * 3600e3 ? 'expired' : 'pending' })
+      }
+      const { data: c } = r.client_id ? await d.from('clients').select('first_name, card_token').eq('id', r.client_id).maybeSingle() : { data: null }
+      if (!c?.card_token) return ok({ state: 'pending' })
+      return ok({ state: 'approved', card_token: c.card_token, first_name: c.first_name, wallet: walletOn(), apple: await appleOn(d) })
+    }
+
     if (b.action !== 'signup' && b.action !== 'booking') return bad('Unknown action')
 
     const parsed = (b.action === 'signup' ? Signup : Booking).safeParse(b)
@@ -188,40 +204,45 @@ Deno.serve(async (req) => {
     const attr = attribution(p.attribution)
 
     const { data: existing } = await d.from('clients').select('*').eq('phone', phone).maybeSingle()
+
+    // /club never creates a client and never texts the card: it leaves a request that the team approves in the salon.
+    // The answer is the same whether or not the phone is already a client.
+    if (b.action === 'signup') {
+      const consent = p.consent === true
+      const row = {
+        first_name: first, last_name: rest.join(' '), phone, email: p.email ? p.email.toLowerCase() : null,
+        language: p.language, wants_conversation: p.wants_conversation, birthday_month: p.birthday_month ?? null,
+        consent, wants_openings: !!p.wants_openings && consent, // an open-spot notice is a text, so it needs the texts box
+        ref: refCode(p.ref) || refCode(attr?.ref) || null, attribution: attr, existing_client_id: existing?.id ?? null,
+      }
+      // The same phone asking again within 30 minutes keeps its one request.
+      const { data: open } = await d.from('card_requests').select('id, secret').eq('phone', phone).eq('status', 'pending')
+        .gte('created_at', new Date(Date.now() - 30 * 60e3).toISOString()).order('created_at', { ascending: false }).limit(1)
+      if (open?.[0]) {
+        const { error } = await d.from('card_requests').update(row).eq('id', open[0].id).eq('status', 'pending')
+        if (error) throw new Error(error.message)
+        return ok({ ok: true, request: open[0].secret })
+      }
+      const secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, '0')).join('')
+      const { error } = await d.from('card_requests').insert({ ...row, secret })
+      if (error) throw new Error(error.message)
+      return ok({ ok: true, request: secret })
+    }
+
     const wasIn = !!existing?.sms_opt_in && !existing?.sms_opted_out_at
-    const consent = b.action === 'booking' || p.consent === true
-    /** Her card link by text, at most once a day. Only reaches her own phone, and only if she accepts texts. */
-    const textCard = async (c: Row) => {
-      const { count } = await d.from('sms_messages').select('id', { count: 'exact', head: true }).eq('client_id', c.id)
-        .eq('direction', 'out').in('type', ['card', 'welcome']).gte('created_at', new Date(Date.now() - 86400e3).toISOString())
-      if (!count) await sendSms(d, { client: c, template: 'card_link', type: 'card', settings: s })
-    }
-
-    // A phone that is already a client and did not tick the texts box: never a second client, nothing in her record
-    // changes, and her card is never shown here (anyone could type her number).
-    if (b.action === 'signup' && existing && !consent) {
-      if (wasIn) await textCard(existing)
-      return ok({ ok: true, existing: true, texted: wasIn })
-    }
-
     const fields = {
       first_name: first, last_name: rest.join(' '), language: p.language, wants_conversation: p.wants_conversation,
-      ...(consent ? { sms_opt_in: true, sms_opted_out_at: null, ...(wasIn ? {} : { sms_opt_in_at: now }) } : {}),
-      ...(p.birthday_month ? { birthday_month: p.birthday_month } : {}),
-      // "Avísame si se abre un espacio" is a text, so it needs the texts box too.
-      ...(p.wants_openings && consent ? { wants_openings: true } : {}),
+      sms_opt_in: true, sms_opted_out_at: null, ...(wasIn ? {} : { sms_opt_in_at: now }),
     }
     let res
     if (existing) {
-      // Typing a number on the sign-up page never renames the client who owns it.
-      const { first_name: _f, last_name: _l, ...rest2 } = fields
-      res = await d.from('clients').update(b.action === 'signup' ? rest2 : fields).eq('id', existing.id).select().single()
+      res = await d.from('clients').update(fields).eq('id', existing.id).select().single()
     } else {
-      // Referral, email and where she came from are written once, only when the client is new.
+      // Referral and where she came from are written once, only when the client is new.
       const code = refCode(p.ref) || refCode(attr?.ref)
       const referrer = code ? (await d.from('clients').select('id').eq('referral_code', code).maybeSingle()).data : null
       res = await d.from('clients').insert({
-        ...fields, phone, ...(p.email ? { email: p.email.toLowerCase() } : {}),
+        ...fields, phone,
         source: referrer ? 'referral' : 'website', referred_by: referrer?.id ?? null,
         acq_source: attr?.source || (referrer ? 'referral' : null), acq_medium: attr?.medium || null,
         acq_campaign: attr?.campaign || null, acq_landing: attr?.landing || null,
@@ -229,19 +250,6 @@ Deno.serve(async (req) => {
     }
     if (res.error) throw new Error(res.error.message)
     const client = res.data
-
-    if (b.action === 'signup') {
-      if (!existing) {
-        // sendSms() does nothing when she did not accept texts.
-        await sendSms(d, { client, template: 'welcome', type: 'welcome', settings: s })
-        return ok({ ok: true, card_token: client.card_token, first_name: client.first_name, stamps_goal: s.stamps_for_reward, texted: consent })
-      }
-      // A phone that is already a client never gets her card on screen (anyone could type her number):
-      // the link goes to her phone instead, at most once a day.
-      if (!wasIn) await sendSms(d, { client, template: 'welcome', type: 'welcome', settings: s })
-      else await textCard(client)
-      return ok({ ok: true, existing: true, texted: true })
-    }
 
     const today = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10)
     if (p.preferred_date < today) return bad({ preferred_date: ['past'] })

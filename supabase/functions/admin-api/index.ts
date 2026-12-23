@@ -11,7 +11,7 @@ import { cardGet, cardImage, cardSave } from './card.ts'
 type Row = Record<string, any>
 const STATUSES = ['requested', 'confirmed', 'cancelled', 'rescheduling', 'arrived', 'completed', 'no_show']
 const STAFF_ACTIONS = new Set(['create_client', 'save_appointment', 'set_status', 'manual_stamp', 'checkin_approve', 'checkin_reject',
-  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context', 'card_lookup'])
+  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context', 'card_lookup', 'card_request_approve', 'card_request_reject'])
 const days = (n: number) => new Date(Date.now() + n * 86400e3).toISOString()
 /** Her Google Wallet and Apple Wallet cards follow every stamp or reward change. Neither can fail the caller. */
 async function syncWallet(d: Row, s: Row, clientId: string) {
@@ -364,6 +364,65 @@ Deno.serve(async (req) => {
           return ok({ ok: true })
         } catch (e) {
           await d.from('checkins').update({ status: 'pending', decided_at: null }).eq('id', ck.id)
+          throw e
+        }
+      }
+
+      // A Club card exists only once the team approves the request in the salon. No text is ever sent for it.
+      case 'card_request_reject': {
+        if (typeof b.id !== 'string') throw new Error('Falta la solicitud')
+        const { data } = await d.from('card_requests').update({ status: 'rejected', decided_at: new Date().toISOString(), decided_by: me.user.email })
+          .eq('id', b.id).eq('status', 'pending').select('id')
+        if (!data?.length) throw new Error('Esa solicitud ya fue decidida')
+        return ok({ ok: true })
+      }
+
+      case 'card_request_approve': {
+        if (typeof b.id !== 'string') throw new Error('Falta la solicitud')
+        // Claim it first so two taps can never create two clients.
+        const { data: claimed } = await d.from('card_requests').update({ status: 'approved', decided_at: new Date().toISOString(), decided_by: me.user.email })
+          .eq('id', b.id).eq('status', 'pending').gte('created_at', new Date(Date.now() - 12 * 3600e3).toISOString()).select()
+        const rq = claimed?.[0]
+        if (!rq) throw new Error('Esa solicitud ya fue decidida o venció')
+        try {
+          const byPhone = async () => (await d.from('clients').select('*').eq('phone', rq.phone).maybeSingle()).data
+          let client: Row | null = rq.existing_client_id
+            ? (await d.from('clients').select('*').eq('id', rq.existing_client_id).maybeSingle()).data : null
+          if (!client) client = await byPhone()
+          const optIn = (c: Row | null) => ({
+            sms_opt_in: true, sms_opted_out_at: null,
+            ...(c?.sms_opt_in && !c?.sms_opted_out_at ? {} : { sms_opt_in_at: new Date().toISOString() }),
+            ...(rq.wants_openings ? { wants_openings: true } : {}),
+          })
+          if (!client) {
+            // Referral, email and where she came from are written once, only when the client is new.
+            const attr: Row | null = rq.attribution
+            const referrer = rq.ref ? (await d.from('clients').select('id').eq('referral_code', rq.ref).maybeSingle()).data : null
+            const ins = await d.from('clients').insert({
+              first_name: String(rq.first_name ?? '').trim().slice(0, 60), last_name: String(rq.last_name ?? '').trim().slice(0, 60),
+              phone: rq.phone, ...(rq.email ? { email: rq.email } : {}),
+              language: rq.language === 'en' ? 'en' : 'es',
+              wants_conversation: ['chatty', 'quiet', 'depends'].includes(rq.wants_conversation) ? rq.wants_conversation : 'depends',
+              ...(rq.birthday_month ? { birthday_month: rq.birthday_month } : {}),
+              ...(rq.consent ? optIn(null) : {}),
+              source: referrer ? 'referral' : 'website', referred_by: referrer?.id ?? null,
+              acq_source: attr?.source || (referrer ? 'referral' : null), acq_medium: attr?.medium || null,
+              acq_campaign: attr?.campaign || null, acq_landing: attr?.landing || null,
+            }).select().single()
+            if (ins.error?.code === '23505') client = await byPhone() // the phone became a client a moment ago
+            else if (ins.error) throw new Error(ins.error.message)
+            else client = ins.data
+            if (!client) throw new Error('No se pudo crear la clienta')
+          } else if (rq.consent) {
+            // Already a client: she is never renamed; only what she ticked about texts is added.
+            const up = await d.from('clients').update(optIn(client)).eq('id', client.id)
+            if (up.error) throw new Error(up.error.message)
+          }
+          const link = await d.from('card_requests').update({ client_id: client.id }).eq('id', rq.id)
+          if (link.error) throw new Error(link.error.message)
+          return ok({ ok: true, client_id: client.id })
+        } catch (e) {
+          await d.from('card_requests').update({ status: 'pending', decided_at: null, decided_by: null }).eq('id', rq.id)
           throw e
         }
       }

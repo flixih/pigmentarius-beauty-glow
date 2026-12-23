@@ -43,6 +43,13 @@
       "when": 1798004673347,
       "tag": "0005_wallet_card_builder",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798007253915,
+      "tag": "0006_card_requests",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { callFn, dayRange, db, fmtDateTime, fmtTime, fullName, q, Row, todayPR, WINDOWS } from "@/lib/club";
 import AppointmentForm, { ApptCard } from "./AppointmentForm";
 import { ConvBadge, Empty, H, oops, ok, useLoad } from "./ui";
+import CardRequests from "./CardRequests";
 
 const SEL = "*, clients(*), services(*), staff(*)";
 
@@ -40,6 +41,7 @@ export default function Hoy() {
 
   return (
     <div>
+      <CardRequests />
       {data.checkins.length > 0 && (
         <>
           <H>Sellos pendientes</H>

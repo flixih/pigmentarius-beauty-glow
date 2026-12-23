@@ -101,11 +101,12 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
 
   // Pending requests and check-ins: the badge on "Hoy", whichever screen is open.
   const { data: pending, reload } = useLoad(async () => {
-    const [r, c] = await Promise.all([
+    const [r, c, k] = await Promise.all([
       q(db.from("appointments").select("id").eq("status", "requested").limit(200)),
       q(db.from("checkins").select("id").eq("status", "pending").limit(200)),
+      q(db.from("card_requests").select("id").eq("status", "pending").gte("created_at", new Date(Date.now() - 12 * 3600e3).toISOString()).limit(200)),
     ]);
-    return [...r, ...c].map((x: Row) => x.id as string);
+    return [...r, ...c, ...k].map((x: Row) => x.id as string);
   }, [tick]);
   useAutoRefresh(reload);
   useEffect(() => {

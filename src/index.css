@@ -154,6 +154,11 @@ textarea.club-input { min-height: 96px; resize: vertical; }
 .club-label { display: block; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--ink-mid); margin-bottom: 6px; }
 .club-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; min-height: 44px; border-radius: 3px; background: var(--pink); color: var(--white); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; transition: transform 140ms var(--ease-out), background-color 200ms ease; cursor: pointer; }
 .club-btn:active { transform: scale(0.97); }
+.club-btn-ok { background: hsl(150 50% 30%); min-height: 56px; font-size: 14px; }
+.club-btn-big { min-height: 56px; font-size: 14px; }
+.club-spinner { width: 44px; height: 44px; border-radius: 50%; border: 3px solid hsl(var(--border)); border-top-color: var(--pink); animation: club-spin 1.1s linear infinite; }
+@keyframes club-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .club-spinner { animation: none; border-top-color: hsl(var(--border)); border-right-color: var(--pink); } }
 .club-btn:disabled { opacity: 0.5; cursor: default; }
 .club-btn-ghost { background: transparent; color: var(--ink-mid); border: 1px solid hsl(var(--border)); }
 .club-btn-sm { padding: 7px 14px; min-height: 36px; font-size: 12px; }

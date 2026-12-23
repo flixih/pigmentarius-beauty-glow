@@ -2,6 +2,7 @@ import { useState } from "react";
 import { callFn, dayRange, db, fmtDateTime, fmtTime, fullName, overlapIds, q, Row, todayPR, WINDOWS } from "@/lib/club";
 import { ApptCard } from "@/components/admin/AppointmentForm";
 import { ConvBadge, Empty, LoadState, oops, ok, useAutoRefresh, useLoad } from "@/components/admin/ui";
+import CardRequests from "@/components/admin/CardRequests";
 import { useTeamUI } from "./context";
 
 const SEL = "*, clients(*), services(*), staff(*)";
@@ -13,6 +14,7 @@ export default function TeamHoy() {
   const { openAppt, tick, bump, fresh } = useTeamUI();
   const [who, setWho] = useState("");
   const [busy, setBusy] = useState("");
+  const [cards, setCards] = useState(0);
   const { data, error, reload } = useLoad(async () => {
     const [a, b] = dayRange(todayPR());
     const [requests, today, moving, low, checkins, staff] = await Promise.all([
@@ -41,7 +43,7 @@ export default function TeamHoy() {
   const called = (id: string) => run(id, () => callFn("admin-api", { action: "feedback_followed_up", id }), () => "Anotado");
 
   const d = data;
-  const todo = d ? d.requests.length + d.checkins.length + d.moving.length + d.low.length : 0;
+  const todo = d ? cards + d.requests.length + d.checkins.length + d.moving.length + d.low.length : 0;
   const clash = overlapIds(d?.today ?? []);
   const list = (d?.today ?? []).filter((a: Row) => (who === "" ? true : who === "none" ? !a.staff_id : a.staff_id === who));
 
@@ -51,7 +53,8 @@ export default function TeamHoy() {
         <div className="team-cols">
           <section aria-label="Por atender">
             <h2 className="team-h">Por atender{todo > 0 && <span className="team-count">{todo}</span>}</h2>
-            {todo === 0 && <Empty>Nada pendiente. Las solicitudes y los sellos nuevos aparecen aquí solos.</Empty>}
+            <CardRequests onCount={setCards} onChange={bump} />
+            {todo === 0 && <Empty>Nada pendiente. Las tarjetas, las solicitudes y los sellos nuevos aparecen aquí solos.</Empty>}
 
             {d.requests.length > 0 && (
               <>
