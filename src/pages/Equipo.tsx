@@ -3,10 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CalendarCheck, CalendarDays, Gift, MoreHorizontal, Plus, Search, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { db, q, Row } from "@/lib/club";
+import { callFn, db, q, Row } from "@/lib/club";
 import Login from "@/components/admin/Login";
 import { useTeamSession } from "@/components/admin/session";
-import { TeamMode, useAutoRefresh, useLoad } from "@/components/admin/ui";
+import { TeamMode, oops, useAutoRefresh, useLoad } from "@/components/admin/ui";
 import AppointmentForm from "@/components/admin/AppointmentForm";
 import Clientes from "@/components/admin/Clientes";
 import Recompensas from "@/components/admin/Recompensas";
@@ -70,6 +70,24 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
   const [sp, setSp] = useSearchParams();
   const tab = TABS.some(([k]) => k === sp.get("tab")) ? (sp.get("tab") as string) : "hoy";
   const query = sp.get("q") ?? "";
+  const cid = sp.get("cid") ?? "";
+  // The QR on a client's Apple Wallet card opens /equipo?card=CODE: the server turns it into her profile for team accounts only.
+  const card = sp.get("card");
+  useEffect(() => {
+    if (!card) return;
+    let on = true;
+    const done = (id?: string) => setSp((p) => {
+      const n = new URLSearchParams(p);
+      n.delete("card");
+      if (id) { n.set("tab", "clientas"); n.delete("q"); n.set("cid", id); }
+      return n;
+    }, { replace: true });
+    callFn("admin-api", { action: "card_lookup", code: card })
+      .then((r) => { if (on) done(r.client_id); })
+      .catch((e) => { if (on) { oops(e); done(); } });
+    return () => { on = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card]);
   const [term, setTerm] = useState(query);
   const [form, setForm] = useState<ApptOpts | "choose" | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -119,6 +137,7 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
   const go = (k: string) => setSp((p) => {
     const n = new URLSearchParams(p);
     n.set("tab", k);
+    n.delete("cid");
     if (k !== "clientas") n.delete("q");
     return n;
   });
@@ -127,6 +146,7 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
     setSp((p) => {
       const n = new URLSearchParams(p);
       n.set("tab", "clientas");
+      n.delete("cid");
       if (term.trim()) n.set("q", term.trim()); else n.delete("q");
       return n;
     });
@@ -181,7 +201,7 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
           <main id="main" className="team-main">
             {tab === "hoy" && <TeamHoy />}
             {tab === "agenda" && <Agenda />}
-            {tab === "clientas" && <Clientes key={query} initialSearch={query} />}
+            {tab === "clientas" && <Clientes key={`${query}|${cid}`} initialSearch={query} initialId={cid} />}
             {tab === "premios" && <Recompensas />}
           </main>
         </div>

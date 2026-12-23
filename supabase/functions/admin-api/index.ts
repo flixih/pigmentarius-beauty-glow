@@ -2,14 +2,20 @@
 // Owners may run every action; staff accounts only the ones in STAFF_ACTIONS.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { db, json, requireTeam, getSettings, sendSms, flushQueue, createReward, normalizePhone, quietUntil, render, template, fmtDate, fmtTime, fmtValue, serviceName, MARKETING } from '../_shared/sms.ts'
-import { syncWallet } from '../_shared/wallet.ts'
+import { syncWallet as syncGoogle } from '../_shared/wallet.ts'
+import { syncApple } from '../_shared/apple.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
 const STATUSES = ['requested', 'confirmed', 'cancelled', 'rescheduling', 'arrived', 'completed', 'no_show']
 const STAFF_ACTIONS = new Set(['create_client', 'save_appointment', 'set_status', 'manual_stamp', 'checkin_approve', 'checkin_reject',
-  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context'])
+  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context', 'card_lookup'])
 const days = (n: number) => new Date(Date.now() + n * 86400e3).toISOString()
+/** Her Google Wallet and Apple Wallet cards follow every stamp or reward change. Neither can fail the caller. */
+async function syncWallet(d: Row, s: Row, clientId: string) {
+  await syncGoogle(d, s, clientId)
+  await syncApple(d, clientId)
+}
 
 async function sendConfirmation(d: Row, s: Row, id: string) {
   const { data: a } = await d.from('appointments').select('*, clients(*), services(*)').eq('id', id).single()
@@ -59,7 +65,7 @@ async function complete(d: Row, s: Row, appt: Row) {
     await sendSms(d, { client, template: 'loyalty', type: 'loyalty', settings: s,
       vars: { value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, c.language) } })
   }
-  // Her Google Wallet card follows the new stamp count; a failure there never stops the visit.
+  // Her Wallet cards follow the new stamp count; a failure there never stops the visit.
   await syncWallet(d, s, c.id)
 }
 
@@ -193,6 +199,15 @@ Deno.serve(async (req) => {
         let origin = 'https://pigmentariuspr.com'
         try { origin = new URL(s.booking_link).origin } catch { /* keep default */ }
         return ok({ stamps_for_reward: s.stamps_for_reward, origin })
+      }
+
+      // The QR on an Apple Wallet card: only a signed-in team account can turn it into a client.
+      case 'card_lookup': {
+        const code = String(b.code ?? '')
+        if (!/^[a-f0-9]{32,64}$/.test(code)) throw new Error('Ese código no es de una tarjeta del Club')
+        const { data: p } = await d.from('apple_passes').select('client_id').eq('scan_code', code).maybeSingle()
+        if (!p) throw new Error('Ese código no corresponde a ninguna tarjeta')
+        return ok({ client_id: p.client_id })
       }
 
       case 'redeem_reward': {

@@ -1,1 +1,4 @@
 project_id = "hwqiqqpiodmkdadcalrl"
+# Apple's PassKit web service calls this with "Authorization: ApplePass <token>", not a user session.
+[functions.apple-wallet]
+verify_jwt = false

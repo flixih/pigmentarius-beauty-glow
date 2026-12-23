@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { callFn, CATEGORIES, db, q, Row } from "@/lib/club";
 import { Empty, Field, H, oops, ok, useLoad } from "./ui";
 import IntakeBlock from "./Intake";
+import AppleWalletBlock from "./AppleWallet";
 
 const FIELDS: [string, string, string][] = [
   ["second_visit_value", "2ª visita · valor", "number"], ["second_visit_value_type", "2ª visita · tipo", "vt"], ["second_visit_valid_days", "2ª visita · días válidos", "number"],
@@ -221,6 +222,8 @@ export default function Ajustes() {
 
       <H>Formulario de la dueña</H>
       <IntakeBlock token={data.settings.intake_token} />
+
+      <AppleWalletBlock />
 
       <H>Equipo</H>
       <TeamAccounts admins={data.admins} reload={reload} />

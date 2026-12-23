@@ -33,6 +33,133 @@ export type Database = {
         }
         Relationships: []
       }
+      apple_devices: {
+        Row: {
+          created_at: string
+          device_id: string
+          push_token: string
+          serial: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_id: string
+          push_token: string
+          serial: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          push_token?: string
+          serial?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apple_devices_serial_fkey"
+            columns: ["serial"]
+            isOneToOne: false
+            referencedRelation: "apple_passes"
+            referencedColumns: ["serial"]
+          },
+        ]
+      }
+      apple_pass_identity: {
+        Row: {
+          cert_expires_at: string | null
+          cert_pem: string | null
+          cert_uploaded_at: string | null
+          csr_pem: string | null
+          id: boolean
+          key_created_at: string | null
+          last_push_at: string | null
+          last_push_status: string | null
+          pass_type_id: string
+          private_key: string | null
+          provider_address: string | null
+          provider_email: string | null
+          provider_name: string
+          provider_phone: string | null
+          team_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cert_expires_at?: string | null
+          cert_pem?: string | null
+          cert_uploaded_at?: string | null
+          csr_pem?: string | null
+          id?: boolean
+          key_created_at?: string | null
+          last_push_at?: string | null
+          last_push_status?: string | null
+          pass_type_id?: string
+          private_key?: string | null
+          provider_address?: string | null
+          provider_email?: string | null
+          provider_name?: string
+          provider_phone?: string | null
+          team_id?: string
+          updated_at?: string
+        }
+        Update: {
+          cert_expires_at?: string | null
+          cert_pem?: string | null
+          cert_uploaded_at?: string | null
+          csr_pem?: string | null
+          id?: boolean
+          key_created_at?: string | null
+          last_push_at?: string | null
+          last_push_status?: string | null
+          pass_type_id?: string
+          private_key?: string | null
+          provider_address?: string | null
+          provider_email?: string | null
+          provider_name?: string
+          provider_phone?: string | null
+          team_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      apple_passes: {
+        Row: {
+          auth_token: string
+          brand: string
+          client_id: string
+          created_at: string
+          scan_code: string
+          serial: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_token?: string
+          brand?: string
+          client_id: string
+          created_at?: string
+          scan_code?: string
+          serial?: string
+          updated_at?: string
+        }
+        Update: {
+          auth_token?: string
+          brand?: string
+          client_id?: string
+          created_at?: string
+          scan_code?: string
+          serial?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apple_passes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           client_id: string

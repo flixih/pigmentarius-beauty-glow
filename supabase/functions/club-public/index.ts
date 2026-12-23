@@ -4,6 +4,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3'
 import { db, json, getSettings, sendSms, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
 import { walletOn, walletSaveUrl } from '../_shared/wallet.ts'
+import { appleOn } from '../_shared/apple.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -73,7 +74,7 @@ Deno.serve(async (req) => {
       return ok({
         first_name: c.first_name, language: c.language, stamps: c.stamps, stamps_goal: s.stamps_for_reward,
         visit_count: c.visit_count, referral_code: c.referral_code, rewards: rw ?? [],
-        referral_value: fmtValue(s.referral_value, s.referral_value_type), wallet: walletOn(),
+        referral_value: fmtValue(s.referral_value, s.referral_value_type), wallet: walletOn(), apple: await appleOn(d),
       })
     }
 

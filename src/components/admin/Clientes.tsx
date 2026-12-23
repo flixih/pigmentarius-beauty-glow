@@ -163,11 +163,11 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
   );
 }
 
-export default function Clientes({ initialSearch = "" }: { initialSearch?: string }) {
+export default function Clientes({ initialSearch = "", initialId = "" }: { initialSearch?: string; initialId?: string }) {
   const team = useContext(TeamMode);
   const [term, setTerm] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(initialId || null);
   const [add, setAdd] = useState<Row | null>(null);
   const { data, error, reload } = useLoad(async () => {
     const s = cleanSearch(search);
