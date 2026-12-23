@@ -17,6 +17,7 @@ const Admin = lazyPage(() => import("./pages/Admin.tsx"));
 const Equipo = lazyPage(() => import("./pages/Equipo.tsx"));
 const Card = lazyPage(() => import("./pages/Card.tsx"));
 const Sello = lazyPage(() => import("./pages/Sello.tsx"));
+const Preguntas = lazyPage(() => import("./pages/Preguntas.tsx"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword.tsx"));
 // Toasts are only used by the panel and the team dashboard.
 const Toaster = lazy(() => import("@/components/ui/toaster").then((m) => ({ default: m.Toaster })));
@@ -31,6 +32,7 @@ const ROUTE_PAGES: [RegExp, { preload: () => Promise<unknown> }][] = [
   [/^\/equipo\/?$/, Equipo],
   [/^\/t\/[^/]+\/?$/, Card],
   [/^\/sello\/?$/, Sello],
+  [/^\/preguntas\/?$/, Preguntas],
   [/^\/reset-password\/?$/, ResetPassword],
 ];
 
@@ -58,6 +60,7 @@ const App = () => (
             <Route path="/sello" element={<Sello />} />
             <Route path="/admin" element={<><Suspense fallback={null}><Toaster /></Suspense><Admin /></>} />
             <Route path="/equipo" element={<><Suspense fallback={null}><Toaster /></Suspense><Equipo /></>} />
+            <Route path="/preguntas" element={<Preguntas />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

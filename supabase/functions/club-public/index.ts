@@ -3,6 +3,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3'
 import { db, json, getSettings, sendSms, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
+import { walletOn, walletSaveUrl } from '../_shared/wallet.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -27,6 +28,7 @@ const Booking = z.object({
   preferred_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   preferred_window: z.enum(['morning', 'midday', 'afternoon']),
 })
+const Intake = z.object({ answers: z.record(z.unknown()), submit: z.boolean().optional() })
 const WINDOW: Record<string, string> = { morning: 'mañana', midday: 'mediodía', afternoon: 'tarde' }
 const TOKEN = /^[A-Za-z0-9_-]{8,32}$/
 
@@ -71,8 +73,41 @@ Deno.serve(async (req) => {
       return ok({
         first_name: c.first_name, language: c.language, stamps: c.stamps, stamps_goal: s.stamps_for_reward,
         visit_count: c.visit_count, referral_code: c.referral_code, rewards: rw ?? [],
-        referral_value: fmtValue(s.referral_value, s.referral_value_type),
+        referral_value: fmtValue(s.referral_value, s.referral_value_type), wallet: walletOn(),
       })
+    }
+
+    // "Add to Google Wallet": the card token is the only key, like the card page itself.
+    if (b.action === 'wallet') {
+      const token = String(b.token ?? '')
+      if (!TOKEN.test(token)) return bad('not_found', 404)
+      if (!walletOn()) return ok({ url: null })
+      const { data: c } = await d.from('clients').select('id, first_name, language, stamps, card_token, referral_code')
+        .eq('card_token', token).maybeSingle()
+      if (!c) return bad('not_found', 404)
+      return ok({ url: await walletSaveUrl(d, await getSettings(d), c) })
+    }
+
+    // Owner questionnaire (/preguntas?k=TOKEN): the private link is the only key. It never changes settings.
+    if (b.action === 'intake_get' || b.action === 'intake_save') {
+      const s = await getSettings(d)
+      const k = typeof b.k === 'string' ? b.k : ''
+      if (k.length < 20 || !s.intake_token || k !== s.intake_token) return bad('bad_key', 403)
+      const { data: row } = await d.from('onboarding_answers').select('*').order('updated_at', { ascending: false }).limit(1).maybeSingle()
+      if (b.action === 'intake_get') {
+        const { data: services } = await d.from('services').select('id, name_es, category').eq('active', true).order('sort_order')
+        return ok({ answers: row?.answers ?? {}, submitted_at: row?.submitted_at ?? null, services: services ?? [] })
+      }
+      const p = Intake.safeParse(b)
+      if (!p.success) return bad(p.error.flatten().fieldErrors)
+      if (JSON.stringify(p.data.answers).length > 100000) return bad('too_big', 413)
+      const now = new Date().toISOString()
+      const patch = { answers: p.data.answers, updated_at: now, ...(p.data.submit ? { submitted_at: now } : {}) }
+      const { error } = row
+        ? await d.from('onboarding_answers').update(patch).eq('id', row.id)
+        : await d.from('onboarding_answers').insert(patch)
+      if (error) throw new Error(error.message)
+      return ok({ ok: true, submitted_at: p.data.submit ? now : row?.submitted_at ?? null })
     }
 
     if (b.action === 'checkin') {

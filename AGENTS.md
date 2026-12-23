@@ -13,6 +13,8 @@
 - Admin writes that carry business rules (status changes, visits, stamps, rewards, campaigns) go through the `admin-api` function, not direct table updates — keeps counters and reward codes consistent.
 - Every visit is recorded by `complete()` in `admin-api` (stamp, visit count, second-visit, loyalty and referral rewards); new ways to finish a visit (e.g. approving a salon check-in) call it instead of repeating the logic — keeps stamps and rewards from being given twice.
 - Public pages identify a client only by her `card_token` (`/t/:token`, `club-public` action `card`), never by phone, and the response carries no phone, last name or notes.
+- Google Wallet lives only in `supabase/functions/_shared/wallet.ts`: `syncWallet()` is called at the end of `complete()` and after reward changes in `admin-api`, and returns silently when the `GOOGLE_WALLET_*` secrets are missing or Google fails — a stamp never waits on Google.
+- The owner questionnaire's sections and questions live in `src/lib/intake.ts` (used by `/preguntas` and by the readable answers in Ajustes); it reads and writes only through `club-public` actions keyed by `settings.intake_token` and never writes settings.
 - Ad/link attribution lives in `src/lib/attribution.ts` (localStorage `pig_src`); no cookies or pixels.
 - Timed flows live in `sms-cron` (scheduled job `pigmentarius-sms-flows`); add new timed flows there instead of creating more schedules.
 - Text wording lives in the `sms_templates` table, not in code — staff edit it from the panel. Keep each text under ~140 characters with no emojis: `toGsm()` in `_shared/sms.ts` strips emojis and á/í/ó/ú at send time so every text stays one 160-character segment (half the cost of a 70-character Unicode segment).

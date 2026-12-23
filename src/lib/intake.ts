@@ -1,0 +1,135 @@
+// The owner questionnaire (/preguntas): one list of sections and questions, used by the form
+// and by the readable answers in /admin → Ajustes. Answers are kept as-is; they never change settings.
+import { CATEGORIES } from "@/lib/club";
+
+export type Q = {
+  id: string;
+  label: string;
+  hint?: string;
+  type: "text" | "long" | "tel" | "email" | "one" | "many" | "hours" | "people" | "services";
+  options?: string[];
+  /** Lets her type her own answer next to the chips. */
+  other?: boolean;
+  /** For "people": the questions asked about each person. */
+  fields?: Q[];
+  add?: string;
+  placeholder?: string;
+};
+export type Section = { key: string; title: string; intro: string; questions: Q[] };
+export type Answers = Record<string, unknown>;
+
+export const DAYS: [string, string][] = [["dom", "Domingo"], ["lun", "Lunes"], ["mar", "Martes"], ["mie", "Miércoles"], ["jue", "Jueves"], ["vie", "Viernes"], ["sab", "Sábado"]];
+export const DURATIONS = ["15 min", "30 min", "45 min", "60 min", "90 min", "2 h", "3 h", "4 h+"];
+const YN = ["Sí", "No"];
+const CATS = Object.values(CATEGORIES);
+
+export const SECTIONS: Section[] = [
+  { key: "A", title: "El salón", intro: "Lo básico: cuándo abren y cómo las encuentran.", questions: [
+    { id: "a_horario", type: "hours", label: "¿Qué días abre el salón y a qué hora?", hint: "Toca cada día que abren y ajusta la hora. Hoy la página dice: martes a sábado, 9:00 am a 5:00 pm." },
+    { id: "a_cerrado", type: "many", label: "¿Qué fechas estará cerrado el salón en los próximos 3 meses?", options: ["25 dic", "1 ene", "6 ene"] },
+    { id: "a_cerrado_otras", type: "text", label: "Otras fechas cerradas", placeholder: "Ej.: 14 feb, Semana Santa" },
+    { id: "a_direccion", type: "one", label: "¿La dirección “Plaza del Valle Mall, Suite 1, Añasco” está correcta?", options: YN },
+    { id: "a_direccion_nueva", type: "text", label: "Si no, ¿cuál es la correcta?" },
+    { id: "a_tel", type: "one", label: "¿El teléfono para clientas es el (787) 826-1684?", options: YN },
+    { id: "a_tel_nuevo", type: "tel", label: "Si no, ¿cuál es?" },
+    { id: "a_alertas", type: "tel", label: "Teléfono o WhatsApp donde quieres recibir los avisos del salón", hint: "Ahí llegan las solicitudes de cita y las calificaciones bajas." },
+    { id: "a_instagram", type: "text", label: "Instagram del salón", placeholder: "@pigmentariushs" },
+    { id: "a_facebook", type: "text", label: "Facebook del salón", placeholder: "facebook.com/pigmentariuspr" },
+    { id: "a_pagos", type: "many", label: "¿Qué métodos de pago aceptan?", options: ["Efectivo", "ATH Móvil", "Tarjeta", "Otro"] },
+    { id: "a_pagos_otro", type: "text", label: "Si marcaste “Otro”, ¿cuál?" },
+    { id: "a_sin_cita", type: "one", label: "¿Aceptan clientas sin cita?", options: ["Sí", "No", "A veces"] },
+  ] },
+  { key: "B", title: "El equipo", intro: "Quién atiende clientas y quién va a usar el iPad.", questions: [
+    { id: "b_estilistas", type: "people", label: "Personas que atienden citas", add: "+ Añadir persona", fields: [
+      { id: "nombre", type: "text", label: "Nombre" },
+      { id: "hace", type: "many", label: "¿Qué hace?", options: CATS },
+      { id: "horario", type: "hours", label: "Días y horas que trabaja" },
+    ] },
+    { id: "b_ipad", type: "people", label: "Personas que van a usar el iPad del salón", hint: "Solo nombre y correo. No escribas contraseñas aquí.", add: "+ Añadir persona", fields: [
+      { id: "nombre", type: "text", label: "Nombre" },
+      { id: "correo", type: "email", label: "Correo electrónico" },
+      { id: "rol", type: "one", label: "Tipo de cuenta", options: ["Dueña", "Empleada"] },
+    ] },
+  ] },
+  { key: "C", title: "Servicios", intro: "Repasa cada servicio. Si no sabes algo, déjalo en blanco.", questions: [
+    { id: "services", type: "services", label: "Servicios del salón" },
+    { id: "c_faltan", type: "long", label: "¿Qué servicios faltan en esta lista?" },
+    { id: "c_precios_web", type: "one", label: "¿Quieres mostrar los precios en la página web?", options: YN },
+  ] },
+  { key: "D", title: "Citas", intro: "Las reglas para reservar.", questions: [
+    { id: "d_aviso", type: "one", label: "¿Con cuánto tiempo mínimo de aviso se puede pedir una cita?", options: ["El mismo día", "1 día antes", "2 días antes", "1 semana antes"], other: true },
+    { id: "d_adelanto", type: "one", label: "¿Con cuánta anticipación máxima se puede reservar?", options: ["2 semanas", "1 mes", "2 meses", "3 meses", "Sin límite"], other: true },
+    { id: "d_confirmar", type: "one", label: "Cuando llega una solicitud de cita, ¿cómo se confirma?", options: ["A mano, una por una", "Automáticamente"] },
+    { id: "d_tarde", type: "one", label: "¿Cuánto esperan a una clienta que llega tarde?", options: ["5 min", "10 min", "15 min", "20 min", "30 min"], other: true },
+    { id: "d_cancelacion", type: "one", label: "¿Cuál es la política de cancelación?", options: ["No hay política", "Avisar 24 horas antes", "Avisar 48 horas antes"], other: true },
+    { id: "d_deposito", type: "text", label: "Si piden depósito, ¿de cuánto es?", placeholder: "Ej.: $20, o 50% del servicio" },
+    { id: "d_procesando", type: "one", label: "Mientras un color o una keratina procesa, ¿la estilista puede atender a otra clienta?", options: ["Sí", "No", "Depende"] },
+  ] },
+  { key: "E", title: "Tarjeta de sellos y premios", intro: "Así está hoy el Club. Cambia solo lo que quieras distinto.", questions: [
+    { id: "e_sellos", type: "one", label: "¿Cuántos sellos hacen falta para el premio? (hoy: 5)", options: ["4", "5", "6", "8", "10"], other: true },
+    { id: "e_premio", type: "text", label: "¿Cuál es el premio al llenar la tarjeta? (hoy: $15 de descuento)" },
+    { id: "e_premio_dura", type: "one", label: "¿Cuánto tiempo tiene la clienta para usar ese premio?", options: ["30 días", "60 días", "90 días", "6 meses", "No vence"], other: true },
+    { id: "e_un_sello_dia", type: "one", label: "¿Solo un sello por día, aunque se haga varios servicios?", options: YN },
+    { id: "e_segunda", type: "one", label: "Descuento por la segunda visita (hoy: 15%)", options: ["10%", "15%", "20%", "No dar"], other: true },
+    { id: "e_cumple", type: "one", label: "Regalo de cumpleaños (hoy: 10%)", options: ["10%", "15%", "20%", "No dar"], other: true },
+    { id: "e_referida", type: "one", label: "Premio por traer a una amiga (hoy: $10)", options: ["$5", "$10", "$15", "$20", "No dar"], other: true },
+    { id: "e_referida_quien", type: "one", label: "¿Quién recibe ese premio?", options: ["La que invita", "La amiga nueva", "Las dos"] },
+    { id: "e_perdida_dias", type: "one", label: "¿Después de cuántos días sin venir una clienta cuenta como perdida? (hoy: 60)", options: ["45 días", "60 días", "90 días", "120 días"], other: true },
+    { id: "e_perdida_oferta", type: "one", label: "¿Qué le ofreces para que vuelva? (hoy: 10%)", options: ["10%", "15%", "20%", "Nada"], other: true },
+    { id: "e_combinar", type: "one", label: "¿Se pueden combinar descuentos?", options: ["Sí", "No", "Depende"] },
+  ] },
+  { key: "F", title: "Mensajes", intro: "Cómo quieres que el salón les escriba a las clientas.", questions: [
+    { id: "f_citas", type: "one", label: "¿Está bien enviar textos a las clientas sobre sus citas?", options: YN },
+    { id: "f_promos", type: "one", label: "¿Está bien enviarles promociones?", options: YN },
+    { id: "f_promos_frecuencia", type: "one", label: "¿Cada cuánto, como máximo?", options: ["1 al mes", "2 al mes", "1 por semana"], other: true },
+    { id: "f_idioma", type: "one", label: "¿En qué idioma?", options: ["Español", "Inglés", "Según la clienta"] },
+    { id: "f_horas", type: "one", label: "¿A qué horas se pueden enviar? (hoy: 9 am a 7 pm)", options: ["9 am a 7 pm", "9 am a 5 pm", "10 am a 6 pm"], other: true },
+    { id: "f_firma", type: "text", label: "¿Con qué nombre firmamos los textos? (hoy: Pigmentarius)" },
+    { id: "f_resena", type: "one", label: "¿Pedimos una reseña de Google después de cada visita?", options: YN },
+    { id: "f_ejemplo", type: "long", label: "Escribe un ejemplo corto de cómo tú le escribirías a una clienta", hint: "Así los textos suenan como tú." },
+  ] },
+  { key: "G", title: "Sobre ti y fotos", intro: "Para hablar de ti con datos reales.", questions: [
+    { id: "g_anos", type: "text", label: "¿Cuántos años de experiencia tienes?", placeholder: "Ej.: 22" },
+    { id: "g_certs", type: "long", label: "¿Qué certificaciones tienes?" },
+    { id: "g_especialista", type: "one", label: "¿Es correcto decir “especialista certificada”?", options: ["Sí", "No", "No sé"] },
+    { id: "g_especialista_cual", type: "text", label: "Si es correcto, ¿certificada en qué?" },
+    { id: "g_promover", type: "many", label: "¿Qué servicios quieres promover más?", options: CATS },
+    { id: "g_fotos", type: "many", label: "¿De qué trabajos tienes fotos reales que puedas enviar por WhatsApp?", options: ["Cabello", "Cejas", "Uñas", "Láser", "Ninguna por ahora"] },
+    { id: "g_registrado", type: "one", label: "¿El salón está registrado como negocio?", hint: "Solo sí o no. No hace falta ningún número.", options: ["Sí", "No", "No sé"] },
+    { id: "g_otro", type: "long", label: "¿Algo más que quieras que haga la página o el panel?" },
+  ] },
+];
+
+const t12 = (t: string) => {
+  const [h, m] = String(t ?? "").split(":").map(Number);
+  if (!Number.isFinite(h)) return "";
+  return `${((h + 11) % 12) + 1}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+};
+const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
+
+/** One answer as readable lines; empty when she skipped it. */
+export function answerLines(q: Q, v: unknown): string[] {
+  switch (q.type) {
+    case "many":
+      return Array.isArray(v) && v.length ? [v.join(", ")] : [];
+    case "hours": {
+      const h = obj(v);
+      return DAYS.filter(([k]) => h[k]).map(([k, name]) => `${name}: ${t12(h[k].from)} a ${t12(h[k].to)}`);
+    }
+    case "people":
+      return (Array.isArray(v) ? v : []).map((p) => (q.fields ?? []).map((f) => answerLines(f, obj(p)[f.id]).join(", ")).filter(Boolean).join(" · ")).filter(Boolean);
+    case "services":
+      return Object.values(obj(v)).map((s: any) => {
+        const bits = [
+          s.offer ? `lo ofrece: ${s.offer}` : "", s.duration ?? "",
+          s.price ? `${s.price_type === "Fijo" ? "precio fijo" : "desde"} ${String(s.price).startsWith("$") ? s.price : `$${s.price}`}` : "",
+          s.deposit ? `depósito: ${s.deposit}` : "",
+        ].filter(Boolean);
+        return bits.length ? `${s.name}: ${bits.join(" · ")}` : "";
+      }).filter(Boolean);
+    default: {
+      const s = typeof v === "string" ? v.trim() : "";
+      return s ? [s] : [];
+    }
+  }
+}

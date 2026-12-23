@@ -297,6 +297,28 @@ export type Database = {
           },
         ]
       }
+      onboarding_answers: {
+        Row: {
+          answers: NonNullable<Json>
+          id: string
+          submitted_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          id?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          id?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       rewards: {
         Row: {
           client_id: string
@@ -390,6 +412,7 @@ export type Database = {
           google_review_url: string
           id: boolean
           inbound_webhook_token: string
+          intake_token: string
           loyalty_reward_value: number
           loyalty_reward_value_type: string
           loyalty_valid_days: number
@@ -420,6 +443,7 @@ export type Database = {
           google_review_url?: string
           id?: boolean
           inbound_webhook_token?: string
+          intake_token?: string
           loyalty_reward_value?: number
           loyalty_reward_value_type?: string
           loyalty_valid_days?: number
@@ -449,6 +473,7 @@ export type Database = {
           google_review_url?: string
           id?: boolean
           inbound_webhook_token?: string
+          intake_token?: string
           loyalty_reward_value?: number
           loyalty_reward_value_type?: string
           loyalty_valid_days?: number

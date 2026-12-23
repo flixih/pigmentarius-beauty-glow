@@ -1,7 +1,8 @@
 import { createContext, useContext } from "react";
 import type { Row } from "@/lib/club";
 
-export type ApptOpts = { appt?: Row | null; date?: string; walkIn?: boolean };
+/** `time` (HH:MM) and `staffId` prefill a new appointment tapped on the calendar. */
+export type ApptOpts = { appt?: Row | null; date?: string; time?: string; staffId?: string; walkIn?: boolean };
 
 /** What the team dashboard shares with its screens. */
 export const TeamUI = createContext<{

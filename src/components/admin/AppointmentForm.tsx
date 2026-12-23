@@ -58,7 +58,7 @@ export const ApptCard = ({ a, onChange, onEdit, showDay, clash }: { a: Row; onCh
 };
 
 /** `walkIn`: the client is in the salon without an appointment; it is saved as arrived, starting now. */
-export default function AppointmentForm({ appt, date, walkIn, onDone, onCancel }: { appt?: Row | null; date?: string; walkIn?: boolean; onDone: () => void; onCancel: () => void }) {
+export default function AppointmentForm({ appt, date, time, staffId, walkIn, onDone, onCancel }: { appt?: Row | null; date?: string; time?: string; staffId?: string; walkIn?: boolean; onDone: () => void; onCancel: () => void }) {
   const { data: opts } = useLoad(async () => ({
     services: await q(db.from("services").select("*").eq("active", true).order("sort_order")),
     staff: await q(db.from("staff").select("*").eq("active", true).order("name")),
@@ -69,8 +69,8 @@ export default function AppointmentForm({ appt, date, walkIn, onDone, onCancel }
   const [nc, setNc] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<Row>({
-    service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? "", notes: appt?.notes ?? "",
-    start: walkIn ? toLocalInput(new Date().toISOString()) : appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T09:00`,
+    service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? staffId ?? "", notes: appt?.notes ?? "",
+    start: walkIn ? toLocalInput(new Date().toISOString()) : appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T${time ?? "09:00"}`,
     duration: appt?.start_at && appt?.end_at ? Math.round((new Date(appt.end_at).getTime() - new Date(appt.start_at).getTime()) / 60000) : 60,
     status: walkIn ? "arrived" : appt && appt.status !== "requested" ? appt.status : "confirmed",
   });

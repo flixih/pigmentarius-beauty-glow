@@ -197,7 +197,7 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
                   <button className="club-btn club-btn-ghost" onClick={() => setForm(null)}>Cerrar</button>
                 </div>
               ) : (
-                <AppointmentForm key={formKey} appt={form.appt} date={form.date} walkIn={form.walkIn}
+                <AppointmentForm key={formKey} appt={form.appt} date={form.date} time={form.time} staffId={form.staffId} walkIn={form.walkIn}
                   onDone={() => { setForm(null); ui.bump(); }} onCancel={() => setForm(null)} />
               )}
             </div>

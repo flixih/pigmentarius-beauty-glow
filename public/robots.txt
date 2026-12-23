@@ -4,6 +4,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: GPTBot
@@ -12,6 +13,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: ChatGPT-User
@@ -20,6 +22,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: ClaudeBot
@@ -28,6 +31,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Claude-SearchBot
@@ -36,6 +40,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Claude-User
@@ -44,6 +49,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: anthropic-ai
@@ -52,6 +58,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: PerplexityBot
@@ -60,6 +67,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Perplexity-User
@@ -68,6 +76,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Google-Extended
@@ -76,6 +85,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Applebot
@@ -84,6 +94,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Applebot-Extended
@@ -92,6 +103,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Amazonbot
@@ -100,6 +112,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Meta-ExternalAgent
@@ -108,6 +121,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: DuckAssistBot
@@ -116,6 +130,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: CCBot
@@ -124,6 +139,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: bingbot
@@ -132,6 +148,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: Googlebot
@@ -140,6 +157,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 User-agent: *
@@ -148,6 +166,7 @@ Disallow: /admin
 Disallow: /equipo
 Disallow: /t/
 Disallow: /sello
+Disallow: /preguntas
 Disallow: /reset-password
 
 Sitemap: https://pigmentariuspr.com/sitemap.xml

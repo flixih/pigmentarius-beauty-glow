@@ -1,0 +1,29 @@
+/* Owner questionnaire (/preguntas). Loaded only with that page. */
+.pq { min-height: 100vh; min-height: 100dvh; background: var(--cream); color: var(--ink); padding: calc(18px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
+.pq-wrap { max-width: 640px; margin: 0 auto; }
+.pq-bar { height: 8px; margin: 10px 0 22px; overflow: hidden; border-radius: 999px; background: var(--cream-alt); }
+.pq-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--pink); transition: width 250ms ease; }
+.pq-step { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mid); }
+.pq-q { margin-top: 28px; }
+.pq-q-label { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.pq-hint { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--ink-mid); }
+.pq-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pq-chip { min-height: 48px; padding: 0 18px; border: 1px solid hsl(var(--border)); border-radius: 999px; background: var(--white); color: var(--ink); font-size: 16px; font-weight: 600; }
+.pq-chip[aria-pressed="true"] { border-color: var(--berry); background: var(--berry); color: #fff; }
+.pq-chip:active { transform: scale(0.97); }
+.pq .club-input { min-height: 48px; margin-top: 10px; }
+.pq-day { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.pq-day .pq-chip { width: 124px; }
+.pq-times { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink-mid); }
+.pq-times .club-input { width: 128px; margin-top: 0; }
+.pq-box { margin-top: 12px; padding: 14px; border: 1px solid hsl(var(--border)); border-radius: 10px; background: var(--white); }
+.pq-box .pq-q:first-child { margin-top: 0; }
+.pq-box .pq-q { margin-top: 18px; }
+.pq-box .pq-q-label { font-size: 15px; }
+.pq-cat { margin-top: 22px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-mid); }
+.pq-small { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--ink-mid); }
+.pq-foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid hsl(var(--border)); background: rgba(248, 239, 228, 0.97); }
+.pq-foot > div { display: flex; gap: 10px; max-width: 640px; margin: 0 auto; }
+.pq-foot .club-btn { min-height: 54px; font-size: 14px; }
+.pq-link { min-height: 48px; padding: 0 6px; font-size: 15px; text-decoration: underline; color: var(--ink-mid); }
+@media (prefers-reduced-motion: reduce) { .pq-bar > span { transition: none; } }

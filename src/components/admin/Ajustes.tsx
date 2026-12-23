@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { callFn, CATEGORIES, db, q, Row } from "@/lib/club";
 import { Empty, Field, H, oops, ok, useLoad } from "./ui";
+import IntakeBlock from "./Intake";
 
 const FIELDS: [string, string, string][] = [
   ["second_visit_value", "2ª visita · valor", "number"], ["second_visit_value_type", "2ª visita · tipo", "vt"], ["second_visit_valid_days", "2ª visita · días válidos", "number"],
@@ -217,6 +218,9 @@ export default function Ajustes() {
 
       <H>Placa NFC y código QR</H>
       <NfcBlock init={data.settings.stamp_tag_key} />
+
+      <H>Formulario de la dueña</H>
+      <IntakeBlock token={data.settings.intake_token} />
 
       <H>Equipo</H>
       <TeamAccounts admins={data.admins} reload={reload} />

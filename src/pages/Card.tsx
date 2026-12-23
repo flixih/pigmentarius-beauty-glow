@@ -23,6 +23,7 @@ const Card = () => {
   });
   const [side, setSide] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
+  const [wallet, setWallet] = useState<"" | "busy" | "error">("");
 
   useEffect(() => {
     if (data?.first_name) saveCardToken(token);
@@ -49,6 +50,15 @@ const Card = () => {
   }
 
   const rewards: Row[] = data.rewards ?? [];
+  // The server signs the pass for this card; the button only shows when Google Wallet is set up.
+  const addToWallet = async () => {
+    setWallet("busy");
+    try {
+      const r = await callFn("club-public", { action: "wallet", token });
+      if (!r.url) throw new Error("off");
+      window.location.href = r.url;
+    } catch { setWallet("error"); }
+  };
   const top = rewards[0];
   const hasReward = rewards.length > 0;
   const flipped = side ?? hasReward;
@@ -80,6 +90,26 @@ const Card = () => {
             </button>
           )}
         </div>
+
+        {data.wallet && (
+          <div>
+            <button type="button" onClick={addToWallet} disabled={wallet === "busy"} className="w-full flex items-center justify-center gap-3"
+              style={{ minHeight: 52, padding: "0 24px", borderRadius: 999, background: "#1F1F1F", border: "1px solid #747775", color: "#fff", fontSize: 16, fontWeight: 500 }}>
+              <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">
+                <rect x="1" y="1" width="26" height="22" rx="5" fill="#34A853" />
+                <rect x="1" y="5" width="26" height="18" rx="5" fill="#FBBC04" />
+                <rect x="1" y="9" width="26" height="14" rx="5" fill="#EA4335" />
+                <path d="M1 13c5 0 8 4 13 4s8-4 13-4v5a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5z" fill="#4285F4" />
+              </svg>
+              {wallet === "busy" ? (es ? "Abriendo…" : "Opening…") : es ? "Añadir a Google Wallet" : "Add to Google Wallet"}
+            </button>
+            {wallet === "error" && (
+              <p role="alert" className="text-sm mt-2 text-center" style={{ color: "hsl(0 60% 40%)" }}>
+                {es ? "No se pudo abrir Google Wallet. Intenta de nuevo en un momento." : "Google Wallet could not be opened. Please try again in a moment."}
+              </p>
+            )}
+          </div>
+        )}
 
         {hasReward && (
           <section>

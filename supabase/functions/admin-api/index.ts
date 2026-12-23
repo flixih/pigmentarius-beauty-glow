@@ -2,6 +2,7 @@
 // Owners may run every action; staff accounts only the ones in STAFF_ACTIONS.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { db, json, requireTeam, getSettings, sendSms, flushQueue, createReward, normalizePhone, quietUntil, render, template, fmtDate, fmtTime, fmtValue, serviceName, MARKETING } from '../_shared/sms.ts'
+import { syncWallet } from '../_shared/wallet.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -48,6 +49,7 @@ async function complete(d: Row, s: Row, appt: Row) {
         value: s.referral_value, value_type: s.referral_value_type, expires_at: expires })
       await sendSms(d, { client: ref, template: 'referral_reward', type: 'referral', settings: s,
         vars: { friend: c.first_name, value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, ref.language) } })
+      await syncWallet(d, s, ref.id)
     }
   }
   if (earned) {
@@ -57,6 +59,8 @@ async function complete(d: Row, s: Row, appt: Row) {
     await sendSms(d, { client, template: 'loyalty', type: 'loyalty', settings: s,
       vars: { value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, c.language) } })
   }
+  // Her Google Wallet card follows the new stamp count; a failure there never stops the visit.
+  await syncWallet(d, s, c.id)
 }
 
 async function upsertClient(d: Row, s: Row, nc: Row) {
@@ -194,9 +198,10 @@ Deno.serve(async (req) => {
       case 'redeem_reward': {
         if (typeof b.id !== 'string') throw new Error('Falta la recompensa')
         const { data, error } = await d.from('rewards').update({ redeemed_at: new Date().toISOString() })
-          .eq('id', b.id).is('redeemed_at', null).select('id')
+          .eq('id', b.id).is('redeemed_at', null).select('id, client_id')
         if (error) throw new Error(error.message)
         if (!data?.length) throw new Error('Ese código ya fue canjeado')
+        await syncWallet(d, s, data[0].client_id)
         return ok({ ok: true })
       }
 
@@ -246,6 +251,7 @@ Deno.serve(async (req) => {
           await sendSms(d, { client: c, template: 'manual_reward', type: 'other', settings: s,
             vars: { value: fmtValue(rw.value, rw.value_type), code: rw.code, expires: fmtDate(expires, c.language) } })
         }
+        await syncWallet(d, s, b.client_id)
         return ok({ reward: rw })
       }
 
