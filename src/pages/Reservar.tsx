@@ -114,7 +114,7 @@ const Reservar = () => {
             <dt>{es ? "Horario" : "Time"}</dt><dd style={{ color: "var(--ink)" }}>{es ? WINDOWS[f.window].es : WINDOWS[f.window].en}</dd>
           </dl>
           {done.appointment_id && (
-            <label className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
+            <label className="flex items-start gap-3 text-xs leading-relaxed" style={{ color: "var(--ink-mid)" }}>
               <input type="checkbox" checked={openings} onChange={(e) => toggleOpenings(e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />
               <span>{es ? "Avísame por texto si se abre un espacio antes" : "Text me if an earlier spot opens up"}</span>
             </label>

@@ -26,7 +26,7 @@ export const PrefPicker = ({ value, onChange }: { value: string; onChange: (v: s
     <div role="radiogroup" aria-label={lang === "es" ? "¿Durante tu cita prefieres…?" : "During your appointment you prefer…"}>
       <span className="club-label">{lang === "es" ? "¿Durante tu cita prefieres…?" : "During your appointment, do you prefer…?"}</span>
       <div className="space-y-2">
-        {Object.entries(CONV).map(([k, c]) => (
+        {Object.entries(CONV).filter(([k]) => k !== "quiet").map(([k, c]) => (
           <button type="button" key={k} role="radio" aria-checked={value === k} className="club-option" onClick={() => onChange(k)}>
             <span aria-hidden="true" className="mr-2">{c.icon}</span>{lang === "es" ? c.long_es : c.long_en}
           </button>
@@ -41,7 +41,7 @@ export const Consent = ({ checked, onChange, optional = false }: { checked: bool
   const { lang } = useLanguage();
   const link = { color: "var(--pink-dark)", textDecoration: "underline" };
   return (
-    <label className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
+    <label className="flex items-start gap-3 text-xs leading-relaxed" style={{ color: "var(--ink-mid)" }}>
       <input type="checkbox" required={!optional} checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />
       {lang === "es" ? (
         <span>{optional && "(Opcional) "}Acepto recibir mensajes de texto de Pigmentarius Hair & Brow Salon sobre mis citas, recompensas y ofertas. La frecuencia varía. Pueden aplicar tarifas de mensajes y datos. Responde STOP para cancelar o AYUDA para ayuda. El consentimiento no es condición de compra. Ver <a href="/privacidad" style={link}>Privacidad</a> y <a href="/terminos" style={link}>Términos</a>.</span>

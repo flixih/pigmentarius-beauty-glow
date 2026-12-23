@@ -107,12 +107,12 @@ done.card_token ? (
               ))}
             </select></label>
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={(e) => set("website", e.target.value)} style={{ position: "absolute", left: "-9999px" }} />
-          <label className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
+          <label className="flex items-start gap-3 text-xs leading-relaxed" style={{ color: "var(--ink-mid)" }}>
             <input type="checkbox" checked={f.openings} onChange={(e) => set("openings", e.target.checked)} className="mt-1 w-5 h-5 flex-shrink-0" style={{ accentColor: "var(--pink)" }} />
             <span>{es ? "Avísame por texto si se abre un espacio antes (necesita la casilla de mensajes de abajo)" : "Text me if an earlier spot opens up (needs the text-message box below)"}</span>
           </label>
           <Consent optional checked={f.consent} onChange={(v) => set("consent", v)} />
-          <p className="text-sm leading-relaxed" style={{ color: "var(--ink-mid)" }}>
+          <p className="text-xs leading-relaxed" style={{ color: "var(--ink-mid)" }}>
             {es ? "Usamos tu nombre y tu teléfono para crear tu tarjeta y registrar tus sellos. " : "We use your name and phone to create your card and record your stamps. "}
             <Link to="/privacidad" className="underline" style={{ color: "var(--pink-dark)" }}>{es ? "Política de privacidad" : "Privacy policy"}</Link>
           </p>
