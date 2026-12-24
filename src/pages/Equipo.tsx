@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Bell, CalendarDays, ChevronLeft, Gift, LogOut, Menu, Search, Users, Volume2, VolumeX, LayoutDashboard } from "lucide-react";
+import { Bell, CalendarDays, ChevronLeft, Gift, LogOut, Menu, Moon, Search, Sun, Users, Volume2, VolumeX, LayoutDashboard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { callFn, db, q, Row } from "@/lib/club";
@@ -18,6 +18,8 @@ import "@/components/equipo/equipo.css";
 // Same order as Goldie's ☰ menu: the calendar first, then what needs attention, clients, and the Club.
 const TABS = [["agenda", "Calendario", CalendarDays], ["hoy", "Por atender", Bell], ["clientas", "Clientas", Users], ["premios", "Club y premios", Gift]] as const;
 const SOUND_KEY = "pig_team_sound";
+// Dark like the owner has Goldie; each iPad or phone can switch it in the ☰ menu.
+const THEME_KEY = "pig_team_theme";
 
 /** Home-screen install tags, added only while /equipo is open so the public site keeps its own. */
 function useInstallTags() {
@@ -97,6 +99,16 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
   const [sound, setSound] = useState(() => { try { return localStorage.getItem(SOUND_KEY) === "1"; } catch { return false; } });
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const known = useRef<Set<string> | null>(null);
+  const [dark, setDark] = useState(() => { try { return localStorage.getItem(THEME_KEY) !== "light"; } catch { return true; } });
+  useEffect(() => {
+    const m = document.head.querySelector('meta[name="theme-color"]');
+    m?.setAttribute("content", dark ? "#1C1A1F" : "#FFFFFF");
+  }, [dark]);
+  const toggleDark = () => {
+    const next = !dark;
+    setDark(next);
+    try { localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch { /* storage blocked */ }
+  };
   const soundRef = useRef(sound);
   soundRef.current = sound;
 
@@ -163,7 +175,7 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
 
   return (
     <TeamUI.Provider value={ui}>
-      <div className="team team-g">
+      <div className="team team-g" data-theme={dark ? "dark" : "light"}>
         {tab === "agenda" ? (
           <Calendario bell={count} onMenu={() => setMenu(true)} onBell={() => go("hoy")} onSearch={() => go("clientas")} />
         ) : (
@@ -199,6 +211,9 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
                 </button>
               ))}
               <hr />
+              <button className="g-drawer-row" role="switch" aria-checked={dark} onClick={toggleDark}>
+                {dark ? <Moon size={24} aria-hidden="true" /> : <Sun size={24} aria-hidden="true" />} Modo oscuro: {dark ? "sí" : "no"}
+              </button>
               <button className="g-drawer-row" role="switch" aria-checked={sound} onClick={toggleSound}>
                 {sound ? <Volume2 size={24} aria-hidden="true" /> : <VolumeX size={24} aria-hidden="true" />} Sonido de aviso: {sound ? "sí" : "no"}
               </button>

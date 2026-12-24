@@ -236,3 +236,26 @@
 .g-when { display: grid; grid-template-columns: 1.3fr 1fr auto; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: var(--cream-alt); }
 .g-when-end { padding: 0 6px; font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .g-plus { transition: none; } }
+
+/* ── Dark mode (the owner uses Goldie in dark). Only the team dashboard; the public site stays light. ── */
+.team[data-theme="dark"] {
+  color-scheme: dark;
+  --white: #1C1A1F; --paper: #1C1A1F; --cream: #121014; --cream-alt: #2A262D; --cream-dark: #36313A; --line: #3A353D;
+  --ink: #F2ECEF; --ink-mid: #BDB2B8; --ink-light: #A69AA1;
+  --pink-light: #4A2236; --pink-dark: #FF8CBF; --berry: #D6337F; --gold-dark: #E8BE63;
+  --border: 280 6% 27%;
+  background: var(--cream); color: var(--ink);
+}
+.team[data-theme="dark"] .club-btn:not(.club-btn-ghost) { color: #fff; }
+.team[data-theme="dark"] .team-top { background: rgba(28, 26, 31, 0.97); }
+.team[data-theme="dark"] .g-slot { border-top-color: #252228; }
+.team[data-theme="dark"] .g-slot[data-hour] { border-top-color: #3A353D; }
+.team[data-theme="dark"] .g-mcell[data-out] { background: #17151A; }
+.team[data-theme="dark"] .g-svc select { background: rgba(28, 26, 31, 0.92) !important; color: var(--ink); }
+.team[data-theme="dark"] .g-now, .team[data-theme="dark"] .g-hours + .g-col .g-now::before { background: #F2ECEF; }
+.team[data-theme="dark"] .g-ev { box-shadow: none; }
+.team[data-theme="dark"] .g-ev[data-past] { filter: brightness(0.7) saturate(0.8); }
+.team[data-theme="dark"] .g-avatar { background: hsl(var(--h, 330) 35% 22%); color: hsl(var(--h, 330) 80% 85%); }
+.team[data-theme="dark"] .g-pop, .team[data-theme="dark"] .g-drawer { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
+.team[data-theme="dark"] .g-today, .team[data-theme="dark"] .g-round { background: #2A262D; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.team[data-theme="dark"] .g-mcell[data-today] .g-mnum { color: #1C1A1F; }
