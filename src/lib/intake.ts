@@ -14,6 +14,8 @@ export type Q = {
   fields?: Q[];
   add?: string;
   placeholder?: string;
+  /** Only ask this when the earlier answer calls for it. */
+  show?: (a: Answers) => boolean;
 };
 export type Section = { key: string; title: string; intro: string; questions: Q[] };
 export type Answers = Record<string, unknown>;
@@ -29,18 +31,16 @@ export const SECTIONS: Section[] = [
     { id: "a_cerrado", type: "many", label: "¿Qué fechas estará cerrado el salón en los próximos 3 meses?", options: ["25 dic", "1 ene", "6 ene"] },
     { id: "a_cerrado_otras", type: "text", label: "Otras fechas cerradas", placeholder: "Ej.: 14 feb, Semana Santa" },
     { id: "a_direccion", type: "one", label: "¿La dirección “Plaza del Valle Mall, Suite 1, Añasco” está correcta?", options: YN },
-    { id: "a_direccion_nueva", type: "text", label: "Si no, ¿cuál es la correcta?" },
+    { id: "a_direccion_nueva", type: "text", label: "Si no, ¿cuál es la correcta?", show: (a) => a.a_direccion === "No" },
     { id: "a_tel", type: "one", label: "¿El teléfono para clientas es el (787) 826-1684?", options: YN },
-    { id: "a_tel_nuevo", type: "tel", label: "Si no, ¿cuál es?" },
+    { id: "a_tel_nuevo", type: "tel", label: "Si no, ¿cuál es?", show: (a) => a.a_tel === "No" },
     { id: "a_alertas", type: "tel", label: "Teléfono o WhatsApp donde quieres recibir los avisos del salón", hint: "Ahí llegan las solicitudes de cita y las calificaciones bajas." },
-    { id: "a_instagram", type: "text", label: "Instagram del salón", placeholder: "@pigmentariushs" },
-    { id: "a_facebook", type: "text", label: "Facebook del salón", placeholder: "facebook.com/pigmentariuspr" },
     { id: "a_pagos", type: "many", label: "¿Qué métodos de pago aceptan?", options: ["Efectivo", "ATH Móvil", "Tarjeta", "Otro"] },
-    { id: "a_pagos_otro", type: "text", label: "Si marcaste “Otro”, ¿cuál?" },
+    { id: "a_pagos_otro", type: "text", label: "Si marcaste “Otro”, ¿cuál?", show: (a) => Array.isArray(a.a_pagos) && a.a_pagos.includes("Otro") },
     { id: "a_sin_cita", type: "one", label: "¿Aceptan clientas sin cita?", options: ["Sí", "No", "A veces"] },
   ] },
   { key: "B", title: "El equipo", intro: "Quién atiende clientas y quién va a usar el iPad.", questions: [
-    { id: "b_estilistas", type: "people", label: "Personas que atienden citas", add: "+ Añadir persona", fields: [
+    { id: "b_estilistas", type: "people", label: "Personas que atienden citas", hint: "Ya puse a Windy y a Lía con lo que hacían en Goldie; corrige lo que no esté bien. Añade a las demás estilistas: en Goldie salían todas como “Stylist”.", add: "+ Añadir persona", fields: [
       { id: "nombre", type: "text", label: "Nombre" },
       { id: "hace", type: "many", label: "¿Qué hace?", options: CATS },
       { id: "horario", type: "hours", label: "Días y horas que trabaja" },
@@ -62,7 +62,6 @@ export const SECTIONS: Section[] = [
     { id: "d_confirmar", type: "one", label: "Cuando llega una solicitud de cita, ¿cómo se confirma?", options: ["A mano, una por una", "Automáticamente"] },
     { id: "d_tarde", type: "one", label: "¿Cuánto esperan a una clienta que llega tarde?", options: ["5 min", "10 min", "15 min", "20 min", "30 min"], other: true },
     { id: "d_cancelacion", type: "one", label: "¿Cuál es la política de cancelación?", options: ["No hay política", "Avisar 24 horas antes", "Avisar 48 horas antes"], other: true },
-    { id: "d_procesando", type: "one", label: "Mientras un color o una keratina procesa, ¿la estilista puede atender a otra clienta?", options: ["Sí", "No", "Depende"] },
   ] },
   { key: "H", title: "Tu ritmo de trabajo", intro: "Miré tus citas de Goldie desde enero 2025. Con esto el calendario no te pone más trabajo del que tú haces, como 4 cejas a las 4 de la tarde.", questions: [
     { id: "h_pmu_max", type: "one", label: "¿Cuántas cejas o líneas permanentes como máximo en un día? (contando retoques)", hint: "En Goldie casi siempre hiciste 1 al día, a veces 2. Solo 6 días hiciste 3.", options: ["1", "2", "3"], other: true },
@@ -78,7 +77,7 @@ export const SECTIONS: Section[] = [
     { id: "h_otro", type: "long", label: "¿Alguna otra regla para tu día?", placeholder: "Ej.: nada de cejas el sábado después de las 12" },
   ] },
   { key: "I", title: "Reservar con depósito", intro: "Para que la clienta aparte su cita pagando y no se pierdan turnos.", questions: [
-    { id: "i_dep_servicios", type: "many", label: "¿Qué servicios piden depósito para reservar?", hint: "En Goldie anotaste depósitos casi siempre en cejas y retoques.", options: ["Cejas nuevas", "Retoque de cejas", "Línea de ojos", "Keratina y alisados", "Color y highlights", "Todos", "Ninguno"] },
+    { id: "i_dep_servicios", type: "many", label: "¿Qué servicios piden depósito para reservar?", hint: "En Goldie anotaste depósitos casi siempre en cejas y retoques.", options: ["Cejas nuevas", "Retoque de cejas", "Línea de ojos", "Balayage", "Keratina y alisados", "Color y highlights", "Todos", "Ninguno"] },
     { id: "i_dep_cejas", type: "one", label: "Depósito para cejas nuevas", hint: "En Goldie casi siempre fue $75.", options: ["$50", "$75", "$100", "50% del precio"], other: true },
     { id: "i_dep_retoque", type: "one", label: "Depósito para retoques", options: ["$25", "$50", "$75", "No piden"], other: true },
     { id: "i_dep_otros", type: "one", label: "Depósito para los demás servicios que lo piden", options: ["$20", "$25", "$50"], other: true },
@@ -104,7 +103,7 @@ export const SECTIONS: Section[] = [
     { id: "e_segunda", type: "one", label: "Descuento por la segunda visita (hoy: 15%)", options: ["10%", "15%", "20%", "No dar"], other: true },
     { id: "e_cumple", type: "one", label: "Regalo de cumpleaños (hoy: 10%)", options: ["10%", "15%", "20%", "No dar"], other: true },
     { id: "e_referida", type: "one", label: "Premio por traer a una amiga (hoy: $10)", options: ["$5", "$10", "$15", "$20", "No dar"], other: true },
-    { id: "e_referida_quien", type: "one", label: "¿Quién recibe ese premio?", options: ["La que invita", "La amiga nueva", "Las dos"] },
+    { id: "e_referida_quien", type: "one", show: (a) => a.e_referida !== "No dar", label: "¿Quién recibe ese premio?", options: ["La que invita", "La amiga nueva", "Las dos"] },
     { id: "e_perdida_dias", type: "one", label: "¿Después de cuántos días sin venir una clienta cuenta como perdida? (hoy: 60)", options: ["45 días", "60 días", "90 días", "120 días"], other: true },
     { id: "e_perdida_oferta", type: "one", label: "¿Qué le ofreces para que vuelva? (hoy: 10%)", options: ["10%", "15%", "20%", "Nada"], other: true },
     { id: "e_combinar", type: "one", label: "¿Se pueden combinar descuentos?", options: ["Sí", "No", "Depende"] },
@@ -112,7 +111,7 @@ export const SECTIONS: Section[] = [
   { key: "F", title: "Mensajes", intro: "Cómo quieres que el salón les escriba a las clientas.", questions: [
     { id: "f_citas", type: "one", label: "¿Está bien enviar textos a las clientas sobre sus citas?", options: YN },
     { id: "f_promos", type: "one", label: "¿Está bien enviarles promociones?", options: YN },
-    { id: "f_promos_frecuencia", type: "one", label: "¿Cada cuánto, como máximo?", options: ["1 al mes", "2 al mes", "1 por semana"], other: true },
+    { id: "f_promos_frecuencia", type: "one", show: (a) => a.f_promos !== "No", label: "¿Cada cuánto, como máximo?", options: ["1 al mes", "2 al mes", "1 por semana"], other: true },
     { id: "f_idioma", type: "one", label: "¿En qué idioma?", options: ["Español", "Inglés", "Según la clienta"] },
     { id: "f_horas", type: "one", label: "¿A qué horas se pueden enviar? (hoy: 9 am a 7 pm)", options: ["9 am a 7 pm", "9 am a 5 pm", "10 am a 6 pm"], other: true },
     { id: "f_firma", type: "text", label: "¿Con qué nombre firmamos los textos? (hoy: Pigmentarius)" },
@@ -123,7 +122,7 @@ export const SECTIONS: Section[] = [
     { id: "g_anos", type: "text", label: "¿Cuántos años de experiencia tienes?", placeholder: "Ej.: 22" },
     { id: "g_certs", type: "long", label: "¿Qué certificaciones tienes?" },
     { id: "g_especialista", type: "one", label: "¿Es correcto decir “especialista certificada”?", options: ["Sí", "No", "No sé"] },
-    { id: "g_especialista_cual", type: "text", label: "Si es correcto, ¿certificada en qué?" },
+    { id: "g_especialista_cual", type: "text", show: (a) => a.g_especialista === "Sí", label: "Si es correcto, ¿certificada en qué?" },
     { id: "g_promover", type: "many", label: "¿Qué servicios quieres promover más?", options: CATS },
     { id: "g_fotos", type: "many", label: "¿De qué trabajos tienes fotos reales que puedas enviar por WhatsApp?", options: ["Cabello", "Cejas", "Uñas", "Láser", "Ninguna por ahora"] },
     { id: "g_registrado", type: "one", label: "¿El salón está registrado como negocio?", hint: "Solo sí o no. No hace falta ningún número.", options: ["Sí", "No", "No sé"] },
@@ -163,4 +162,68 @@ export function answerLines(q: Q, v: unknown): string[] {
       return s ? [s] : [];
     }
   }
+}
+
+/** True when an answer holds nothing: blank text, no choices, or only blank people. */
+export function isEmpty(v: unknown): boolean {
+  if (v == null) return true;
+  if (typeof v === "string") return !v.trim();
+  if (Array.isArray(v)) return v.every((x) => (x && typeof x === "object" ? Object.values(x).every(isEmpty) : isEmpty(x)));
+  if (typeof v === "object") return Object.values(v).every(isEmpty);
+  return false;
+}
+
+// What we already know (Goldie history, or what the owner told us), shown as answers she can change.
+const SVC = {
+  balayage: "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c01", laminado: "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c02", waxDiseno: "c44087b4-7439-4cf6-804f-a6b3cef2a3aa",
+};
+const PREFILL_SERVICES: Record<string, Record<string, string>> = {
+  [SVC.balayage]: { name: "Balayage", offer: "Sí", duration: "4 h+", deposit: "Sí" },
+  [SVC.laminado]: { name: "Laminado de Cejas", offer: "Sí", duration: "60 min", price_type: "Fijo", price: "65" },
+  [SVC.waxDiseno]: { name: "Wax y Diseño de Cejas", offer: "Sí" },
+  // Usual lengths in Goldie
+  "57d777eb-d4ce-4e54-ad1c-aa3771a9157e": { name: "Corte de Cabello", duration: "60 min" },
+  "1b13d0f0-2a98-4f70-bd78-8ebe7a0a9d9f": { name: "Coloración", duration: "60 min" },
+  "281c4626-911b-4d2f-be7a-89be561c83c7": { name: "Highlights", duration: "3 h" },
+  "8bf9375d-a654-4e49-9d9e-bb4f4a01ffdc": { name: "Keratina", duration: "60 min" },
+  "627563f8-a890-4012-897d-b811d2856c76": { name: "Botox Capilar", duration: "90 min" },
+  "10c7616c-df18-466a-9e5a-93f2e48c1aa5": { name: "Brazilian Blowout", duration: "90 min" },
+  "9de6c725-cdd4-44e9-8112-bfe84b15a555": { name: "Microblading", duration: "60 min", deposit: "Sí" },
+  "73bd26c7-f095-4f0d-909d-a253f3a62e82": { name: "Delineado Permanente", duration: "60 min" },
+  "42b5c161-315a-4223-87b4-da2d2c8d2129": { name: "Láser · Rostro Completo", duration: "60 min" },
+  "4369aed5-9a4e-41da-af26-720b94801f9b": { name: "Láser · Bigote", duration: "15 min" },
+  "336b473b-f016-45c8-bc74-a9ac4a7a22a4": { name: "Láser · Piernas Completas", duration: "60 min" },
+  "db7e67be-dcf4-430b-b4bf-34a34bcf1aeb": { name: "Pedicura", duration: "60 min" },
+  "8dec4e59-3ca8-4d9d-b16e-1120af584e40": { name: "Facial Rejuvenecedor", duration: "60 min" },
+};
+const PREFILL: Answers = {
+  b_estilistas: [
+    { nombre: "Windy", hace: ["Maquillaje permanente", "Microblading", "Cejas", "Corte", "Color", "Keratina y tratamientos", "Facial", "Láser", "Wax"] },
+    { nombre: "Lía", hace: ["Corte", "Color", "Facial", "Keratina y tratamientos", "Wax"] },
+  ],
+};
+
+/** Saved answers with what we already know filled in where she has not answered yet. */
+export function withPrefill(saved: Answers): Answers {
+  const out: Answers = { ...saved };
+  for (const [id, v] of Object.entries(PREFILL)) if (isEmpty(out[id])) out[id] = v;
+  const svc = { ...((out.services as Record<string, Record<string, string>>) ?? {}) };
+  for (const [id, v] of Object.entries(PREFILL_SERVICES)) {
+    const cur = svc[id] ?? {};
+    const merged: Record<string, string> = { ...cur };
+    for (const [k, x] of Object.entries(v)) if (isEmpty(merged[k])) merged[k] = x;
+    svc[id] = merged;
+  }
+  out.services = svc;
+  return out;
+}
+
+/** Questions she already answered last time; the form skips them (they still show in /admin). */
+export function answeredIds(saved: Answers): Set<string> {
+  const done = new Set<string>();
+  for (const sec of SECTIONS) for (const q of sec.questions) {
+    if (q.type === "services") continue;
+    if (!isEmpty(saved[q.id]) || (q.show && !q.show(saved) && sec.questions.some((p) => p !== q && !isEmpty(saved[p.id])))) done.add(q.id);
+  }
+  return done;
 }

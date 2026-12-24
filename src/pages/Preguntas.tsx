@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { withQuery } from "@/lib/query";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { callFn, CATEGORIES, Row } from "@/lib/club";
-import { Answers, DAYS, DURATIONS, Q, SECTIONS } from "@/lib/intake";
+import { Answers, answeredIds, DAYS, DURATIONS, Q, SECTIONS, withPrefill } from "@/lib/intake";
 import "./preguntas.css";
 
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -150,12 +150,18 @@ const Preguntas = () => {
   });
   const [answers, setAnswers] = useState<Answers | null>(null);
   const [done, setDone] = useState(false);
-  useEffect(() => { if (data && !answers) setAnswers((data.answers as Answers) ?? {}); }, [data, answers]);
+  useEffect(() => { if (data && !answers) setAnswers(withPrefill((data.answers as Answers) ?? {})); }, [data, answers]);
+  // Questions answered on an earlier visit are skipped, so she only sees what is still missing.
+  const sections = useMemo(() => {
+    const done = answeredIds(((data?.answers as Answers) ?? {}));
+    const left = SECTIONS.map((s) => ({ ...s, questions: s.questions.filter((q) => !done.has(q.id)) })).filter((s) => s.questions.length);
+    return left.length ? left : SECTIONS;
+  }, [data]);
   const save = useMutation({ mutationFn: (submit: boolean) => callFn("club-public", { action: "intake_save", k, answers: answers ?? {}, submit }) });
 
-  const total = SECTIONS.length;
+  const total = sections.length;
   const step = Math.min(total - 1, Math.max(0, (Number(sp.get("p")) || 1) - 1));
-  const sec = SECTIONS[step];
+  const sec = sections[step];
 
   if (k.length < 20 || (error && (error as Error).message === "bad_key")) {
     return <Shell><h1 className="display mt-4" style={{ fontSize: "2.4rem" }}>Enlace <em>no válido</em></h1>
@@ -192,7 +198,7 @@ const Preguntas = () => {
       <p className="mt-2" style={{ color: "var(--ink-mid)" }}>{sec.intro} Todas las preguntas son opcionales: salta la que quieras.</p>
       {step === 0 && data?.submitted_at && <p className="pq-hint mt-3">Ya enviaste este formulario. Puedes cambiar lo que quieras y enviarlo otra vez.</p>}
 
-      {sec.questions.map((q) => (
+      {sec.questions.filter((q) => !q.show || q.show(answers)).map((q) => (
         <Question key={q.id} q={q} value={answers[q.id]} services={(data?.services as Row[]) ?? []} onChange={(v) => setAnswers((a) => ({ ...(a ?? {}), [q.id]: v }))} />
       ))}
 

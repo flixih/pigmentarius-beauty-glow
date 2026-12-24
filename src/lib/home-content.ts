@@ -48,7 +48,7 @@ export const SERVICES: { cat: string; name: L; desc: L; img: string }[] = [
   { cat: "hair_color", img: pg03, name: { es: "Color & Highlights", en: "Color & Highlights" }, desc: { es: "Color vibrante, mechas y balayage con dimensión.", en: "Vibrant color, highlights and balayage with dimension." } },
   { cat: "keratin", img: svcKeratina, name: { es: "Keratina & Botox Capilar", en: "Keratin & Hair Botox" }, desc: { es: "Control del frizz y un cabello más suave.", en: "Frizz control and softer hair." } },
   { cat: "cut", img: pg06, name: { es: "Corte", en: "Haircut" }, desc: { es: "Para cabello rizado, liso, fino o grueso.", en: "For curly, straight, fine or thick hair." } },
-  { cat: "brows", img: pg12, name: { es: "Diseño de Cejas", en: "Brow Design" }, desc: { es: "Un diseño que enmarca tu rostro.", en: "A design that frames your face." } },
+  { cat: "brows", img: pg12, name: { es: "Wax y Diseño de Cejas", en: "Brow Wax & Design" }, desc: { es: "Diseño con cera que enmarca tu rostro.", en: "Wax design that frames your face." } },
   { cat: "microblading", img: svcMicro, name: { es: "Microblading", en: "Microblading" }, desc: { es: "Trazos finos semipermanentes, hechos a tu medida.", en: "Fine semi-permanent strokes, made for you." } },
   { cat: "permanent_makeup", img: pg13, name: { es: "Maquillaje Permanente", en: "Permanent Makeup" }, desc: { es: "Cejas, labios y delineado semipermanentes.", en: "Semi-permanent brows, lips and eyeliner." } },
   { cat: "laser", img: svcLaser, name: { es: "Depilación Láser", en: "Laser Hair Removal" }, desc: { es: "Rostro, axilas, piernas y bikini.", en: "Face, underarms, legs and bikini." } },
@@ -90,7 +90,11 @@ export const REVIEWS: L[] = [
 export const WINDY = { portrait: windyPortrait, atWork: windyAtWork };
 
 // ── Opening hours: Tuesday–Saturday 9:00–17:00, Puerto Rico time (UTC-4 all year) ──
-const OPEN_DAYS = [2, 3, 4, 5, 6];
+export const OPEN_DAYS = [2, 3, 4, 5, 6];
+/** Days the salon is closed even though they fall on an open weekday (YYYY-MM-DD, Puerto Rico). */
+export const CLOSED_DATES = ["2026-12-25", "2027-01-01", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"];
+/** Whether the salon opens on this date (YYYY-MM-DD). */
+export const isOpenDate = (d: string) => OPEN_DAYS.includes(new Date(`${d}T12:00:00Z`).getUTCDay()) && !CLOSED_DATES.includes(d);
 const OPEN_MIN = 9 * 60;
 const CLOSE_MIN = 17 * 60;
 const DAY_NAMES: L[] = [
@@ -102,21 +106,24 @@ export function salonStatus(now = new Date()): { open: boolean; today: number; t
   const pr = new Date(now.getTime() - 4 * 3600e3);
   const day = pr.getUTCDay();
   const min = pr.getUTCHours() * 60 + pr.getUTCMinutes();
-  if (OPEN_DAYS.includes(day) && min >= OPEN_MIN && min < CLOSE_MIN) {
+  const ymd = (offset: number) => new Date(pr.getTime() + offset * 864e5).toISOString().slice(0, 10);
+  const openToday = isOpenDate(ymd(0));
+  if (openToday && min >= OPEN_MIN && min < CLOSE_MIN) {
     return { open: true, today: day, text: { es: "Abierto ahora · cierra a las 5:00 PM", en: "Open now · closes at 5:00 PM" } };
   }
-  if (OPEN_DAYS.includes(day) && min < OPEN_MIN) {
+  if (openToday && min < OPEN_MIN) {
     return { open: false, today: day, text: { es: "Cerrado · abre hoy a las 9:00 AM", en: "Closed · opens today at 9:00 AM" } };
   }
-  let next = (day + 1) % 7;
-  while (!OPEN_DAYS.includes(next)) next = (next + 1) % 7;
-  const tomorrow = next === (day + 1) % 7;
+  let ahead = 1;
+  while (!isOpenDate(ymd(ahead)) && ahead < 60) ahead++;
+  const next = (day + ahead) % 7;
+  const tomorrow = ahead === 1;
   return {
     open: false,
     today: day,
     text: {
-      es: `Cerrado · abre ${tomorrow ? "mañana" : `el ${DAY_NAMES[next].es}`} a las 9:00 AM`,
-      en: `Closed · opens ${tomorrow ? "tomorrow" : DAY_NAMES[next].en} at 9:00 AM`,
+      es: `Cerrado · abre ${tomorrow ? "mañana" : ahead < 7 ? `el ${DAY_NAMES[next].es}` : `el ${DAY_NAMES[next].es} ${new Date(`${ymd(ahead)}T12:00:00Z`).getUTCDate()}`} a las 9:00 AM`,
+      en: `Closed · opens ${tomorrow ? "tomorrow" : ahead < 7 ? DAY_NAMES[next].en : `${DAY_NAMES[next].en} the ${new Date(`${ymd(ahead)}T12:00:00Z`).getUTCDate()}`} at 9:00 AM`,
     },
   };
 }

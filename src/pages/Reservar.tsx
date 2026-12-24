@@ -6,17 +6,15 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { ClubShell, PrefPicker, Consent, Done, FieldError } from "@/components/club/ClubShell";
 import { callFn, todayPR, WINDOWS, Row, phoneOk, errorField } from "@/lib/club";
 import { getAttribution } from "@/lib/attribution";
-import { FACTS } from "@/lib/home-content";
+import { FACTS, isOpenDate } from "@/lib/home-content";
 
-const OPEN_DAYS = [2, 3, 4, 5, 6]; // Tuesday–Saturday
-const dow = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 /** The next open days after today, as YYYY-MM-DD, so most people pick a day with one tap. */
 const nextOpenDays = (n: number) => {
   const out: string[] = [];
   const d = new Date(`${todayPR()}T12:00:00Z`);
   while (out.length < n) {
     d.setUTCDate(d.getUTCDate() + 1);
-    if (OPEN_DAYS.includes(d.getUTCDay())) out.push(d.toISOString().slice(0, 10));
+    if (isOpenDate(d.toISOString().slice(0, 10))) out.push(d.toISOString().slice(0, 10));
   }
   return out;
 };
@@ -61,7 +59,7 @@ const Reservar = () => {
   }, []);
   useEffect(loadServices, [loadServices]);
 
-  const closedMsg = es ? "Abrimos de martes a sábado. Elige otro día." : "We're open Tuesday to Saturday. Please pick another day.";
+  const closedMsg = es ? "Ese día el salón está cerrado. Elige otro día." : "The salon is closed that day. Please pick another day.";
   const phoneMsg = es ? "Escribe tu número de 10 dígitos, por ejemplo (787) 555-1234." : "Enter your 10-digit number, for example (787) 555-1234.";
 
   const submit = async (e: FormEvent) => {
@@ -70,7 +68,7 @@ const Reservar = () => {
     setErr("");
     if (!phoneOk(f.phone)) { setFieldErr({ phone: phoneMsg }); phoneRef.current?.focus(); return; }
     if (!f.date) { setFieldErr({ date: es ? "Elige un día." : "Pick a day." }); dayRef.current?.scrollIntoView({ block: "center" }); return; }
-    if (!OPEN_DAYS.includes(dow(f.date))) { setFieldErr({ date: closedMsg }); dayRef.current?.scrollIntoView({ block: "center" }); return; }
+    if (!isOpenDate(f.date)) { setFieldErr({ date: closedMsg }); dayRef.current?.scrollIntoView({ block: "center" }); return; }
     sending.current = true;
     setBusy(true);
     try {
@@ -164,7 +162,7 @@ const Reservar = () => {
             </div>
             {otherDay && (
               <input className="club-input mt-2" required type="date" min={todayPR()} aria-label={es ? "Elige la fecha" : "Pick the date"} value={f.date}
-                onChange={(e) => { set("date", e.target.value); if (e.target.value && !OPEN_DAYS.includes(dow(e.target.value))) setFieldErr({ date: closedMsg }); }} />
+                onChange={(e) => { set("date", e.target.value); if (e.target.value && !isOpenDate(e.target.value)) setFieldErr({ date: closedMsg }); }} />
             )}
             {fieldErr.date && <FieldError>{fieldErr.date}</FieldError>}
           </div>

@@ -33,7 +33,8 @@ const Servicios = () => {
       items: [
         { photo: pg02,         name: { es: "Corte de Cabello",         en: "Haircut"              }, desc: { es: "Especialistas en rizado, liso, fino o grueso.",                        en: "Specialists in curly, straight, fine or thick hair."            } },
         { photo: pg04,         name: { es: "Coloración",               en: "Hair Color"            }, desc: { es: "Color vibrante con productos profesionales.",                           en: "Vibrant color with professional products."                      } },
-        { photo: pg03,         name: { es: "Highlights & Balayage",    en: "Highlights & Balayage" }, desc: { es: "Mechas y balayage de aspecto natural.",                                en: "Natural-looking highlights and balayage."                       } },
+        { photo: pg03,         name: { es: "Highlights",               en: "Highlights"            }, desc: { es: "Mechas de aspecto natural.",                                           en: "Natural-looking highlights."                                    } },
+        { photo: pg03,         name: { es: "Balayage",                 en: "Balayage"              }, desc: { es: "Color pintado a mano. Toma más de 4 horas y requiere depósito.",        en: "Hand-painted color. Takes over 4 hours and requires a deposit." } },
         { photo: svcKeratina,  name: { es: "Keratina",                 en: "Keratin Treatment"     }, desc: { es: "Ayuda a controlar el frizz con la humedad de PR.",                     en: "Helps control frizz in PR's humid climate."                     } },
         { photo: pg01,         name: { es: "Botox Capilar",            en: "Hair Botox"            }, desc: { es: "Rejuvenecimiento profundo con colágeno.",                              en: "Deep rejuvenation with collagen for silky hair."                } },
         { photo: pg05,         name: { es: "Cirugía Plástica Capilar", en: "Hair Repair Treatment" }, desc: { es: "Tratamiento intensivo para cabello muy dañado.",                       en: "Intensive repair for severely damaged hair."                    } },
@@ -44,9 +45,9 @@ const Servicios = () => {
       category: { es: "Cejas & Maquillaje Permanente", en: "Brows & Permanent Makeup" },
       items: [
         { photo: svcMicroblading, name: { es: "Microblading",                 en: "Microblading"         }, desc: { es: "Trazos ultra finos semi-permanentes. Retoque incluido.", en: "Ultra-fine semi-permanent strokes. Touch-up included."  } },
-        { photo: svcCejas,        name: { es: "Diseño de Cejas",              en: "Brow Design"          }, desc: { es: "Diseño experto que enmarca tu rostro.",               en: "Expert design that frames your face."                    } },
+        { photo: svcCejas,        name: { es: "Wax y Diseño de Cejas",        en: "Brow Wax & Design"    }, desc: { es: "Diseño con cera que enmarca tu rostro.",              en: "Wax design that frames your face."                       } },
+        { photo: svcCejas,        name: { es: "Laminado de Cejas",            en: "Brow Lamination"      }, desc: { es: "Cejas peinadas y fijadas para que se vean más llenas.", en: "Brows brushed up and set to look fuller."              } },
         { photo: svcCejas,        name: { es: "Sombreado de Cejas (Ombré)",   en: "Brow Shading (Ombré)" }, desc: { es: "Sombreado suave para cejas con más densidad.",        en: "Soft shading for fuller, natural-looking brows."        } },
-        { photo: svcCejas,        name: { es: "Wax de Cejas",                 en: "Brow Wax"             }, desc: { es: "Depilación con cera para cejas perfectamente definidas.", en: "Waxing for perfectly defined brows."                  } },
         { photo: svcMicroblading, name: { es: "Maquillaje Permanente Labios", en: "Permanent Lip Makeup" }, desc: { es: "Labios perfectamente definidos cada mañana.",          en: "Perfectly defined lips every morning."                  } },
         { photo: svcMicroblading, name: { es: "Delineado Permanente",         en: "Permanent Eyeliner"   }, desc: { es: "Ojos definidos sin maquillaje diario.",               en: "Defined eyes without daily makeup."                     } },
       ],
