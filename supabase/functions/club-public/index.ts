@@ -63,6 +63,8 @@ Deno.serve(async (req) => {
     // Wallet card images (logos and artwork the owner uploaded, never client data): the bucket is private, this is their public address.
     if (req.method === 'GET') {
       const url = new URL(req.url)
+      // Which build is live, to check that a code push reached the server.
+      if (/\/version\/?$/.test(url.pathname)) return ok({ v: '2026-12-24a' })
       if (/\/stamp-art\/?$/.test(url.pathname)) {
         const q = StampArtQuery.safeParse(Object.fromEntries(url.searchParams))
         if (!q.success) return bad(q.error.flatten().fieldErrors)
