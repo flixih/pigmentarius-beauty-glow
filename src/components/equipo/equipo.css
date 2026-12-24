@@ -259,3 +259,12 @@
 .team[data-theme="dark"] .g-pop, .team[data-theme="dark"] .g-drawer { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
 .team[data-theme="dark"] .g-today, .team[data-theme="dark"] .g-round { background: #2A262D; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
 .team[data-theme="dark"] .g-mcell[data-today] .g-mnum { color: #1C1A1F; }
+
+/* Swiping to the next or previous day: the new page slides in a little from that side. */
+.g-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.g-page[data-dir="1"] { animation: g-in-next 200ms var(--ease-out); }
+.g-page[data-dir="-1"] { animation: g-in-prev 200ms var(--ease-out); }
+@keyframes g-in-next { from { opacity: 0.4; transform: translateX(28px); } }
+@keyframes g-in-prev { from { opacity: 0.4; transform: translateX(-28px); } }
+.g-scroll, .g-month-grid { touch-action: pan-x pan-y; }
+@media (prefers-reduced-motion: reduce) { .g-page[data-dir] { animation: none; } }

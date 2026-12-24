@@ -33,6 +33,41 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((
 const hasNote = (a: Row) => !!a.notes && (!String(a.notes).startsWith("Goldie:") || String(a.notes).includes("\n"));
 const nowMin = () => { const t = toLocalInput(new Date().toISOString()); return Number(t.slice(11, 13)) * 60 + Number(t.slice(14, 16)); };
 
+// Where the hours were scrolled, so the next day opens at the same time of day.
+let lastTop = -1;
+
+/**
+ * Swipe sideways to go to the next or previous day (week or month in those views), like flipping pages in Goldie.
+ * A swipe counts only when it is clearly sideways, quick, and the grid itself has nothing left to scroll that way.
+ */
+function useSwipe(onSwipe: (dir: 1 | -1) => void) {
+  const start = useRef<{ x: number; y: number; t: number; left: number; el: HTMLElement } | null>(null);
+  return {
+    onTouchStart: (e: React.TouchEvent<HTMLElement>) => {
+      if (e.touches.length !== 1) { start.current = null; return; }
+      const t = e.touches[0];
+      start.current = { x: t.clientX, y: t.clientY, t: Date.now(), left: e.currentTarget.scrollLeft, el: e.currentTarget };
+    },
+    onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
+      const s = start.current;
+      start.current = null;
+      if (!s) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - s.x;
+      const dy = t.clientY - s.y;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 700) return;
+      const el = s.el;
+      const max = el.scrollWidth - el.clientWidth;
+      // When the columns are wider than the screen, a sideways swipe first scrolls them; only at the edge does it change the day.
+      if (max > 2) {
+        if (dx < 0 && s.left < max - 2) return;
+        if (dx > 0 && s.left > 2) return;
+      }
+      onSwipe(dx < 0 ? 1 : -1);
+    },
+  };
+}
+
 type Col = { key: string; date: string; staffId?: string; label: string; head: ReactNode; onHead?: () => void; today: boolean; list: Row[] };
 
 /** Appointments that share time sit side by side, like in Goldie. */
@@ -73,7 +108,7 @@ function Block({ a, style, gift, onPick }: { a: Row; style: CSSProperties; gift:
   );
 }
 
-function Grid({ cols, ppm, gifts, onSlot, onPick, corner }: { cols: Col[]; ppm: number; gifts: Set<string>; corner?: ReactNode; onSlot: (c: Col, t: string) => void; onPick: (a: Row) => void }) {
+function Grid({ cols, ppm, gifts, onSlot, onPick, corner, swipe }: { cols: Col[]; ppm: number; gifts: Set<string>; corner?: ReactNode; swipe: ReturnType<typeof useSwipe>; onSlot: (c: Col, t: string) => void; onPick: (a: Row) => void }) {
   let startH = 8;
   let endH = 18;
   cols.forEach((c) => c.list.forEach((a) => {
@@ -89,13 +124,15 @@ function Grid({ cols, ppm, gifts, onSlot, onPick, corner }: { cols: Col[]; ppm: 
   const scroller = useRef<HTMLDivElement>(null);
   // Opens near the current hour on today, like Goldie.
   useEffect(() => {
-    if (!scroller.current || !cols.some((c) => c.today)) return;
+    if (!scroller.current) return;
+    if (lastTop >= 0) { scroller.current.scrollTop = lastTop; return; }
+    if (!cols.some((c) => c.today)) return;
     scroller.current.scrollTop = Math.max(0, (now - startH * 60 - 60) * ppm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cols.length, cols[0]?.date]);
   const reqs = cols.some((c) => c.list.some((a) => !a.start_at));
   return (
-    <div className="g-scroll" ref={scroller}>
+    <div className="g-scroll" ref={scroller} {...swipe} onScroll={(e) => { lastTop = e.currentTarget.scrollTop; }}>
       <div className="g-grid" style={{ "--cols": cols.length } as CSSProperties}>
         <div className="g-head g-corner">{corner}</div>
         {cols.map((c) => (c.onHead
@@ -161,7 +198,9 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
     Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k)));
     return n;
   });
-  const move = (n: number) => set({ d: view === "mes" ? shiftMonth(date, n) : addDays(date, view === "semana" ? 7 * n : n) });
+  const [dir, setDir] = useState(0);
+  const move = (n: number) => { setDir(n > 0 ? 1 : -1); set({ d: view === "mes" ? shiftMonth(date, n) : addDays(date, view === "semana" ? 7 * n : n) }); };
+  const swipe = useSwipe((n) => move(n));
 
   const { data, error, reload } = useLoad(async () => {
     const [timed, asked, staff, gifts] = await Promise.all([
@@ -259,11 +298,12 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
         )}
       </header>
 
+      <div key={`${view}|${date}`} className="g-page" data-dir={dir || undefined}>
       <LoadState data={data} error={error} reload={reload}>
-        {view === "dia" && <Grid ppm={1.6} corner={<span className="g-datechip" data-today={date === today || undefined}><strong>{Number(date.slice(8))}</strong>{DOW[dow(date)]}</span>} gifts={gifts} onPick={(a) => setPick(a.id)} onSlot={newAt} cols={dayCols()} />}
-        {view === "semana" && <Grid ppm={1.1} gifts={gifts} onPick={(a) => setPick(a.id)} onSlot={newAt} cols={weekCols()} />}
+        {view === "dia" && <Grid swipe={swipe} ppm={1.6} corner={<span className="g-datechip" data-today={date === today || undefined}><strong>{Number(date.slice(8))}</strong>{DOW[dow(date)]}</span>} gifts={gifts} onPick={(a) => setPick(a.id)} onSlot={newAt} cols={dayCols()} />}
+        {view === "semana" && <Grid swipe={swipe} ppm={1.1} gifts={gifts} onPick={(a) => setPick(a.id)} onSlot={newAt} cols={weekCols()} />}
         {view === "mes" && (
-          <div className="g-month-grid">
+          <div className="g-month-grid" {...swipe}>
             {["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"].map((d) => <div key={d} className="g-mdow">{d}</div>)}
             {Array.from({ length: Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400e3) + 1 }, (_, i) => addDays(from, i)).map((d) => {
               const list = on(d).filter((a) => !OFF.includes(a.status));
@@ -282,6 +322,7 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
           </div>
         )}
       </LoadState>
+      </div>
 
       <div className="g-float-left">
         <button className="g-round" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft size={22} /></button>
