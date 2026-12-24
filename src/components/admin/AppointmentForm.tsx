@@ -1,5 +1,7 @@
 import { FormEvent, useContext, useState } from "react";
 import { apptsOverlap, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
+import { ChevronRight, UserRound, X } from "lucide-react";
+import { inkOn, svcColor, svcMinutes } from "@/lib/look";
 import { ConvBadge, Field, StatusChip, TeamMode, oops, ok, useLoad } from "./ui";
 
 const HOUR: Record<string, string> = { morning: "09:00", midday: "12:00", afternoon: "14:00" };
@@ -71,7 +73,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
   const [f, setF] = useState<Row>({
     service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? staffId ?? "", notes: appt?.notes ?? "",
     start: walkIn ? toLocalInput(new Date().toISOString()) : appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T${time ?? "09:00"}`,
-    duration: appt?.start_at && appt?.end_at ? Math.round((new Date(appt.end_at).getTime() - new Date(appt.start_at).getTime()) / 60000) : 60,
+    duration: appt?.start_at && appt?.end_at ? Math.round((new Date(appt.end_at).getTime() - new Date(appt.start_at).getTime()) / 60000) : svcMinutes(appt?.service_id) ?? 60,
     status: walkIn ? "arrived" : appt && appt.status !== "requested" ? appt.status : "confirmed",
   });
   // Warns (never blocks) when the chosen stylist already has someone at that time.
@@ -90,6 +92,14 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
   const clashes = mine && f.staff_id && ["confirmed", "arrived", "rescheduling"].includes(f.status)
     ? (sameDay ?? []).filter((o) => o.id !== appt?.id && apptsOverlap(mine, o)) : [];
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
+  // Picking a service fills in its usual length, as Goldie does.
+  const pickService = (id: string) => setF((p) => ({ ...p, service_id: id, duration: (!appt?.start_at && svcMinutes(id)) || p.duration }));
+  const [adding, setAdding] = useState(false);
+  const endLabel = (() => {
+    const s = Date.parse(`${f.start}:00-04:00`);
+    return isNaN(s) ? "" : fmtTime(new Date(s + Number(f.duration || 60) * 60000).toISOString());
+  })();
+  const color = svcColor(f.service_id);
 
   const doSearch = async () => {
     const s = cleanSearch(search);
@@ -116,8 +126,13 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
   };
 
   return (
-    <form onSubmit={submit} className="club-card space-y-4">
-      <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{walkIn ? "Llegó sin cita" : appt ? (appt.status === "requested" ? "Confirmar solicitud" : "Editar cita") : "Nueva cita"}</p>
+    <form onSubmit={submit} className="club-card space-y-4 g-form">
+      <div className="g-form-head">
+        <button type="button" className="g-icon" aria-label="Cerrar" onClick={onCancel}><X size={24} /></button>
+        <p className="g-form-title">{walkIn ? "Llegó sin cita" : appt ? (appt.status === "requested" ? "Confirmar solicitud" : "Editar cita") : "Nueva cita"}</p>
+        <button className="g-save" disabled={busy}>{busy ? "…" : "Guardar"}</button>
+      </div>
+      <p className="g-sec">Clienta</p>
       {appt?.status === "requested" && (
         <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
           Pidió: {appt.preferred_date ?? "—"} · {WINDOWS[appt.preferred_window]?.es ?? "—"}
@@ -144,11 +159,15 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
           </label>
           <button type="button" className="text-xs underline" style={{ color: "var(--ink-light)" }} onClick={() => setNc(null)}>Buscar clienta existente</button>
         </div>
+      ) : !adding ? (
+        <button type="button" className="g-row" onClick={() => setAdding(true)}>
+          <UserRound size={22} aria-hidden="true" /> <span>Añadir clienta</span> <ChevronRight size={20} aria-hidden="true" />
+        </button>
       ) : (
         <div className="space-y-2">
-          <Field label="Clienta (nombre o teléfono)">
+          <Field label="Buscar por nombre o teléfono">
             <div className="flex gap-2">
-              <input className="club-input" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } }} />
+              <input className="club-input" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } }} />
               <button type="button" className="club-btn club-btn-ghost" onClick={doSearch}>Buscar</button>
             </div>
           </Field>
@@ -162,10 +181,14 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
           </button>
         </div>
       )}
-      <Field label="Servicio"><select className="club-input" value={f.service_id} onChange={(e) => set("service_id", e.target.value)}>
-        <option value="">—</option>
-        {opts?.services.map((s: Row) => <option key={s.id} value={s.id}>{s.name_es}</option>)}
-      </select></Field>
+      <p className="g-sec">Servicio</p>
+      <div className="g-svc" style={{ background: f.service_id ? color : undefined, color: f.service_id ? inkOn(color) : undefined }}>
+        <select className="club-input" aria-label="Servicio" value={f.service_id} onChange={(e) => pickService(e.target.value)}>
+          <option value="">Elegir servicio…</option>
+          {opts?.services.map((s: Row) => <option key={s.id} value={s.id}>{s.name_es}</option>)}
+        </select>
+        {f.service_id && <span className="g-svc-min">{f.duration} min</span>}
+      </div>
       <Field label="Estilista"><select className="club-input" value={f.staff_id} onChange={(e) => set("staff_id", e.target.value)}>
         <option value="">Sin asignar</option>
         {opts?.staff.map((s: Row) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -174,10 +197,13 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
         <Field label="Minutos"><input className="club-input" type="number" inputMode="numeric" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="col-span-2"><Field label="Fecha y hora"><input className="club-input" required type="datetime-local" value={f.start} onChange={(e) => set("start", e.target.value)} /></Field></div>
-            <Field label="Minutos"><input className="club-input" type="number" inputMode="numeric" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
+          <p className="g-sec">Fecha y hora</p>
+          <div className="g-when">
+            <input className="club-input" required type="date" aria-label="Fecha" value={String(f.start).slice(0, 10)} onChange={(e) => e.target.value && set("start", `${e.target.value}T${String(f.start).slice(11, 16) || "09:00"}`)} />
+            <input className="club-input" required type="time" step={900} aria-label="Hora" value={String(f.start).slice(11, 16)} onChange={(e) => e.target.value && set("start", `${String(f.start).slice(0, 10)}T${e.target.value}`)} />
+            <span className="g-when-end" aria-label={`Termina a las ${endLabel}`}>→ {endLabel}</span>
           </div>
+          <Field label="Minutos"><input className="club-input" type="number" inputMode="numeric" min={15} step={15} value={f.duration} onChange={(e) => set("duration", e.target.value)} /></Field>
           <Field label="Estado"><select className="club-input" value={f.status} onChange={(e) => set("status", e.target.value)}>
             {Object.entries(STATUS).filter(([k]) => k !== "requested").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></Field>
@@ -188,11 +214,9 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
           Ojo: esta estilista ya tiene a {clashes.map((o) => `${fullName(o.clients)} a las ${fmtTime(o.start_at)}`).join(", ")}. Puedes guardarla igual.
         </p>
       )}
-      <Field label="Notas"><textarea className="club-input" value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
-      <div className="flex gap-2">
-        <button className="club-btn flex-1" disabled={busy}>{busy ? "…" : "Guardar"}</button>
-        <button type="button" className="club-btn club-btn-ghost" onClick={onCancel}>Cerrar</button>
-      </div>
+      <p className="g-sec">Notas</p>
+      <textarea className="club-input" aria-label="Notas" value={f.notes} onChange={(e) => set("notes", e.target.value)} />
+      <button className="club-btn w-full" disabled={busy}>{busy ? "…" : "Guardar"}</button>
     </form>
   );
 }

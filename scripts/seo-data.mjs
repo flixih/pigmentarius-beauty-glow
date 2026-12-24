@@ -23,7 +23,8 @@ export const SERVICES = [
   { cat: "Cabello", items: [
     ["Corte de cabello", "Cortes para todo tipo de cabello, adaptados a tu rostro y estilo."],
     ["Color de cabello", "Coloración completa o retoque de raíz con evaluación previa del cabello."],
-    ["Highlights y balayage", "Iluminaciones y balayage para un color con dimensión y aspecto natural."],
+    ["Highlights", "Iluminaciones para un color con dimensión y aspecto natural."],
+    ["Balayage", "Color pintado a mano. Toma más de 4 horas y requiere depósito."],
     ["Keratina", "Tratamiento alisador que ayuda a controlar el frizz y facilita el peinado."],
     ["Botox capilar", "Tratamiento acondicionador que aporta suavidad y brillo al cabello."],
     ["Tratamiento reparador", "Tratamiento para cabello maltratado por químicos o calor."],
@@ -31,9 +32,11 @@ export const SERVICES = [
   ]},
   { cat: "Cejas y maquillaje permanente", items: [
     ["Microblading", "Técnica semipermanente que dibuja trazos finos tipo pelo en las cejas."],
-    ["Diseño de cejas", "Diseño y perfilado de cejas según la forma de tu rostro."],
+    ["Wax y diseño de cejas", "Diseño y perfilado de cejas con cera según la forma de tu rostro."],
+    ["Laminado de cejas", "Cejas peinadas y fijadas para que se vean más llenas."],
+    ["Cejas permanentes", "Cejas tradicionales de maquillaje permanente."],
+    ["Retoque de cejas", "Retoque para cejas permanentes que ya tienes."],
     ["Sombreado de cejas (ombré)", "Técnica semipermanente con efecto de ceja maquillada y suave."],
-    ["Wax de cejas", "Depilación de cejas con cera para un acabado limpio."],
     ["Maquillaje permanente de labios", "Pigmentación semipermanente para definir y dar color a los labios."],
     ["Delineado permanente", "Delineado de ojos semipermanente."],
   ]},
@@ -64,8 +67,8 @@ export const MEJOR_FAQ = [
 export const HOME_FAQ = [
   ...MEJOR_FAQ,
   ["¿Dónde está Pigmentarius y cuál es el horario?", `Estamos en ${ADDRESS_LINE}. Abrimos de martes a sábado de 9:00 AM a 5:00 PM. Domingo y lunes cerrado.`],
-  ["¿Necesito cita?", `Recomendamos reservar cita. Llama al ${F.phone} o reserva en Fresha para asegurar tu espacio.`],
-  ["¿Qué servicios ofrecen?", "Cabello (corte, color, highlights y balayage, keratina, botox capilar, tratamiento reparador, Brazilian blowout), cejas (microblading, diseño, sombreado ombré, wax), maquillaje permanente de labios y delineado, depilación láser, shellac/gel, pedicura y facial rejuvenecedor."],
+  ["¿Necesito cita?", `Recomendamos reservar cita, pero también atendemos sin cita cuando hay espacio. Llama al ${F.phone} para asegurar tu turno.`],
+  ["¿Qué servicios ofrecen?", "Cabello (corte, color, highlights, balayage, keratina, botox capilar, tratamiento reparador, Brazilian blowout), cejas (microblading, cejas permanentes, wax y diseño, laminado, sombreado ombré), maquillaje permanente de labios y delineado, depilación láser, shellac/gel, pedicura y facial rejuvenecedor."],
   ["¿Hacen microblading y cuánto dura?", "Sí. La duración varía por persona según tu tipo de piel, cuidados y estilo de vida. Durante la consulta te explicamos qué esperar y cuándo podría hacer falta un retoque."],
   ["¿Cómo funciona la depilación láser y cuántas sesiones necesito?", "El láser actúa sobre el folículo del vello en fase de crecimiento, por eso se necesitan varias sesiones. La cantidad varía por persona y por zona; la evaluamos en tu consulta."],
   ["¿Hacen keratina y botox capilar?", "Sí, ofrecemos keratina, botox capilar, Brazilian blowout y tratamiento reparador. Te recomendamos el más adecuado tras evaluar tu cabello."],
@@ -262,7 +265,7 @@ export const PAGES = [
       ["Qué esperar y cuidados básicos", ["Usa champú para cabello teñido, protege del calor y del sol, y considera un tratamiento reparador o botox capilar para mantener el brillo."]],
     ],
     faq: [
-      ["¿Cuánto tarda un balayage?", "Depende del largo, la densidad y el tono de partida."],
+      ["¿Cuánto tarda un balayage?", "Más de 4 horas; depende del largo, la densidad y el tono de partida. Requiere depósito para reservar."],
       ["¿Puedo aclarar en una sola cita?", "Depende de tu cabello; lo evaluamos para cuidar su salud."],
       ["¿Hacen retoque de raíz?", "Sí."],
       ["¿Cuánto cuesta?", "Llama para precios y consulta."],

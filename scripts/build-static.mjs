@@ -185,6 +185,7 @@ PAGES.forEach(page);
 const salon = {
   ...salonCore,
   knowsAbout: SERVICES.flatMap((c) => c.items.map((i) => i[0])),
+  paymentAccepted: "Efectivo, ATH Móvil, Tarjeta",
   hasOfferCatalog: { "@type": "OfferCatalog", name: "Servicios", itemListElement: SERVICES.map((c) => ({ "@type": "OfferCatalog", name: c.cat, itemListElement: c.items.map(([n, d]) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: n, description: d, provider: { "@id": SALON_ID } } })) })) },
 };
 const homeLd = { "@context": "https://schema.org", "@graph": [salon, { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: F.name, inLanguage: "es-PR", publisher: { "@id": SALON_ID } }, faqLd(HOME_FAQ)] };

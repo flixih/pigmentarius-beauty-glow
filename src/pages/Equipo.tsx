@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CalendarCheck, CalendarDays, Gift, MoreHorizontal, Plus, Search, Users } from "lucide-react";
+import { Bell, CalendarDays, ChevronLeft, Gift, LogOut, Menu, Search, Users, Volume2, VolumeX, LayoutDashboard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { callFn, db, q, Row } from "@/lib/club";
@@ -11,11 +11,12 @@ import AppointmentForm from "@/components/admin/AppointmentForm";
 import Clientes from "@/components/admin/Clientes";
 import Recompensas from "@/components/admin/Recompensas";
 import TeamHoy from "@/components/equipo/TeamHoy";
-import Agenda from "@/components/equipo/Agenda";
+import Calendario from "@/components/equipo/Calendario";
 import { ApptOpts, TeamUI } from "@/components/equipo/context";
 import "@/components/equipo/equipo.css";
 
-const TABS = [["hoy", "Hoy", CalendarCheck], ["agenda", "Agenda", CalendarDays], ["clientas", "Clientas", Users], ["premios", "Premios", Gift]] as const;
+// Same order as Goldie's ☰ menu: the calendar first, then what needs attention, clients, and the Club.
+const TABS = [["agenda", "Calendario", CalendarDays], ["hoy", "Por atender", Bell], ["clientas", "Clientas", Users], ["premios", "Club y premios", Gift]] as const;
 const SOUND_KEY = "pig_team_sound";
 
 /** Home-screen install tags, added only while /equipo is open so the public site keeps its own. */
@@ -68,7 +69,7 @@ function beep() {
 
 function Dashboard({ email, owner }: { email: string; owner: boolean }) {
   const [sp, setSp] = useSearchParams();
-  const tab = TABS.some(([k]) => k === sp.get("tab")) ? (sp.get("tab") as string) : "hoy";
+  const tab = TABS.some(([k]) => k === sp.get("tab")) ? (sp.get("tab") as string) : "agenda";
   const query = sp.get("q") ?? "";
   const cid = sp.get("cid") ?? "";
   // The QR on a client's Apple Wallet card opens /equipo?card=CODE: the server turns it into her profile for team accounts only.
@@ -162,50 +163,51 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
 
   return (
     <TeamUI.Provider value={ui}>
-      <div className="team">
-        <nav className="team-nav" aria-label="Secciones">
-          <img className="team-nav-logo" src="/apple-touch-icon.png" alt="Pigmentarius" width={52} height={52} />
-          {TABS.map(([k, label, Icon]) => (
-            <button key={k} className="team-nav-btn" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>
-              <span className="team-nav-icon">
-                <Icon size={26} aria-hidden="true" />
-                {k === "hoy" && count > 0 && <span className="team-badge" aria-label={`${count} por atender`}>{count > 99 ? "99+" : count}</span>}
-              </span>
-              {label}
-            </button>
-          ))}
-        </nav>
+      <div className="team team-g">
+        {tab === "agenda" ? (
+          <Calendario bell={count} onMenu={() => setMenu(true)} onBell={() => go("hoy")} onSearch={() => go("clientas")} />
+        ) : (
+          <div className="team-body">
+            <header className="team-top">
+              <button className="g-icon" aria-label="Menú" onClick={() => setMenu(true)}><Menu size={26} /></button>
+              <button className="g-back" onClick={() => go("agenda")}><ChevronLeft size={22} aria-hidden="true" /> Calendario</button>
+              <h1 className="g-title">{TABS.find(([k]) => k === tab)?.[1]}</h1>
+              {tab === "clientas" && (
+                <form className="team-search" role="search" onSubmit={search}>
+                  <input className="club-input" type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar clienta por nombre o teléfono"
+                    placeholder="Nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
+                  <button className="club-btn club-btn-ghost team-icon-btn" aria-label="Buscar"><Search size={22} aria-hidden="true" /></button>
+                </form>
+              )}
+            </header>
+            <main id="main" className="team-main">
+              {tab === "hoy" && <TeamHoy />}
+              {tab === "clientas" && <Clientes key={`${query}|${cid}`} initialSearch={query} initialId={cid} />}
+              {tab === "premios" && <Recompensas />}
+            </main>
+          </div>
+        )}
 
-        <div className="team-body">
-          <header className="team-top">
-            <form className="team-search" role="search" onSubmit={search}>
-              <input className="club-input" type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar clienta por nombre o teléfono"
-                placeholder="Buscar clienta: nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
-              <button className="club-btn club-btn-ghost team-icon-btn" aria-label="Buscar"><Search size={22} aria-hidden="true" /></button>
-            </form>
-            <button className="club-btn team-add" onClick={() => setForm("choose")}><Plus size={20} aria-hidden="true" /> Cita</button>
-            <button className="club-btn club-btn-ghost team-icon-btn" aria-label="Más opciones" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-              <MoreHorizontal size={22} aria-hidden="true" />
-            </button>
-            {menu && (
-              <div className="club-card team-menu">
-                <p className="text-sm break-all" style={{ color: "var(--ink-mid)" }}>{email}</p>
-                <button className="club-btn club-btn-ghost" role="switch" aria-checked={sound} onClick={toggleSound}>
-                  Sonido de aviso: {sound ? "encendido" : "apagado"}
+        {menu && (
+          <div className="g-drawer-wrap" onClick={(e) => { if (e.target === e.currentTarget) setMenu(false); }}>
+            <nav className="g-drawer" aria-label="Menú">
+              <img src="/apple-touch-icon.png" alt="Pigmentarius" width={56} height={56} className="g-drawer-logo" />
+              {TABS.map(([k, label, Icon]) => (
+                <button key={k} className="g-drawer-row" aria-current={tab === k ? "page" : undefined} onClick={() => { go(k); setMenu(false); }}>
+                  <Icon size={24} aria-hidden="true" /> {label}
+                  {k === "hoy" && count > 0 && <span className="g-badge g-badge-inline">{count > 99 ? "99+" : count}</span>}
                 </button>
-                {owner && <Link className="club-btn club-btn-ghost" to="/admin">Panel de la dueña</Link>}
-                <button className="club-btn club-btn-ghost" onClick={() => supabase.auth.signOut()}>Salir</button>
-              </div>
-            )}
-          </header>
-
-          <main id="main" className="team-main">
-            {tab === "hoy" && <TeamHoy />}
-            {tab === "agenda" && <Agenda />}
-            {tab === "clientas" && <Clientes key={`${query}|${cid}`} initialSearch={query} initialId={cid} />}
-            {tab === "premios" && <Recompensas />}
-          </main>
-        </div>
+              ))}
+              <hr />
+              <button className="g-drawer-row" role="switch" aria-checked={sound} onClick={toggleSound}>
+                {sound ? <Volume2 size={24} aria-hidden="true" /> : <VolumeX size={24} aria-hidden="true" />} Sonido de aviso: {sound ? "sí" : "no"}
+              </button>
+              {owner && <Link className="g-drawer-row" to="/admin"><LayoutDashboard size={24} aria-hidden="true" /> Panel de la dueña</Link>}
+              <button className="g-drawer-row" onClick={() => supabase.auth.signOut()}><LogOut size={24} aria-hidden="true" /> Salir</button>
+              <p className="g-drawer-email">{email}</p>
+            </nav>
+          </div>
+        )}
 
         {form && (
           <div className="team-sheet" role="dialog" aria-modal="true" aria-label="Cita" onClick={(e) => { if (form === "choose" && e.target === e.currentTarget) setForm(null); }}>
@@ -213,7 +215,7 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
               {form === "choose" ? (
                 <div className="team-choice">
                   <p className="team-h team-h-flat">¿Qué quieres añadir?</p>
-                  <button className="club-btn" onClick={() => ui.openAppt({})}>Cita nueva</button>
+                  <button className="club-btn" onClick={() => ui.openAppt({})}>Cita</button>
                   <button className="club-btn club-btn-ghost" onClick={() => ui.openAppt({ walkIn: true })}>Llegó sin cita</button>
                   <button className="club-btn club-btn-ghost" onClick={() => setForm(null)}>Cerrar</button>
                 </div>
