@@ -25,7 +25,7 @@ export const DURATIONS = ["15 min", "30 min", "45 min", "60 min", "90 min", "2 h
 const YN = ["Sí", "No"];
 const CATS = Object.values(CATEGORIES);
 
-export const SECTIONS: Section[] = [
+const BASE: Section[] = [
   { key: "A", title: "El salón", intro: "Lo básico: cuándo abren y cómo las encuentran.", questions: [
     { id: "a_horario", type: "hours", label: "¿Qué días abre el salón y a qué hora?", hint: "Toca cada día que abren y ajusta la hora. Hoy la página dice: martes a sábado, 9:00 am a 5:00 pm." },
     { id: "a_cerrado", type: "many", label: "¿Qué fechas estará cerrado el salón en los próximos 3 meses?", options: ["25 dic", "1 ene", "6 ene"] },
@@ -39,12 +39,8 @@ export const SECTIONS: Section[] = [
     { id: "a_pagos_otro", type: "text", label: "Si marcaste “Otro”, ¿cuál?", show: (a) => Array.isArray(a.a_pagos) && a.a_pagos.includes("Otro") },
     { id: "a_sin_cita", type: "one", label: "¿Aceptan clientas sin cita?", options: ["Sí", "No", "A veces"] },
   ] },
-  { key: "B", title: "El equipo", intro: "Quién atiende clientas y quién va a usar el iPad.", questions: [
-    { id: "b_estilistas", type: "people", label: "Personas que atienden citas", hint: "Ya puse a Windy y a Lía con lo que hacían en Goldie; corrige lo que no esté bien. Añade a las demás estilistas: en Goldie salían todas como “Stylist”.", add: "+ Añadir persona", fields: [
-      { id: "nombre", type: "text", label: "Nombre" },
-      { id: "hace", type: "many", label: "¿Qué hace?", options: CATS },
-      { id: "horario", type: "hours", label: "Días y horas que trabaja" },
-    ] },
+  { key: "B", title: "El equipo", intro: "Cómo organizas a tu equipo y quién va a usar el iPad.", questions: [
+    { id: "b_semanal", type: "long", label: "¿Cómo organizas a las empleadas cada semana?", hint: "Cuéntalo como si se lo explicaras a alguien nuevo: a quién llamas, qué día, cómo decides quién viene y cuántas necesitas. En Goldie hay 5 estilistas más, además de ti y Lía." },
     { id: "b_ipad", type: "people", label: "Personas que van a usar el iPad del salón", hint: "Solo nombre y correo. No escribas contraseñas aquí.", add: "+ Añadir persona", fields: [
       { id: "nombre", type: "text", label: "Nombre" },
       { id: "correo", type: "email", label: "Correo electrónico" },
@@ -53,7 +49,7 @@ export const SECTIONS: Section[] = [
   ] },
   { key: "C", title: "Servicios", intro: "Repasa cada servicio. Si no sabes algo, déjalo en blanco.", questions: [
     { id: "services", type: "services", label: "Servicios del salón" },
-    { id: "c_faltan", type: "long", label: "¿Qué servicios faltan en esta lista?" },
+    { id: "c_faltan", type: "long", label: "¿Qué servicios faltan en esta lista?", hint: "Te puse los que tienes en Goldie y no están en la página. Borra los que no quieras que salgan." },
     { id: "c_precios_web", type: "one", label: "¿Quieres mostrar los precios en la página web?", options: YN },
   ] },
   { key: "D", title: "Citas", intro: "Las reglas para reservar.", questions: [
@@ -63,7 +59,7 @@ export const SECTIONS: Section[] = [
     { id: "d_tarde", type: "one", label: "¿Cuánto esperan a una clienta que llega tarde?", options: ["5 min", "10 min", "15 min", "20 min", "30 min"], other: true },
     { id: "d_cancelacion", type: "one", label: "¿Cuál es la política de cancelación?", options: ["No hay política", "Avisar 24 horas antes", "Avisar 48 horas antes"], other: true },
   ] },
-  { key: "H", title: "Tu ritmo de trabajo", intro: "Miré tus citas de Goldie desde enero 2025. Con esto el calendario no te pone más trabajo del que tú haces, como 4 cejas a las 4 de la tarde.", questions: [
+  { key: "H", title: "Tu ritmo de trabajo", intro: "Miré tus citas de Goldie desde enero 2025. En Goldie solo tú haces los retoques de cejas, los de microblading y los faciales. Con esto el calendario no te pone más trabajo del que tú haces, como 4 cejas a las 4 de la tarde.", questions: [
     { id: "h_pmu_max", type: "one", label: "¿Cuántas cejas o líneas permanentes como máximo en un día? (contando retoques)", hint: "En Goldie casi siempre hiciste 1 al día, a veces 2. Solo 6 días hiciste 3.", options: ["1", "2", "3"], other: true },
     { id: "h_pmu_nuevas", type: "one", label: "De esas, ¿cuántas pueden ser cejas nuevas (primera vez)?", hint: "En Goldie casi nunca hiciste más de unas cejas nuevas en un día.", options: ["1", "2", "Igual que arriba"] },
     { id: "h_pmu_hora", type: "one", label: "¿Hasta qué hora se puede EMPEZAR unas cejas o una línea?", hint: "En Goldie la mitad empezaron a las 9:00 am y ninguna empezó después de las 2:30 pm.", options: ["11:00 am", "12:00 pm", "1:00 pm", "2:00 pm", "3:00 pm"], other: true },
@@ -130,6 +126,12 @@ export const SECTIONS: Section[] = [
   ] },
 ];
 
+/** Every part ends with an open box so she can write anything the questions missed. */
+export const SECTIONS: Section[] = BASE.map((sec) => sec.key === "A" ? sec : {
+  ...sec,
+  questions: [...sec.questions, { id: `${sec.key.toLowerCase()}_nota`, type: "long", label: "¿Algo más sobre esto? Escribe aquí lo que quieras." }],
+});
+
 const t12 = (t: string) => {
   const [h, m] = String(t ?? "").split(":").map(Number);
   if (!Number.isFinite(h)) return "";
@@ -174,33 +176,34 @@ export function isEmpty(v: unknown): boolean {
 }
 
 // What we already know (Goldie history, or what the owner told us), shown as answers she can change.
-const SVC = {
-  balayage: "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c01", laminado: "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c02", waxDiseno: "c44087b4-7439-4cf6-804f-a6b3cef2a3aa",
-};
 const PREFILL_SERVICES: Record<string, Record<string, string>> = {
-  [SVC.balayage]: { name: "Balayage", offer: "Sí", duration: "4 h+", deposit: "Sí" },
-  [SVC.laminado]: { name: "Laminado de Cejas", offer: "Sí", duration: "60 min", price_type: "Fijo", price: "65" },
-  [SVC.waxDiseno]: { name: "Wax y Diseño de Cejas", offer: "Sí" },
-  // Usual lengths in Goldie
-  "57d777eb-d4ce-4e54-ad1c-aa3771a9157e": { name: "Corte de Cabello", duration: "60 min" },
-  "1b13d0f0-2a98-4f70-bd78-8ebe7a0a9d9f": { name: "Coloración", duration: "60 min" },
-  "281c4626-911b-4d2f-be7a-89be561c83c7": { name: "Highlights", duration: "3 h" },
-  "8bf9375d-a654-4e49-9d9e-bb4f4a01ffdc": { name: "Keratina", duration: "60 min" },
-  "627563f8-a890-4012-897d-b811d2856c76": { name: "Botox Capilar", duration: "90 min" },
-  "10c7616c-df18-466a-9e5a-93f2e48c1aa5": { name: "Brazilian Blowout", duration: "90 min" },
-  "9de6c725-cdd4-44e9-8112-bfe84b15a555": { name: "Microblading", duration: "60 min", deposit: "Sí" },
-  "73bd26c7-f095-4f0d-909d-a253f3a62e82": { name: "Delineado Permanente", duration: "60 min" },
-  "42b5c161-315a-4223-87b4-da2d2c8d2129": { name: "Láser · Rostro Completo", duration: "60 min" },
-  "4369aed5-9a4e-41da-af26-720b94801f9b": { name: "Láser · Bigote", duration: "15 min" },
-  "336b473b-f016-45c8-bc74-a9ac4a7a22a4": { name: "Láser · Piernas Completas", duration: "60 min" },
-  "db7e67be-dcf4-430b-b4bf-34a34bcf1aeb": { name: "Pedicura", duration: "60 min" },
-  "8dec4e59-3ca8-4d9d-b16e-1120af584e40": { name: "Facial Rejuvenecedor", duration: "60 min" },
+  // Told by the owner
+  "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c01": { name: "Balayage", offer: "Sí", duration: "4 h+", deposit: "Sí" },
+  "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c02": { name: "Laminado de Cejas", offer: "Sí", duration: "60 min", price_type: "Fijo", price: "65" },
+  "c44087b4-7439-4cf6-804f-a6b3cef2a3aa": { name: "Wax y Diseño de Cejas", offer: "Sí", price_type: "Fijo", price: "13" },
+  // From her Goldie menu (lengths and prices as she had them there)
+  "57d777eb-d4ce-4e54-ad1c-aa3771a9157e": { name: "Corte de Cabello", offer: "Sí", duration: "30 min", price_type: "Desde", price: "$25 - $35" },
+  "1b13d0f0-2a98-4f70-bd78-8ebe7a0a9d9f": { name: "Coloración", offer: "Sí", duration: "90 min" },
+  "281c4626-911b-4d2f-be7a-89be561c83c7": { name: "Highlights", offer: "Sí", duration: "3 h" },
+  "8bf9375d-a654-4e49-9d9e-bb4f4a01ffdc": { name: "Keratina", offer: "Sí", duration: "90 min", price_type: "Desde", price: "$75 - $150" },
+  "627563f8-a890-4012-897d-b811d2856c76": { name: "Botox Capilar", offer: "Sí", duration: "90 min" },
+  "10c7616c-df18-466a-9e5a-93f2e48c1aa5": { name: "Brazilian Blowout", offer: "Sí", duration: "90 min", price_type: "Desde", price: "99" },
+  "9de6c725-cdd4-44e9-8112-bfe84b15a555": { name: "Microblading", offer: "Sí", duration: "2 h", deposit: "Sí" },
+  "cd5f4717-6d65-44e9-81f7-10fe8feca346": { name: "Sombreado de Cejas (Ombré)", offer: "Sí", duration: "60 min" },
+  "f3e59847-1389-5dbe-a81c-33cf6b3eb1cc": { name: "Cejas Permanentes", offer: "Sí", duration: "60 min", price_type: "Fijo", price: "250", deposit: "Sí" },
+  "b4a1a9e2-6c1e-5d2a-9f3b-0b0a1a9e2c03": { name: "Retoque de Cejas", offer: "Sí", duration: "90 min", deposit: "Sí" },
+  "73bd26c7-f095-4f0d-909d-a253f3a62e82": { name: "Delineado Permanente", offer: "Sí", duration: "60 min", price_type: "Fijo", price: "170" },
+  "42b5c161-315a-4223-87b4-da2d2c8d2129": { name: "Láser · Rostro Completo", offer: "Sí", duration: "60 min" },
+  "4369aed5-9a4e-41da-af26-720b94801f9b": { name: "Láser · Bigote", offer: "Sí", duration: "15 min", price_type: "Fijo", price: "25" },
+  "581be707-7f46-4e00-a1e9-7ad0917af4b6": { name: "Láser · Mentón", offer: "Sí", price_type: "Fijo", price: "25" },
+  "148d71e0-c18a-4a69-9658-e8a962674ee1": { name: "Láser · Axilas", offer: "Sí", duration: "60 min" },
+  "336b473b-f016-45c8-bc74-a9ac4a7a22a4": { name: "Láser · Piernas Completas", offer: "Sí", duration: "60 min" },
+  "3935dcb1-0eda-4eb1-a5ed-d61e7fe9198c": { name: "Shellac / Gel", offer: "Sí", duration: "60 min", price_type: "Fijo", price: "20" },
+  "db7e67be-dcf4-430b-b4bf-34a34bcf1aeb": { name: "Pedicura", offer: "Sí", duration: "60 min" },
+  "8dec4e59-3ca8-4d9d-b16e-1120af584e40": { name: "Facial Rejuvenecedor", offer: "Sí", duration: "60 min" },
 };
 const PREFILL: Answers = {
-  b_estilistas: [
-    { nombre: "Windy", hace: ["Maquillaje permanente", "Microblading", "Cejas", "Corte", "Color", "Keratina y tratamientos", "Facial", "Láser", "Wax"] },
-    { nombre: "Lía", hace: ["Corte", "Color", "Facial", "Keratina y tratamientos", "Wax"] },
-  ],
+  c_faltan: "De Goldie: Blower, Plancha, Brushing ($25 - $45), Ondas ($12 - $25), Trenza ($20 - $40), Peinado Profesional, Maquillaje ($55 - $60), Extensiones, Henna Brows, Black Diva, Pure Brazilian ($110 - $200), Cera Fría, Miracle Blend, Mascarilla, Tóner, Mechones, Color de Fantasía, Depilación.",
 };
 
 /** Saved answers with what we already know filled in where she has not answered yet. */

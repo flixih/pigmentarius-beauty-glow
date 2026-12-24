@@ -48,6 +48,8 @@ const Servicios = () => {
         { photo: svcCejas,        name: { es: "Wax y Diseño de Cejas",        en: "Brow Wax & Design"    }, desc: { es: "Diseño con cera que enmarca tu rostro.",              en: "Wax design that frames your face."                       } },
         { photo: svcCejas,        name: { es: "Laminado de Cejas",            en: "Brow Lamination"      }, desc: { es: "Cejas peinadas y fijadas para que se vean más llenas.", en: "Brows brushed up and set to look fuller."              } },
         { photo: svcCejas,        name: { es: "Sombreado de Cejas (Ombré)",   en: "Brow Shading (Ombré)" }, desc: { es: "Sombreado suave para cejas con más densidad.",        en: "Soft shading for fuller, natural-looking brows."        } },
+        { photo: svcCejas,        name: { es: "Cejas Permanentes",            en: "Permanent Brows"      }, desc: { es: "Cejas tradicionales de maquillaje permanente.",      en: "Traditional permanent makeup brows."                    } },
+        { photo: svcCejas,        name: { es: "Retoque de Cejas",             en: "Brow Touch-Up"        }, desc: { es: "Retoque para cejas permanentes que ya tienes.",       en: "Touch-up for permanent brows you already have."         } },
         { photo: svcMicroblading, name: { es: "Maquillaje Permanente Labios", en: "Permanent Lip Makeup" }, desc: { es: "Labios perfectamente definidos cada mañana.",          en: "Perfectly defined lips every morning."                  } },
         { photo: svcMicroblading, name: { es: "Delineado Permanente",         en: "Permanent Eyeliner"   }, desc: { es: "Ojos definidos sin maquillaje diario.",               en: "Defined eyes without daily makeup."                     } },
       ],
