@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "run_id": "01a2c2df-4632-7c48-8c89-91181248ee55",
+  "refreshed_at": "2026-12-29T17:37:45.93925764Z",
+  "nudged_at": "2026-12-29T17:35:37.984Z",
+  "title": "Next steps so clients “siguen regresando”",
+  "period": "December 22 to December 29, 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 83
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "connect-twilio-texts",
+      "lane": "required",
+      "title": "Send clients their texts with Twilio",
+      "status": "open",
+      "problem": "Clients who request a visit online never get the promised text",
+      "cause": "After a request, the page says the salon will confirm by text, but no text service is linked, so confirmations, reminders and rebook texts never go out.",
+      "kind": "change",
+      "source": "connector-picks",
+      "connector": "twilio",
+      "target": {
+        "metric": "Citas marcadas como completadas cada semana",
+        "window_days": 28
+      },
+      "cta": "Connect Twilio",
+      "change": "Connect Twilio, so clients get their confirmation, reminder and a nudge to book again.",
+      "message": "Connect Twilio and send clients a follow-up SMS after a completed appointment with a link to book again. Right now no text service is linked, so the confirmation texts the booking page promises, the reminders and the rebook texts all wait unsent. Follow the salon's text rules in the project memory. Step connect-twilio-texts in .lovable/north-star/next-steps.json.",
+      "context": "No connector is linked to the project. The text sender only delivers when a Twilio key and the salon's sending number are set; until then every client text and owner alert stays queued. The booking page tells clients the day and time will be confirmed by text. Rebooking, win-back, review and new-request alerts to the owner all depend on it. Follow the club and SMS rules in project memory (consent, 9am to 7pm Puerto Rico time, one marketing text per 7 days). 8 of 52 client visits in the 7 days opened the booking page; 31 more visits were the salon team's own pages."
+    },
+    {
+      "id": "split-booking-text-consent",
+      "lane": "polish",
+      "title": "Let clients book without agreeing to offer texts",
+      "status": "open",
+      "problem": "Clients who don't want offer texts can't request a visit online",
+      "cause": "The booking form only sends once the box for texts about appointments, rewards and offers is ticked, though it also says consent is not a condition of purchase.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Citas marcadas como completadas cada semana",
+        "window_days": 28
+      },
+      "cta": "Split the text consent",
+      "change": "Ask for appointment texts on the booking form and make offer texts a separate optional box.",
+      "message": "On the booking page, let clients request a visit by agreeing only to texts about their appointment, and make texts about rewards and offers a separate box they can leave unticked. Today the form won't send without the one box that covers offers too. Step split-booking-text-consent in .lovable/north-star/next-steps.json.",
+      "journey_step": "Opened the booking form",
+      "context": "The booking form's consent box is required in the page and on the server, and its wording covers appointments, rewards and offers together; the club sign-up already treats texts as optional. A booking also marks the client as agreeing to all texts. Keep marketing texts only for clients who tick the offers box, per the club and SMS rules in project memory. 8 booking page visits in the 7 days, too few to show where people stop."
+    },
+    {
+      "id": "run-security-scan",
+      "lane": "launch",
+      "title": "Run a deep security scan",
+      "status": "open",
+      "problem": "No one has checked if clients' details are safe from strangers",
+      "cause": "The app keeps clients' names, phones and visits and signs the team in, but it has never had a deep security scan.",
+      "kind": "change",
+      "source": "security-scan",
+      "cta": "Run a security scan",
+      "change": "Run a deep security scan, so you know each client's details stay with the salon team.",
+      "message": "Run a deep security scan of the app: it keeps clients' details and signs the team in, and it has never been scanned. Step run-security-scan in .lovable/north-star/next-steps.json.",
+      "context": "Last deep security scan: never. The app saves client sign-ups, booking requests, stamp cards and team accounts for the owner and staff panels."
+    },
+    {
+      "id": "check-app-for-bugs",
+      "lane": "launch",
+      "title": "Check the app for bugs",
+      "status": "open",
+      "problem": "The app hasn't had a bug check yet",
+      "cause": "No bug check has run so far. A check looks through the app and lists what is broken, so you can pick what to fix.",
+      "kind": "change",
+      "source": "qa-review",
+      "cta": "Check for bugs",
+      "change": "Run a bug check across the site and team pages, then choose which fixes to make.",
+      "message": "Check my app for bugs and list what you find, so I can choose what to fix. Step check-app-for-bugs in .lovable/north-star/next-steps.json.",
+      "context": "QA review status: never ran, due; 416 files in the project. The app keeps data in a backend and signs the team in. Use the check-for-bugs skill."
+    },
+    {
+      "id": "booking-link-on-google-listing",
+      "lane": "reach",
+      "title": "Add the booking page to the salon's Google listing",
+      "status": "open",
+      "why": "7 of 52 client visits in the last 7 days came from Google and 2 from Instagram.",
+      "problem": "Few clients arrive from where they look the salon up",
+      "cause": "Most client visits come straight in; few come from the Google listing, where nearby clients search for a salon.",
+      "kind": "change",
+      "source": "growth",
+      "target": {
+        "metric": "Citas marcadas como completadas cada semana",
+        "window_days": 28
+      },
+      "cta": "Link the booking page",
+      "change": "Put the booking page as the booking link on the salon's Google listing and Instagram bio.",
+      "message": "Help me add the site's booking page as the booking link on the salon's Google listing and in its Instagram bio, with tags so I can see visits from each. Only 7 of 52 client visits last week came from Google. Step booking-link-on-google-listing in .lovable/north-star/next-steps.json.",
+      "journey_step": "Arrived at the salon's site",
+      "context": "Client visits (leaving out 31 visits to the team's own pages), Dec 22 to 29: 52; sources over all 83 visits: direct 57, the salon's own domain 17, Google 7, Instagram 2. The booking page keeps link tags with each request, so tagged links show which listing brought the request. Use the marketing skill."
+    },
+    {
+      "id": "salon-results-video",
+      "lane": "reach",
+      "title": "Make a short video of brow and hair results",
+      "status": "open",
+      "problem": "Visitors only see photos of the salon's brow and hair work",
+      "cause": "The home page shows results in still photos, while a brow or color change shows best in motion.",
+      "kind": "feature",
+      "source": "video",
+      "cta": "Make a results video",
+      "change": "Make a short video from the salon's real work for the home page and Instagram.",
+      "message": "Make a short video of real brow and hair results from the salon for the home page and Instagram, using only the salon's own photos and clips. Step salon-results-video in .lovable/north-star/next-steps.json.",
+      "journey_step": "Arrived at the salon's site",
+      "context": "The site has no video. Use only the salon's real photos and footage, never stock or AI images, as the owner asked for the club card. A video spends credits. Use the video-router skill."
+    },
+    {
+      "id": "see-booking-requests-share",
+      "lane": "measurement",
+      "title": "See how many visitors send a booking request",
+      "status": "open",
+      "problem": "You can't tell how many booking page visitors send a request",
+      "cause": "The site shows visits to the booking page, but nothing marks a sent request in the visit, so that share can't be read.",
+      "kind": "instrumentation",
+      "source": "user-behavior",
+      "target": {
+        "metric": "Booking requests sent per booking page visit",
+        "window_days": 28
+      },
+      "cta": "Track sent requests",
+      "change": "Mark each sent booking request in the visit, so you can see which visits end in a request.",
+      "message": "Mark each sent booking request in the visit, so I can see how many booking page visitors send one. Step see-booking-requests-share in .lovable/north-star/next-steps.json.",
+      "journey_step": "Opened the booking form",
+      "context": "No custom events recorded in the last 7 days. 8 visits opened the booking page out of 52 client visits. Use the user-app-events-instrumentation skill; add one event when the request is accepted."
+    }
+  ]
+}
