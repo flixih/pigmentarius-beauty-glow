@@ -23,8 +23,8 @@ const HeroSection = () => {
           </h1>
           <p className="hero-in mt-6" style={{ color: "var(--fg2)", fontSize: "clamp(1.06rem, 1.5vw, 1.3rem)", maxWidth: "34em", ["--d" as string]: 2 }}>
             {es
-              ? "Coloración, keratina, microblading y depilación láser, con más de 20 años de experiencia."
-              : "Color, keratin, microblading and laser hair removal, with over 20 years of experience."}
+              ? "Coloración, keratina, microblading y depilación láser, con más de 30 años de experiencia."
+              : "Color, keratin, microblading and laser hair removal, with over 30 years of experience."}
           </p>
           <div className="hero-in flex flex-wrap gap-3 mt-9" style={{ ["--d" as string]: 3 }}>
             <Link to="/reservar" className="btn">{es ? "Reserva tu cita" : "Book your appointment"}<ArrowRight size={17} aria-hidden="true" /></Link>

@@ -2,7 +2,7 @@
 ## SEO/AEO rules
 - `scripts/seo-data.mjs` is the single source of truth for business facts (name, address, phone, hours, rating, services, FAQ). Run `node scripts/build-static.mjs` after any change: it regenerates index.html (static fallback + JSON-LD), the static pages in public/<slug>/, sitemap.xml, robots.txt, llms.txt and llms-full.txt so they never drift.
 - Hours are Tuesday–Saturday 9:00–17:00; domain is https://pigmentariuspr.com — keep React copy (Footer, ContactSection) consistent with seo-data.
-- No superlative claims ("el mejor", "#1") or invented prices/medical guarantees without a citable source; prices are "Llama para precios y consulta".
+- No superlative claims ("el mejor", "#1") or invented prices/medical guarantees without a citable source. The prices on `/servicios` are the owner's own (her questionnaire answers); change them only from her; elsewhere say "Llama para consulta".
 - Static SEO pages must not use React route names (/tienda, /servicios, legal routes stay React).
 
 ## Club / SMS rules
@@ -11,6 +11,7 @@
 - Panel accounts have a role in `admins.role`: `public.is_admin()` is true only for 'owner', `public.is_staff()` for owner or staff. Staff get SELECT-only policies on clients, appointments, services, staff, rewards, feedback and checkins, nothing on settings, admins, sms_messages or sms_templates, and write only through the `STAFF_ACTIONS` list in `admin-api`; every other function uses `requireAdmin()` (owners only) — the UI role check only picks the screen, the server enforces it.
 - `/equipo` (team dashboard, `src/pages/Equipo.tsx` + `src/components/equipo/`) reuses the `/admin` components inside `TeamMode`; shared components must not read `settings`/`sms_messages` or write tables directly when `TeamMode` is true — use `admin-api` actions so they work for staff. Its styles live in `components/equipo/equipo.css` and its install tags are added only on that route, so the public site stays light.
 - `/equipo` is laid out like Goldie (the app the salon used before) so the team needs no training: ☰ menu, month at the top, stylists across, hours down, service-coloured blocks, "Hoy" and a round "+" at the bottom (`components/equipo/Calendario.tsx`). Each service's Goldie colour and usual length live in `src/lib/look.ts`; add new services there.
+- The owner's daily limits (brows and eyeliner per day, latest brow start, highlights per day, rest after brows) live in `src/lib/limits.ts`; the appointment form warns before breaking them. Online booking must use the same limits.
 - Admin writes that carry business rules (status changes, visits, stamps, rewards, campaigns) go through the `admin-api` function, not direct table updates — keeps counters and reward codes consistent.
 - Every visit is recorded by `complete()` in `admin-api` (stamp, visit count, second-visit, loyalty and referral rewards); new ways to finish a visit (e.g. approving a salon check-in) call it instead of repeating the logic — keeps stamps and rewards from being given twice.
 - A Club card is created only by staff approving a `card_requests` row in `admin-api` (`card_request_approve`); `/club` never creates clients and never texts the card; the browser gets the `card_token` only through `club-public` `request_status` with the request secret — the in-person approval is what proves the phone is hers.

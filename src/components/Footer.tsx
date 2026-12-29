@@ -25,7 +25,7 @@ const Footer = ({ book = true }: { book?: boolean }) => {
       <div className="wrap py-14 md:py-20 grid grid-cols-12 gap-x-8 gap-y-10">
         <div className="col-span-12 md:col-span-5">
           <img src={logo} alt="Pigmentarius Hair & Brow Salon" width={640} height={159} loading="lazy" className="h-10 w-auto" style={{ filter: "brightness(0) invert(1)" }} />
-          <p className="mt-5" style={{ maxWidth: "30ch" }}>{es ? "Cabello, cejas y láser en Añasco. Más de 20 años de experiencia." : "Hair, brows and laser in Añasco. Over 20 years of experience."}</p>
+          <p className="mt-5" style={{ maxWidth: "30ch" }}>{es ? "Cabello, cejas y láser en Añasco. Más de 30 años de experiencia." : "Hair, brows and laser in Añasco. Over 30 years of experience."}</p>
           {book && <Link to="/reservar" className="btn mt-7">{es ? "Reserva tu cita" : "Book your appointment"}</Link>}
         </div>
 

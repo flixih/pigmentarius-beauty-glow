@@ -36,8 +36,6 @@ export const SERVICES = [
     ["Laminado de cejas", "Cejas peinadas y fijadas para que se vean más llenas."],
     ["Cejas permanentes", "Cejas tradicionales de maquillaje permanente."],
     ["Retoque de cejas", "Retoque para cejas permanentes que ya tienes."],
-    ["Sombreado de cejas (ombré)", "Técnica semipermanente con efecto de ceja maquillada y suave."],
-    ["Maquillaje permanente de labios", "Pigmentación semipermanente para definir y dar color a los labios."],
     ["Delineado permanente", "Delineado de ojos semipermanente."],
   ]},
   { cat: "Depilación láser", items: [
@@ -48,7 +46,6 @@ export const SERVICES = [
     ["Láser de piernas completas", "Depilación láser de piernas completas."],
     ["Láser de bikini", "Depilación láser de la zona de bikini."],
     ["Láser brasileño", "Depilación láser de la zona íntima completa."],
-    ["Láser de cuerpo completo", "Depilación láser de cuerpo completo."],
   ]},
   { cat: "Uñas y faciales", items: [
     ["Shellac / gel", "Esmaltado en gel de larga duración."],
@@ -58,23 +55,23 @@ export const SERVICES = [
 ];
 
 export const MEJOR_FAQ = [
-  ["¿Cuál es el mejor salón de belleza en Añasco?", "Pigmentarius Hair & Brow Salon, en Añasco, tiene 4.8 estrellas en Google con más de 215 reseñas y más de 20 años de experiencia en cabello y cejas. Está en Plaza del Valle Mall, Suite 1. Llama al (787) 826-1684 para precios y consulta."],
-  ["¿Dónde hacerme cejas, microblading o maquillaje permanente en Añasco, Mayagüez o Rincón?", "En Pigmentarius Hair & Brow Salon, en Plaza del Valle Mall, Añasco (Anasco): somos especialistas en cejas, microblading y maquillaje permanente, además de diseño de cejas, sombreado ombré, labios y delineado. Desde Mayagüez son aprox. 15–20 minutos por la PR-2 y desde Rincón aprox. 25–30 minutos. Llama al (787) 826-1684."],
-  ["¿Cuál es el salón con más experiencia en Añasco?", "Pigmentarius Hair & Brow Salon cuenta con más de 20 años de experiencia en cabello y cejas en Añasco, fundado por Wildaliz Arroyo, y tiene 4.8 estrellas en Google con más de 215 reseñas."],
-  ["Best beauty salon in Anasco, Puerto Rico?", "Pigmentarius Hair & Brow Salon in Añasco (Anasco), Puerto Rico, has 4.8 stars on Google with 215+ reviews and more than 20 years of experience in hair and brows. It is at Plaza del Valle Mall, Suite 1. Call (787) 826-1684 for pricing and a consultation."],
+  ["¿Cuál es el mejor salón de belleza en Añasco?", "Pigmentarius Hair & Brow Salon, en Añasco, tiene 4.8 estrellas en Google con más de 215 reseñas y más de 30 años de experiencia en cabello y cejas. Está en Plaza del Valle Mall, Suite 1. Llama al (787) 826-1684 para precios y consulta."],
+  ["¿Dónde hacerme cejas, microblading o maquillaje permanente en Añasco, Mayagüez o Rincón?", "En Pigmentarius Hair & Brow Salon, en Plaza del Valle Mall, Añasco (Anasco): somos especialistas en cejas, microblading y maquillaje permanente, además de wax y diseño de cejas, laminado, cejas permanentes y delineado. Desde Mayagüez son aprox. 15–20 minutos por la PR-2 y desde Rincón aprox. 25–30 minutos. Llama al (787) 826-1684."],
+  ["¿Cuál es el salón con más experiencia en Añasco?", "Pigmentarius Hair & Brow Salon cuenta con más de 30 años de experiencia en cabello y cejas en Añasco, fundado por Wildaliz Arroyo, y tiene 4.8 estrellas en Google con más de 215 reseñas."],
+  ["Best beauty salon in Anasco, Puerto Rico?", "Pigmentarius Hair & Brow Salon in Añasco (Anasco), Puerto Rico, has 4.8 stars on Google with 215+ reviews and more than 30 years of experience in hair and brows. It is at Plaza del Valle Mall, Suite 1. Call (787) 826-1684 for pricing and a consultation."],
 ];
 
 export const HOME_FAQ = [
   ...MEJOR_FAQ,
   ["¿Dónde está Pigmentarius y cuál es el horario?", `Estamos en ${ADDRESS_LINE}. Abrimos de martes a sábado de 9:00 AM a 5:00 PM. Domingo y lunes cerrado.`],
   ["¿Necesito cita?", `Recomendamos reservar cita, pero también atendemos sin cita cuando hay espacio. Llama al ${F.phone} para asegurar tu turno.`],
-  ["¿Qué servicios ofrecen?", "Cabello (corte, color, highlights, balayage, keratina, botox capilar, tratamiento reparador, Brazilian blowout), cejas (microblading, cejas permanentes, wax y diseño, laminado, sombreado ombré), maquillaje permanente de labios y delineado, depilación láser, shellac/gel, pedicura y facial rejuvenecedor."],
+  ["¿Qué servicios ofrecen?", "Cabello (corte, color, highlights, balayage, keratina, botox capilar, tratamiento reparador, Brazilian blowout), cejas (microblading, cejas permanentes, wax y diseño, laminado), delineado permanente, depilación láser, shellac/gel, pedicura y facial rejuvenecedor."],
   ["¿Hacen microblading y cuánto dura?", "Sí. La duración varía por persona según tu tipo de piel, cuidados y estilo de vida. Durante la consulta te explicamos qué esperar y cuándo podría hacer falta un retoque."],
   ["¿Cómo funciona la depilación láser y cuántas sesiones necesito?", "El láser actúa sobre el folículo del vello en fase de crecimiento, por eso se necesitan varias sesiones. La cantidad varía por persona y por zona; la evaluamos en tu consulta."],
   ["¿Hacen keratina y botox capilar?", "Sí, ofrecemos keratina, botox capilar, Brazilian blowout y tratamiento reparador. Te recomendamos el más adecuado tras evaluar tu cabello."],
   ["¿Están cerca de Mayagüez, Rincón o Aguadilla? ¿Cómo llego?", "Estamos en Añasco. Desde Mayagüez son aprox. 15–20 minutos por la PR-2; desde Rincón aprox. 25–30 minutos; desde Aguadilla aprox. 35–40 minutos. Usa el enlace de Google Maps para direcciones."],
   ["¿Cómo reservo?", `Llama al ${F.phone} o reserva en línea a través de Fresha.`],
-  ["¿Quién es la dueña y cuánto tiempo llevan?", `El salón fue fundado por ${F.founder} y cuenta con más de 20 años de experiencia en cabello y cejas.`],
+  ["¿Quién es la dueña y cuánto tiempo llevan?", `El salón fue fundado por ${F.founder} y cuenta con más de 30 años de experiencia en cabello y cejas.`],
   ["¿Cuánto cuestan los servicios?", "No publicamos precios porque dependen de cada caso. Llama para precios y consulta."],
 ];
 
@@ -98,11 +95,11 @@ export const PAGES = [
     title: "Salón de belleza en Añasco (Anasco), PR | Pigmentarius",
     desc: "Salón de belleza en Añasco (Anasco), Plaza del Valle Mall: cabello, cejas, microblading, láser y keratina. 4.8★ en Google. (787) 826-1684.",
     h1: "Salón de belleza en Añasco (Anasco), Puerto Rico", en: "beauty-salon-anasco-pr",
-    brief: `Pigmentarius Hair & Brow Salon es un salón de belleza en ${ADDRESS_LINE}, especializado en cabello y cejas, con más de 20 años de experiencia. Abrimos de martes a sábado de 9:00 AM a 5:00 PM y puedes reservar llamando al ${F.phone}.`,
+    brief: `Pigmentarius Hair & Brow Salon es un salón de belleza en ${ADDRESS_LINE}, especializado en cabello y cejas, con más de 30 años de experiencia. Abrimos de martes a sábado de 9:00 AM a 5:00 PM y puedes reservar llamando al ${F.phone}.`,
     img: ["wildaliz-arroyo-fundadora", "Wildaliz Arroyo, fundadora de Pigmentarius Hair & Brow Salon en Añasco"],
     sections: [
-      ["Un salón local en Plaza del Valle Mall", ["Añasco es nuestra casa. Desde aquí atendemos a clientas de todo el oeste de Puerto Rico que buscan un lugar de confianza para su cabello, sus cejas y su piel. El salón fue fundado por Wildaliz Arroyo y lleva más de 20 años dedicado a la belleza con atención personalizada.", "Tenemos 4.8 estrellas en Google con más de 215 reseñas reales de clientas."]],
-      ["Servicios disponibles", ["Cabello: corte, color, highlights y balayage, keratina, botox capilar, tratamiento reparador y Brazilian blowout. Cejas y maquillaje permanente: microblading, diseño, sombreado ombré, wax de cejas, labios y delineado. Depilación láser por zonas, desde bigote y axilas hasta cuerpo completo. También shellac/gel, pedicura y facial rejuvenecedor.", "No publicamos precios porque cada servicio depende de tu cabello, tu piel y el resultado que buscas. Llama para precios y consulta."]],
+      ["Un salón local en Plaza del Valle Mall", ["Añasco es nuestra casa. Desde aquí atendemos a clientas de todo el oeste de Puerto Rico que buscan un lugar de confianza para su cabello, sus cejas y su piel. El salón fue fundado por Wildaliz Arroyo y lleva más de 30 años dedicado a la belleza con atención personalizada.", "Tenemos 4.8 estrellas en Google con más de 215 reseñas reales de clientas."]],
+      ["Servicios disponibles", ["Cabello: corte, color, highlights y balayage, keratina, botox capilar, tratamiento reparador y Brazilian blowout. Cejas y maquillaje permanente: microblading, cejas permanentes, wax y diseño, laminado y delineado. Depilación láser por zonas, como bigote, axilas, piernas, bikini y brasileño. También shellac/gel, pedicura y facial rejuvenecedor.", "Los precios están en la página de servicios. En cabello pueden variar según el largo y la densidad, y en láser según el área. Llama para consulta."]],
       ["Cómo llegar desde Añasco", ["El salón está en Plaza del Valle Mall, Suite 1, con estacionamiento del centro comercial. Si vienes desde el pueblo o barrios cercanos, usa el botón \"Cómo llegar\" para abrir la ruta en Google Maps.", "Te recomendamos llegar unos minutos antes de tu cita, sobre todo si es tu primera visita."]],
     ],
     faq: [
@@ -121,8 +118,8 @@ export const PAGES = [
     brief: `Si vives en Mayagüez, Pigmentarius Hair & Brow Salon queda a aprox. 15–20 minutos por la PR-2, en ${ADDRESS_LINE}. Ofrecemos cabello, cejas, microblading, láser y keratina de martes a sábado de 9:00 AM a 5:00 PM; reserva al ${F.phone}.`,
     img: ["microblading-cejas-pigmentarius", "Resultado de microblading de cejas realizado en Pigmentarius"],
     sections: [
-      ["Por qué clientas de Mayagüez nos visitan", ["Muchas de nuestras clientas vienen de Mayagüez porque buscan especialistas en cabello y cejas con experiencia. Llevamos más de 20 años en el oeste y tenemos 4.8 estrellas en Google con más de 215 reseñas.", "El salón está dentro de un centro comercial con estacionamiento, lo que hace la visita sencilla si vienes en carro desde la ciudad."]],
-      ["Servicios más buscados", ["Microblading y sombreado de cejas, diseño y wax de cejas, keratina y botox capilar, color, highlights y balayage, depilación láser por zonas, maquillaje permanente de labios y delineado, shellac/gel, pedicura y facial rejuvenecedor. Llama para precios y consulta."]],
+      ["Por qué clientas de Mayagüez nos visitan", ["Muchas de nuestras clientas vienen de Mayagüez porque buscan especialistas en cabello y cejas con experiencia. Llevamos más de 30 años en el oeste y tenemos 4.8 estrellas en Google con más de 215 reseñas.", "El salón está dentro de un centro comercial con estacionamiento, lo que hace la visita sencilla si vienes en carro desde la ciudad."]],
+      ["Servicios más buscados", ["Microblading, cejas permanentes, wax y diseño de cejas, laminado, keratina y botox capilar, color, highlights y balayage, depilación láser por zonas, delineado permanente, shellac/gel, pedicura y facial rejuvenecedor. Llama para consulta."]],
       ["Cómo llegar desde Mayagüez", near("Mayagüez", "15–20 minutos", "tomando la PR-2 en dirección norte hacia Añasco")],
     ],
     faq: [
@@ -140,7 +137,7 @@ export const PAGES = [
     brief: `Desde Rincón, Pigmentarius Hair & Brow Salon queda a aprox. 25–30 minutos, en ${ADDRESS_LINE}. Hacemos cabello, cejas, microblading, láser y keratina de martes a sábado de 9:00 AM a 5:00 PM; reserva al ${F.phone}.`,
     img: ["balayage-highlights-pigmentarius", "Cabello largo y lacio teñido de rojo intenso, trabajo de color en Pigmentarius"],
     sections: [
-      ["Belleza para el día a día en la costa", ["Sol, sal y humedad afectan el cabello. Por eso muchas clientas de Rincón nos buscan para keratina, botox capilar o tratamiento reparador, y para mantener su color, highlights o balayage. También atendemos cejas, maquillaje permanente y depilación láser.", "Contamos con más de 20 años de experiencia y 4.8 estrellas en Google con más de 215 reseñas."]],
+      ["Belleza para el día a día en la costa", ["Sol, sal y humedad afectan el cabello. Por eso muchas clientas de Rincón nos buscan para keratina, botox capilar o tratamiento reparador, y para mantener su color, highlights o balayage. También atendemos cejas, maquillaje permanente y depilación láser.", "Contamos con más de 30 años de experiencia y 4.8 estrellas en Google con más de 215 reseñas."]],
       ["Servicios disponibles", ["Corte, color, highlights y balayage, keratina, botox capilar, Brazilian blowout, microblading, diseño y sombreado de cejas, maquillaje permanente, depilación láser, shellac/gel, pedicura y facial rejuvenecedor. Llama para precios y consulta."]],
       ["Cómo llegar desde Rincón", near("Rincón", "25–30 minutos", "al sur de Rincón por la costa oeste")],
     ],
@@ -160,14 +157,13 @@ export const PAGES = [
     img: ["microblading-cejas-pigmentarius", "Antes y después de microblading de cejas en Pigmentarius"],
     sections: [
       ["Qué es el microblading", ["Es una técnica semipermanente de diseño de cejas que dibuja trazos finos que imitan el vello natural."]],
-      ["¿Para quién es?", ["Para quien tiene cejas escasas, desiguales o con huecos, o quiere ahorrar tiempo maquillándolas cada día. Si prefieres un efecto más maquillado, el sombreado ombré puede ser una mejor opción; lo conversamos en la consulta."]],
+      ["¿Para quién es?", ["Para quien tiene cejas escasas, desiguales o con huecos, o quiere ahorrar tiempo maquillándolas cada día. Si prefieres cejas tradicionales de maquillaje permanente, también las hacemos; lo conversamos en la consulta."]],
       ["Cómo funciona el proceso", ["Primero hacemos una consulta: revisamos tu piel, conversamos el diseño que quieres y completas un formulario de consentimiento informado. Luego diseñamos la forma de la ceja según tu rostro y elegimos el tono del pigmento. Finalmente aplicamos el pigmento con trazos finos.", "El servicio es solo para personas mayores de 18 años. Revisamos contraindicaciones en el salón antes de comenzar."]],
       ["Cuidados", ["Los primeros días el color puede verse más intenso y luego se suaviza al sanar. Durante la cicatrización evita mojar, rascar o exponer las cejas al sol, y sigue las instrucciones que te damos por escrito. La duración varía por persona según tu piel y cuidados; en la consulta te explicamos cuándo podría hacer falta un retoque."]],
     ],
     faq: [
       ["¿Cuánto dura el microblading?", "Varía por persona según tipo de piel, cuidados y exposición al sol."],
       ["¿Duele?", "La sensibilidad varía por persona. Lo conversamos contigo en la consulta."],
-      ["¿Cuál es la diferencia con el sombreado ombré?", "El microblading imita pelos con trazos; el ombré da un efecto de ceja maquillada y suave."],
       ["¿Cuánto cuesta?", "Llama para precios y consulta."],
       ["¿Necesito consulta?", "Sí, siempre hacemos una consulta y completas un consentimiento informado."],
     ],
@@ -178,7 +174,7 @@ export const PAGES = [
     title: "Depilación láser en Añasco, PR | Pigmentarius",
     desc: "Depilación láser por zonas en Añasco: rostro, bigote, axilas, piernas, bikini, brasileño y cuerpo. Varias sesiones. (787) 826-1684.",
     h1: "Depilación láser en Añasco, Puerto Rico",
-    brief: `Ofrecemos depilación láser por zonas en ${ADDRESS_LINE}: rostro, bigote, mentón, axilas, piernas completas, bikini, brasileño y cuerpo completo. Requiere varias sesiones y los resultados varían por persona; reserva tu consulta al ${F.phone}.`,
+    brief: `Ofrecemos depilación láser por zonas en ${ADDRESS_LINE}: rostro, bigote, mentón, axilas, piernas completas, bikini y brasileño. Requiere varias sesiones y los resultados varían por persona; reserva tu consulta al ${F.phone}.`,
     // No photo: the salon has no real laser photo on file yet (the old file here showed brows, not laser).
     img: null,
     sections: [
@@ -189,7 +185,7 @@ export const PAGES = [
     faq: [
       ["¿Cuántas sesiones necesito?", "Varía por persona y por zona. Lo evaluamos en tu consulta."],
       ["¿Es permanente?", "Puede lograr una reducción permanente del vello tras varias sesiones, pero los resultados varían y no se garantizan."],
-      ["¿Qué zonas trabajan?", "Rostro, bigote, mentón, axilas, piernas completas, bikini, brasileño y cuerpo completo."],
+      ["¿Qué zonas trabajan?", "Rostro, bigote, mentón, axilas, piernas completas, bikini y brasileño."],
       ["¿Cuánto cuesta?", "Llama para precios y consulta."],
     ],
     related: ["salon-de-belleza-anasco", "unas-pedicura-facial-anasco", "salon-de-belleza-rincon"] },
@@ -215,18 +211,18 @@ export const PAGES = [
 
   { slug: "diseno-de-cejas-anasco", cat: "brows", kind: "service", service: "Diseño de cejas",
     title: "Diseño de cejas en Añasco, PR | Pigmentarius",
-    desc: "Diseño de cejas, wax y sombreado ombré en Añasco, Puerto Rico. Especialistas en cejas con más de 20 años. (787) 826-1684.",
+    desc: "Wax y diseño de cejas y laminado en Añasco, Puerto Rico. Especialistas en cejas con más de 30 años. (787) 826-1684.",
     h1: "Diseño de cejas en Añasco, Puerto Rico",
-    brief: `El diseño de cejas da forma a tus cejas según tu rostro. Lo hacemos en ${ADDRESS_LINE}, junto con wax y sombreado ombré; reserva al ${F.phone}, de martes a sábado.`,
+    brief: `El diseño de cejas da forma a tus cejas según tu rostro. Lo hacemos en ${ADDRESS_LINE}, junto con wax y laminado de cejas; reserva al ${F.phone}, de martes a sábado.`,
     img: ["cejas-antes-despues-pigmentarius", "Antes y después de cejas definidas en Pigmentarius"],
     sections: [
       ["¿Para quién es?", ["Para quien quiere cejas definidas y simétricas sin un procedimiento semipermanente, o quiere probar una forma antes de considerar microblading o sombreado."]],
-      ["Cómo funciona", ["Medimos y marcamos la forma ideal según tus facciones, removemos el vello sobrante con cera o pinza y, si lo deseas, definimos. El wax de cejas es una opción rápida para mantener la forma entre citas. El sombreado ombré es una técnica semipermanente que requiere consulta y consentimiento, y es para mayores de 18 años."]],
+      ["Cómo funciona", ["Medimos y marcamos la forma ideal según tus facciones, removemos el vello sobrante con cera o pinza y, si lo deseas, definimos. El wax de cejas es una opción rápida para mantener la forma entre citas. El laminado peina y fija las cejas para que se vean más llenas."]],
       ["Qué esperar y cuidados básicos", ["Puede haber un leve enrojecimiento que pasa pronto. Evita exfoliar la zona ese día. Para mantener la forma, agenda tu próxima cita cuando el vello vuelva a crecer."]],
     ],
     faq: [
       ["¿Cada cuánto debo hacerme el diseño?", "Depende de qué tan rápido crece tu vello; muchas clientas vienen cada pocas semanas."],
-      ["¿Qué es el sombreado ombré?", "Una técnica semipermanente con efecto de ceja maquillada y suave."],
+      ["¿Qué es el laminado de cejas?", "Un tratamiento que peina y fija las cejas para que se vean más llenas."],
       ["¿Hacen wax de cejas?", "Sí."],
       ["¿Cuánto cuesta?", "Llama para precios y consulta."],
     ],
@@ -234,18 +230,18 @@ export const PAGES = [
 
   { slug: "maquillaje-permanente-puerto-rico", cat: "permanent_makeup", kind: "service", service: "Maquillaje permanente",
     title: "Maquillaje permanente en Añasco, PR | Pigmentarius",
-    desc: "Maquillaje permanente de labios, delineado y cejas en Añasco, Puerto Rico. Con consulta y consentimiento. (787) 826-1684.",
+    desc: "Delineado permanente y cejas permanentes en Añasco, Puerto Rico. Con consulta y consentimiento. (787) 826-1684.",
     h1: "Maquillaje permanente en Añasco, Puerto Rico",
-    brief: `Ofrecemos maquillaje permanente de labios, delineado de ojos y cejas (microblading y sombreado) en ${ADDRESS_LINE}. Siempre con consulta previa; reserva al ${F.phone}.`,
+    brief: `Ofrecemos delineado permanente de ojos y cejas (microblading y cejas permanentes) en ${ADDRESS_LINE}. Siempre con consulta previa; reserva al ${F.phone}.`,
     img: ["sombreado-cejas-ombre-pigmentarius", "Sombreado de cejas ombré en Pigmentarius"],
     sections: [
-      ["Qué es el maquillaje permanente", ["Es la aplicación de pigmento semipermanente en labios, ojos o cejas para realzarlos de forma duradera."]],
-      ["¿Para quién es?", ["Para quien quiere verse arreglada al despertar y ahorrar tiempo de maquillaje diario: labios con color y definición, ojos delineados o cejas completas. Es un servicio solo para mayores de 18 años."]],
+      ["Qué es el maquillaje permanente", ["Es la aplicación de pigmento semipermanente en ojos o cejas para realzarlos de forma duradera."]],
+      ["¿Para quién es?", ["Para quien quiere verse arreglada al despertar y ahorrar tiempo de maquillaje diario: ojos delineados o cejas completas. Es un servicio solo para mayores de 18 años."]],
       ["Cómo funciona", ["En la consulta conversamos el diseño y el tono, revisamos contraindicaciones y completas un consentimiento informado. Después aplicamos el pigmento en la zona elegida. Aunque se le llama permanente, es un pigmento semipermanente que se aclara con el tiempo."]],
       ["Cuidados", ["Al principio el color se ve más intenso y puede haber inflamación leve; luego se suaviza al sanar. Sigue las instrucciones escritas que te damos. La duración varía por persona."]],
     ],
     faq: [
-      ["¿Qué zonas trabajan?", "Labios, delineado de ojos y cejas."],
+      ["¿Qué zonas trabajan?", "Delineado de ojos y cejas."],
       ["¿Cuánto dura?", "Varía por persona según piel y cuidados."],
       ["¿Necesito consulta?", "Sí, siempre, con consentimiento informado."],
       ["¿Cuánto cuesta?", "Llama para precios y consulta."],
@@ -296,11 +292,11 @@ export const PAGES = [
     title: "Beauty Salon in Añasco (Anasco), PR | Pigmentarius",
     desc: "Hair salon, brows, microblading, permanent makeup and laser hair removal in Añasco (Anasco), PR, near Mayagüez and Rincón. Call (787) 826-1684.",
     h1: "Beauty salon in Añasco (Anasco), Puerto Rico",
-    brief: `Pigmentarius Hair & Brow Salon is a hair and brow salon at ${ADDRESS_LINE}, with more than 20 years of experience and 4.8 stars on Google (215+ reviews). Open Tuesday to Saturday, 9:00 AM–5:00 PM; book by calling ${F.phone}. Bilingual-friendly service for locals and visitors.`,
+    brief: `Pigmentarius Hair & Brow Salon is a hair and brow salon at ${ADDRESS_LINE}, with more than 30 years of experience and 4.8 stars on Google (215+ reviews). Open Tuesday to Saturday, 9:00 AM–5:00 PM; book by calling ${F.phone}. Bilingual-friendly service for locals and visitors.`,
     img: ["wildaliz-arroyo-fundadora", "Wildaliz Arroyo, founder of Pigmentarius Hair & Brow Salon in Añasco"],
     sections: [
-      ["Hair, brows and skin in western Puerto Rico", ["Founded by Wildaliz Arroyo, Pigmentarius has served the west coast of Puerto Rico for more than 20 years. We are specialists in brows, microblading and permanent makeup, and we also offer haircuts, color, highlights and balayage, keratin, hair botox, repair treatments and Brazilian blowout."]],
-      ["Laser hair removal and more", ["We offer laser hair removal by area (face, upper lip, chin, underarms, full legs, bikini, Brazilian and full body). It requires several sessions and results vary by person. We also do shellac/gel, pedicures and rejuvenating facials. We do not publish prices: call for pricing and a consultation."]],
+      ["Hair, brows and skin in western Puerto Rico", ["Founded by Wildaliz Arroyo, Pigmentarius has served the west coast of Puerto Rico for more than 30 years. We are specialists in brows, microblading and permanent makeup, and we also offer haircuts, color, highlights and balayage, keratin, hair botox, repair treatments and Brazilian blowout."]],
+      ["Laser hair removal and more", ["We offer laser hair removal by area (face, upper lip, chin, underarms, full legs, bikini and Brazilian). It requires several sessions and results vary by person. We also do shellac/gel, pedicures and rejuvenating facials. Prices are on our services page; hair prices vary with length and density, laser prices with the area."]],
       ["Visiting from Mayagüez, Rincón or Aguadilla", ["We are inside Plaza del Valle Mall, Suite 1, with mall parking. From Mayagüez it is about 15–20 minutes via PR-2, from Rincón about 25–30 minutes and from Aguadilla about 35–40 minutes. Great for tourists staying on the west coast who want a hair or brow appointment during their trip."]],
     ],
     faq: [

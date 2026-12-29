@@ -21,7 +21,7 @@ const FounderSection = () => {
 
         <div className="settle col-span-12 md:col-span-7" style={{ ["--d" as string]: 1 }}>
           <p className="kicker">{es ? "Quién te atiende" : "Who takes care of you"}</p>
-          <h2 className="display h2 mt-3">{es ? <>Windy Arroyo, <em>más de 20 años</em> de experiencia</> : <>Windy Arroyo, <em>over 20 years</em> of experience</>}</h2>
+          <h2 className="display h2 mt-3">{es ? <>Windy Arroyo, <em>33 años</em> de experiencia</> : <>Windy Arroyo, <em>33 years</em> of experience</>}</h2>
           <div className="mt-6 space-y-4 prose-p">
             <p>{es
               ? "Wildaliz “Windy” Arroyo es la mente y el corazón detrás de Pigmentarius Hair & Brow Salon en Añasco. Ha construido un espacio donde cada clienta es tratada con cariño, profesionalismo y pasión."

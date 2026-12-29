@@ -1,7 +1,8 @@
 import { FormEvent, useContext, useState } from "react";
-import { apptsOverlap, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
+import { apptsOverlap, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, prDate, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
 import { ChevronRight, UserRound, X } from "lucide-react";
 import { inkOn, svcColor, svcMinutes } from "@/lib/look";
+import { dayWarnings } from "@/lib/limits";
 import { ConvBadge, Field, StatusChip, TeamMode, oops, ok, useLoad } from "./ui";
 
 const HOUR: Record<string, string> = { morning: "09:00", midday: "12:00", afternoon: "14:00" };
@@ -116,6 +117,13 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
     try {
       const start_at = walkIn ? new Date().toISOString() : fromLocalInput(f.start);
       const end_at = new Date(new Date(start_at).getTime() + Number(f.duration || 60) * 60000).toISOString();
+      // The owner's limits (brows per day, latest start, rest time): warn, and let the person decide.
+      if (!walkIn) {
+        const [from, to] = dayRange(prDate(start_at));
+        const day = await q(db.from("appointments").select("id, service_id, staff_id, start_at, end_at, status").gte("start_at", from).lte("start_at", to).limit(300));
+        const warn = dayWarnings({ id: appt?.id, service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at }, day as Row[]);
+        if (warn.length && !window.confirm(`${warn.join("\n")}\n\n¿Guardar la cita de todos modos?`)) { setBusy(false); return; }
+      }
       await callFn("admin-api", {
         action: "save_appointment", id: appt?.id, client_id: client?.id, new_client: client ? null : nc,
         service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at, status: f.status, notes: f.notes,

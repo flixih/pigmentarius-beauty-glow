@@ -188,7 +188,8 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
   const [busy, setBusy] = useState(false);
   const today = todayPR();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.get("d") ?? "") ? (sp.get("d") as string) : today;
-  const view = VIEWS.some(([k]) => k === sp.get("v")) ? (sp.get("v") as string) : "dia";
+  // Opens on the week: the owner's choice in the questionnaire.
+  const view = VIEWS.some(([k]) => k === sp.get("v")) ? (sp.get("v") as string) : "semana";
   const who = sp.get("who") ?? "";
   const first = `${date.slice(0, 7)}-01`;
   const from = view === "mes" ? monday(first) : view === "semana" ? monday(date) : date;
