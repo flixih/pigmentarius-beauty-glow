@@ -169,12 +169,16 @@ export default function Clientes({ initialSearch = "", initialId = "" }: { initi
   const [search, setSearch] = useState(initialSearch);
   const [sel, setSel] = useState<string | null>(initialId || null);
   const [add, setAdd] = useState<Row | null>(null);
+  // The owner asked for a list of clients who haven't come in a while, to write to them.
+  const [away, setAway] = useState(false);
   const { data, error, reload } = useLoad(async () => {
     const s = cleanSearch(search);
-    let qq = db.from("clients").select("*").order("created_at", { ascending: false }).limit(50);
+    let qq = away
+      ? db.from("clients").select("*").lt("last_visit_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("last_visit_at", { ascending: false }).limit(300)
+      : db.from("clients").select("*").order("created_at", { ascending: false }).limit(50);
     if (s) qq = qq.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`);
     return q(qq);
-  }, [search]);
+  }, [search, away]);
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -217,12 +221,19 @@ export default function Clientes({ initialSearch = "", initialId = "" }: { initi
         <input className="club-input" placeholder="Nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
         <button className="club-btn club-btn-ghost">Buscar</button>
       </form>
+      {!team && (
+        <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Qué clientas ver">
+          <button className={`club-btn club-btn-sm${away ? " club-btn-ghost" : ""}`} aria-pressed={!away} onClick={() => setAway(false)}>Todas</button>
+          <button className={`club-btn club-btn-sm${away ? "" : " club-btn-ghost"}`} aria-pressed={away} onClick={() => setAway(true)}>Hace más de 60 días que no vienen</button>
+        </div>
+      )}
+      {away && <p className="text-sm mb-3" style={{ color: "var(--ink-mid)" }}>Las más recientes primero. Toca una para ver su teléfono y escribirle.</p>}
       <LoadState data={data} error={error} reload={reload}>
-        {data?.length === 0 ? <Empty>{search ? "No aparece ninguna clienta con ese nombre o teléfono." : "No hay clientas."}</Empty> : (
+        {data?.length === 0 ? <Empty>{away ? "No hay clientas con más de 60 días sin venir." : search ? "No aparece ninguna clienta con ese nombre o teléfono." : "No hay clientas."}</Empty> : (
           <div className="space-y-2">
             {data?.map((c: Row) => (
               <button key={c.id} className="club-option flex items-center justify-between gap-3" onClick={() => setSel(c.id)}>
-                <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone} · {c.visit_count} visitas · ⭐ {c.stamps}</span></span>
+                <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone} · {c.visit_count} visitas · ⭐ {c.stamps}{away && c.last_visit_at ? ` · última: ${fmtDay(c.last_visit_at)}` : ""}</span></span>
                 <ConvBadge v={c.wants_conversation} />
               </button>
             ))}
