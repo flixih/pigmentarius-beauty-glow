@@ -28,6 +28,13 @@ export async function q<T = Row[]>(p: PromiseLike<{ data: T; error: { message: s
   return data;
 }
 
+/** An appointment with everything a card shows. Employees read clients through team_clients, which hides phone, email, birthday and notes. */
+export const APPT_SEL = "*, clients(*), services(*), staff(*), payments:team_payments(*), price:appointment_prices(price)";
+export const TEAM_APPT_SEL = "*, clients:team_clients(*), services(*), staff(*), payments:team_payments(*)";
+
+/** What an unconfirmed booking asked for: the exact time when it came from online booking, or a day and part of the day. */
+export const askedFor = (a: Row) => (a.start_at ? fmtDateTime(a.start_at) : `${a.preferred_date ?? "Sin día"} · ${WINDOWS[a.preferred_window]?.es ?? "Sin hora"}`);
+
 export const CONV: Record<string, { icon: string; es: string; en: string; long_es: string; long_en: string }> = {
   chatty: { icon: "💬", es: "Conversar", en: "Chat", long_es: "Conversar y pasarla bien", long_en: "Chat and have a good time" },
   quiet: { icon: "🤫", es: "Silencio", en: "Quiet", long_es: "Relajarme en silencio", long_en: "Relax in silence" },
@@ -78,7 +85,7 @@ export const phoneOk = (raw: string) => {
 /** Which field a club-public 400 points at ({"phone":["invalid"]} arrives as its JSON text), or "" for anything else. */
 export const errorField = (e: unknown): string => {
   const m = (e as Error)?.message ?? "";
-  return (["phone", "name", "preferred_date", "service_id"].find((k) => m.includes(`"${k}"`)) ?? "");
+  return (["phone", "name", "preferred_date", "date", "service_id"].find((k) => m.includes(`"${k}"`)) ?? "");
 };
 
 /** YYYY-MM-DD plus n days. */

@@ -2,11 +2,13 @@
 // It never returns a phone, last name or notes.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3'
-import { db, json, getSettings, ownerAlert, normalizePhone, serviceName, fmtDate, fmtValue } from '../_shared/sms.ts'
+import { db, json, getSettings, ownerAlert, normalizePhone, serviceName, fmtDate, fmtTime, fmtValue } from '../_shared/sms.ts'
 import { walletOn, walletSaveUrl } from '../_shared/wallet.ts'
 import { appleOn } from '../_shared/apple.ts'
 import { getCard, imageBytes, validImagePath } from '../_shared/card.ts'
 import { renderStampPng } from '../_shared/stamp-art.ts'
+import { dayStart, loadDay, openTimes } from '../_shared/booking.ts'
+import { payConfig } from '../_shared/pay.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -33,6 +35,12 @@ const Booking = z.object({
   service_id: z.string().uuid(),
   preferred_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   preferred_window: z.enum(['morning', 'midday', 'afternoon']),
+})
+const Slot = z.object({ service_id: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
+const BookSlot = z.object({
+  ...base, ...Slot.shape,
+  consent: z.boolean().optional().default(false), // texts are optional: she can book without them
+  time: z.number().int().min(0).max(1440),
 })
 const Intake = z.object({ answers: z.record(z.unknown()), submit: z.boolean().optional() })
 const StampArtQuery = z.object({
@@ -64,7 +72,7 @@ Deno.serve(async (req) => {
     if (req.method === 'GET') {
       const url = new URL(req.url)
       // Which build is live, to check that a code push reached the server.
-      if (/\/version\/?$/.test(url.pathname)) return ok({ v: '2026-12-24a' })
+      if (/\/version\/?$/.test(url.pathname)) return ok({ v: '2027-01-02a' })
       if (/\/stamp-art\/?$/.test(url.pathname)) {
         const q = StampArtQuery.safeParse(Object.fromEntries(url.searchParams))
         if (!q.success) return bad(q.error.flatten().fieldErrors)
@@ -84,8 +92,86 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}))
 
     if (b.action === 'services') {
-      const { data } = await d.from('services').select('id, name_es, name_en, category').eq('active', true).order('sort_order')
-      return ok({ services: data ?? [] })
+      const { data } = await d.from('services').select('id, name_es, name_en, category, duration_min, deposit_amount, price_label')
+        .eq('active', true).eq('online', true).order('sort_order')
+      return ok({ services: data ?? [], pay: payConfig(), closed: (await getSettings(d)).closed_dates ?? [] })
+    }
+
+    // Free start times for one service on one day. Only minutes leave here, never whose appointments fill the rest.
+    if (b.action === 'slots') {
+      const q = Slot.safeParse(b)
+      if (!q.success) return bad(q.error.flatten().fieldErrors)
+      const { data: svc } = await d.from('services').select('*').eq('id', q.data.service_id).eq('active', true).eq('online', true).maybeSingle()
+      if (!svc) return bad({ service_id: ['invalid'] })
+      return ok({ times: openTimes(q.data.date, svc, await getSettings(d), await loadDay(d, q.data.date)).times })
+    }
+
+    if (b.action === 'book_slot') {
+      const q = BookSlot.safeParse(b)
+      if (!q.success) return bad(q.error.flatten().fieldErrors)
+      const p = q.data
+      const phone = normalizePhone(p.phone)
+      if (!phone) return bad({ phone: ['invalid'] })
+      const s = await getSettings(d)
+      const { data: svc } = await d.from('services').select('*').eq('id', p.service_id).eq('active', true).eq('online', true).maybeSingle()
+      if (!svc) return bad({ service_id: ['invalid'] })
+      const before = openTimes(p.date, svc, s, await loadDay(d, p.date))
+      if (!before.times.includes(p.time)) return bad('slot_taken', 409)
+
+      const now = new Date().toISOString()
+      const attr = attribution(p.attribution)
+      const optIn = p.consent ? { sms_opt_in: true, sms_opted_out_at: null } : {}
+      let { data: client } = await d.from('clients').select('*').eq('phone', phone).maybeSingle()
+      if (client) {
+        // Anyone can type a phone here: an existing client is never renamed, only her yes to texts is added.
+        if (p.consent && (!client.sms_opt_in || client.sms_opted_out_at)) {
+          await d.from('clients').update({ ...optIn, sms_opt_in_at: now }).eq('id', client.id)
+        }
+        const { data: open } = await d.from('appointments').select('id, hold_until').eq('client_id', client.id)
+          .eq('created_by', 'client').eq('status', 'requested').limit(20)
+        if ((open ?? []).filter((x: Row) => !x.hold_until).length >= 3) return bad('too_many', 429)
+        if ((open ?? []).filter((x: Row) => x.hold_until && Date.parse(x.hold_until) > Date.now()).length >= 3) return bad('too_many', 429)
+      } else {
+        const [first, ...rest] = p.name.split(/\s+/)
+        const code = refCode(p.ref) || refCode(attr?.ref)
+        const referrer = code ? (await d.from('clients').select('id').eq('referral_code', code).maybeSingle()).data : null
+        const ins = await d.from('clients').insert({
+          first_name: first, last_name: rest.join(' '), phone, language: p.language, wants_conversation: p.wants_conversation,
+          ...optIn, ...(p.consent ? { sms_opt_in_at: now } : {}),
+          source: referrer ? 'referral' : 'website', referred_by: referrer?.id ?? null,
+          acq_source: attr?.source || (referrer ? 'referral' : null), acq_medium: attr?.medium || null,
+          acq_campaign: attr?.campaign || null, acq_landing: attr?.landing || null,
+        }).select().single()
+        if (ins.error) throw new Error(ins.error.message)
+        client = ins.data
+      }
+
+      const cfg = payConfig()
+      const deposit = Number(svc.deposit_amount) || 0
+      const mustPay = deposit > 0 && (cfg.card || cfg.ath)
+      const start = dayStart(p.date) + p.time * 60e3
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, '0')).join('')
+      const { data: appt, error } = await d.from('appointments').insert({
+        client_id: client.id, service_id: svc.id, staff_id: before.staffId, status: 'requested', created_by: 'client',
+        start_at: new Date(start).toISOString(), end_at: new Date(start + (Number(svc.duration_min) || 60) * 60e3).toISOString(),
+        preferred_date: p.date, preferred_window: p.time < 660 ? 'morning' : p.time < 840 ? 'midday' : 'afternoon',
+        source: { ...(attr ?? {}), online: true }, booking_key: key,
+        hold_until: mustPay ? new Date(Date.now() + 15 * 60e3).toISOString() : null,
+      }).select('id').single()
+      if (error) throw new Error(error.message)
+      // Someone else may have taken the time in the same second: look again with this booking left out.
+      const after = openTimes(p.date, svc, s, await loadDay(d, p.date, appt.id))
+      if (!after.times.includes(p.time)) {
+        await d.from('appointments').delete().eq('id', appt.id)
+        return bad('slot_taken', 409)
+      }
+      if (!mustPay) {
+        await ownerAlert(d, s, 'owner_new_request', {
+          name: `${client.first_name} ${client.last_name ?? ''}`.trim(), client_phone: client.phone,
+          service: serviceName(svc, 'es'), date: fmtDate(new Date(start).toISOString(), 'es'), window: fmtTime(new Date(start).toISOString(), 'es'),
+        }, false)
+      }
+      return ok({ ok: true, key, appointment_id: appt.id, deposit, must_pay: mustPay, pay: cfg })
     }
 
     if (b.action === 'ref') {

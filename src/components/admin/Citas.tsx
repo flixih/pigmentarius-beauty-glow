@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dayRange, db, q, Row, todayPR } from "@/lib/club";
+import { APPT_SEL, dayRange, db, q, Row, todayPR } from "@/lib/club";
 import AppointmentForm, { ApptCard } from "./AppointmentForm";
 import { Empty, H, useLoad } from "./ui";
 
@@ -8,7 +8,7 @@ export default function Citas() {
   const [edit, setEdit] = useState<Row | null | "new">(null);
   const { data, reload } = useLoad(async () => {
     const [a, b] = dayRange(date);
-    return q(db.from("appointments").select("*, clients(*), services(*), staff(*)").gte("start_at", a).lte("start_at", b).order("start_at"));
+    return q(db.from("appointments").select(APPT_SEL).gte("start_at", a).lte("start_at", b).is("hold_until", null).order("start_at"));
   }, [date]);
 
   if (edit) return <AppointmentForm appt={edit === "new" ? null : edit} date={date} onDone={() => { setEdit(null); reload(); }} onCancel={() => setEdit(null)} />;

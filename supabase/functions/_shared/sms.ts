@@ -12,6 +12,8 @@ export type DB = any
 type Row = Record<string, any>
 
 export const MARKETING = ['rebook', 'winback', 'birthday', 'campaign']
+// Offers: these also wait for the owner's "Ofertas" switch.
+const PROMO = [...MARKETING, 'second_visit', 'referral', 'opening']
 const TZ = 'America/Puerto_Rico'
 const PR_OFFSET = 4 * 3600e3 // Puerto Rico is UTC-4 all year
 
@@ -147,6 +149,8 @@ export type SendOpts = {
 
 export async function sendSms(d: DB, o: SendOpts): Promise<Row> {
   const s = o.settings ?? (await getSettings(d))
+  // The owner's switches. While off nothing is sent or queued; only the answer to STOP, ALTA or AYUDA still goes out.
+  if (!o.force && (!s.texts_enabled || (PROMO.includes(o.type) && !s.promos_enabled))) return { skipped: 'paused' }
   let client = o.client ?? null
   if (!client && o.client_id) client = (await d.from('clients').select('*').eq('id', o.client_id).maybeSingle()).data
   const phone = client ? client.phone : o.to_phone
@@ -188,7 +192,7 @@ export const ownerAlert = (d: DB, s: Row, tpl: string, vars: Row, immediate = tr
 /** Sends waiting messages whose time has come. Client texts wait for allowed hours. */
 export async function flushQueue(d: DB, limit = 100): Promise<Row> {
   const s = await getSettings(d)
-  if (!twilioReady(s)) return { connected: false, sent: 0, failed: 0 }
+  if (!twilioReady(s) || !s.texts_enabled) return { connected: false, sent: 0, failed: 0 }
   const now = new Date().toISOString()
   let q = d.from('sms_messages').select('*, clients(sms_opt_in, sms_opted_out_at)')
     .eq('direction', 'out').eq('status', 'queued').or(`send_after.is.null,send_after.lte."${now}"`)

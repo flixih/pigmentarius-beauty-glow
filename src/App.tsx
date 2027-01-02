@@ -32,7 +32,7 @@ const ROUTE_PAGES: [RegExp, { preload: () => Promise<unknown> }][] = [
   [/^\/equipo\/?$/, Equipo],
   [/^\/t\/[^/]+\/?$/, Card],
   [/^\/sello\/?$/, Sello],
-  [/^\/preguntas\/?$/, Preguntas],
+  [/^\/(preguntas|mensajes)\/?$/, Preguntas],
   [/^\/reset-password\/?$/, ResetPassword],
 ];
 
@@ -61,6 +61,7 @@ const App = () => (
             <Route path="/admin" element={<><Suspense fallback={null}><Toaster /></Suspense><Admin /></>} />
             <Route path="/equipo" element={<><Suspense fallback={null}><Toaster /></Suspense><Equipo /></>} />
             <Route path="/preguntas" element={<Preguntas />} />
+            <Route path="/mensajes" element={<Preguntas />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -11,7 +11,8 @@ import { cardGet, cardImage, cardSave } from './card.ts'
 type Row = Record<string, any>
 const STATUSES = ['requested', 'confirmed', 'cancelled', 'rescheduling', 'arrived', 'completed', 'no_show']
 const STAFF_ACTIONS = new Set(['create_client', 'save_appointment', 'set_status', 'manual_stamp', 'checkin_approve', 'checkin_reject',
-  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context', 'card_lookup', 'card_request_approve', 'card_request_reject'])
+  'send_card', 'redeem_reward', 'update_client', 'feedback_followed_up', 'team_context', 'card_lookup', 'card_request_approve', 'card_request_reject',
+  'formula_add', 'time_off_save', 'time_off_delete'])
 const days = (n: number) => new Date(Date.now() + n * 86400e3).toISOString()
 /** Her Google Wallet and Apple Wallet cards follow every stamp or reward change. Neither can fail the caller. */
 async function syncWallet(d: Row, s: Row, clientId: string) {
@@ -60,7 +61,7 @@ async function complete(d: Row, s: Row, appt: Row) {
     visit_count: c.visit_count + 1, last_visit_at: visitAt, first_visit_at: c.first_visit_at ?? visitAt, stamps,
   }).eq('id', c.id)
   const client = { ...c, stamps }
-  if (first) {
+  if (first && s.second_visit_enabled) {
     const expires = days(s.second_visit_valid_days)
     const rw = await createReward(d, { client_id: c.id, type: 'second_visit', description: 'Segunda visita',
       value: s.second_visit_value, value_type: s.second_visit_value_type, expires_at: expires })
@@ -163,8 +164,38 @@ Deno.serve(async (req) => {
     const s = await getSettings(d)
 
     switch (b.action) {
-      case 'create_client':
-        return ok({ client: await upsertClient(d, s, b.client ?? {}) })
+      case 'create_client': {
+        const c = await upsertClient(d, s, b.client ?? {})
+        // Employees never get a client's phone or personal details back.
+        return ok({ client: me.role === 'owner' ? c : { id: c.id, first_name: c.first_name, last_name: c.last_name } })
+      }
+
+      case 'formula_add': {
+        const body = String(b.body ?? '').trim().slice(0, 2000)
+        if (!body || typeof b.client_id !== 'string') throw new Error('Escribe la fórmula')
+        const { error } = await d.from('client_formulas').insert({ client_id: b.client_id, body, created_by: me.user.email })
+        if (error) throw new Error(error.message)
+        return ok({ ok: true })
+      }
+
+      case 'time_off_save': {
+        const from = Date.parse(b.start_at), to = Date.parse(b.end_at)
+        if (!(to > from)) throw new Error('La hora de terminar tiene que ser después de la de empezar')
+        if (to - from > 60 * 86400e3) throw new Error('Son demasiados días')
+        const { error } = await d.from('time_off').insert({
+          staff_id: b.staff_id || null, start_at: new Date(from).toISOString(), end_at: new Date(to).toISOString(),
+          kind: b.kind === 'personal' ? 'personal' : 'time_off', note: String(b.note ?? '').trim().slice(0, 200) || null, created_by: me.user.email,
+        })
+        if (error) throw new Error(error.message)
+        return ok({ ok: true })
+      }
+
+      case 'time_off_delete': {
+        if (typeof b.id !== 'string') throw new Error('Falta el evento')
+        const { error } = await d.from('time_off').delete().eq('id', b.id)
+        if (error) throw new Error(error.message)
+        return ok({ ok: true })
+      }
 
       case 'save_appointment': {
         if (!STATUSES.includes(b.status)) throw new Error('Estado inválido')
@@ -175,7 +206,7 @@ Deno.serve(async (req) => {
         const row = {
           client_id: clientId, service_id: b.service_id || null, staff_id: b.staff_id || null,
           start_at: b.start_at, end_at: b.end_at || null, notes: b.notes || null,
-          status: b.status === 'completed' ? (prev?.status ?? 'confirmed') : b.status,
+          status: b.status === 'completed' ? (prev?.status ?? 'confirmed') : b.status, hold_until: null,
         }
         const res = prev
           ? await d.from('appointments').update(row).eq('id', prev.id).select().single()
@@ -256,13 +287,14 @@ Deno.serve(async (req) => {
           if (!['chatty', 'quiet', 'depends'].includes(c.wants_conversation)) throw new Error('Preferencia inválida')
           patch.wants_conversation = c.wants_conversation
         }
-        if ('birthday_month' in c) {
+        // Birthday, notes and email are the owner's: employees neither see nor change them.
+        const owner = me.role === 'owner'
+        if (owner && 'birthday_month' in c) {
           const m = Number(c.birthday_month)
           patch.birthday_month = Number.isInteger(m) && m >= 1 && m <= 12 ? m : null
         }
-        if ('notes' in c) patch.notes = String(c.notes ?? '').trim().slice(0, 2000) || null
-        // Email is not on the staff list of editable fields.
-        if (me.role === 'owner' && 'email' in c) patch.email = String(c.email ?? '').trim().slice(0, 200) || null
+        if (owner && 'notes' in c) patch.notes = String(c.notes ?? '').trim().slice(0, 2000) || null
+        if (owner && 'email' in c) patch.email = String(c.email ?? '').trim().slice(0, 200) || null
         if (!Object.keys(patch).length) throw new Error('Nada que guardar')
         const { data, error } = await d.from('clients').update(patch).eq('id', b.client_id).select('id')
         if (error) throw new Error(error.message)
@@ -294,6 +326,7 @@ Deno.serve(async (req) => {
 
       case 'campaign_preview':
       case 'campaign_send': {
+        if (b.action === 'campaign_send' && !(s.texts_enabled && s.promos_enabled)) throw new Error('Las ofertas por texto están apagadas. Préndelas en Ajustes.')
         const message = String(b.message ?? '').trim().slice(0, 500)
         if (!message) throw new Error('Escribe el mensaje')
         const { list, skipped } = await recipients(d, b)
@@ -445,6 +478,7 @@ Deno.serve(async (req) => {
 
       case 'opening_preview':
       case 'opening_send': {
+        if (b.action === 'opening_send' && !(s.texts_enabled && s.promos_enabled)) throw new Error('Las ofertas por texto están apagadas. Préndelas en Ajustes.')
         const date = String(b.date ?? '')
         const time = String(b.time ?? '').trim().slice(0, 20)
         const category = CATS.includes(b.category) ? b.category : ''

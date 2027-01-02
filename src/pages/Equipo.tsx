@@ -115,9 +115,9 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
   // Pending requests and check-ins: the badge on "Hoy", whichever screen is open.
   const { data: pending, reload } = useLoad(async () => {
     const [r, c, k] = await Promise.all([
-      q(db.from("appointments").select("id").eq("status", "requested").limit(200)),
+      q(db.from("appointments").select("id").eq("status", "requested").is("hold_until", null).limit(200)),
       q(db.from("checkins").select("id").eq("status", "pending").limit(200)),
-      q(db.from("card_requests").select("id").eq("status", "pending").gte("created_at", new Date(Date.now() - 12 * 3600e3).toISOString()).limit(200)),
+      q(db.from("team_card_requests").select("id").eq("status", "pending").gte("created_at", new Date(Date.now() - 12 * 3600e3).toISOString()).limit(200)),
     ]);
     return [...r, ...c, ...k].map((x: Row) => x.id as string);
   }, [tick]);
@@ -186,8 +186,8 @@ function Dashboard({ email, owner }: { email: string; owner: boolean }) {
               <h1 className="g-title">{TABS.find(([k]) => k === tab)?.[1]}</h1>
               {tab === "clientas" && (
                 <form className="team-search" role="search" onSubmit={search}>
-                  <input className="club-input" type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar clienta por nombre o teléfono"
-                    placeholder="Nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
+                  <input className="club-input" type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar clienta"
+                    placeholder={owner ? "Nombre o teléfono" : "Nombre"} value={term} onChange={(e) => setTerm(e.target.value)} />
                   <button className="club-btn club-btn-ghost team-icon-btn" aria-label="Buscar"><Search size={22} aria-hidden="true" /></button>
                 </form>
               )}

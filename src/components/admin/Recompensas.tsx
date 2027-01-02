@@ -10,7 +10,7 @@ export default function Recompensas() {
   const [tab, setTab] = useState("active");
   const [code, setCode] = useState("");
   const team = useContext(TeamMode);
-  const { data, error, reload } = useLoad(() => q(db.from("rewards").select("*, clients(*)").order("created_at", { ascending: false }).limit(500)));
+  const { data, error, reload } = useLoad(() => q(db.from("rewards").select(team ? "*, clients:team_clients(first_name, last_name, phone)" : "*, clients(first_name, last_name, phone)").order("created_at", { ascending: false }).limit(500)));
   const term = code.trim().toUpperCase();
   const list = (data ?? []).filter((r: Row) => (term ? r.code.includes(term) : state(r) === tab));
   const doRedeem = async (id: string) => {
@@ -32,7 +32,7 @@ export default function Recompensas() {
             <div key={r.id} className="club-card flex items-center justify-between gap-3">
               <div>
                 <p style={{ color: "var(--ink)" }}><strong>{r.code}</strong> · {fmtValue(r.value, r.value_type)} · {REWARD_TYPES[r.type]}</p>
-                <p className="text-sm" style={{ color: "var(--ink-mid)" }}>{fullName(r.clients)} · {r.clients?.phone}</p>
+                <p className="text-sm" style={{ color: "var(--ink-mid)" }}>{fullName(r.clients)}{r.clients?.phone ? ` · ${r.clients.phone}` : ""}</p>
                 <p className="text-xs" style={{ color: "var(--ink-light)" }}>
                   {state(r) === "redeemed" ? `Canjeada ${fmtDay(r.redeemed_at)}` : state(r) === "expired" ? `Venció ${fmtDay(r.expires_at)}` : `Vence ${fmtDay(r.expires_at)}`}
                 </p>

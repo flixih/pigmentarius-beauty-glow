@@ -6,6 +6,9 @@ import IntakeBlock from "./Intake";
 import AppleWalletBlock from "./AppleWallet";
 
 const FIELDS: [string, string, string][] = [
+  ["texts_enabled", "Textos a las clientas (todos)", "bool"], ["promos_enabled", "Ofertas y descuentos por texto", "bool"],
+  ["second_visit_enabled", "Premio por la 2ª visita", "bool"], ["review_ask_enabled", "Pedir reseña una hora después de la cita", "bool"],
+  ["capacity_week", "Clientas a la vez · martes a jueves", "number"], ["capacity_weekend", "Clientas a la vez · viernes y sábado", "number"],
   ["second_visit_value", "2ª visita · valor", "number"], ["second_visit_value_type", "2ª visita · tipo", "vt"], ["second_visit_valid_days", "2ª visita · días válidos", "number"],
   ["stamps_for_reward", "Sellos para recompensa", "number"], ["loyalty_reward_value", "Sellos · valor", "number"], ["loyalty_reward_value_type", "Sellos · tipo", "vt"], ["loyalty_valid_days", "Sellos · días válidos", "number"],
   ["birthday_reward_value", "Cumpleaños · valor", "number"], ["birthday_reward_value_type", "Cumpleaños · tipo", "vt"],
@@ -38,7 +41,9 @@ function SettingsForm({ init }: { init: Row }) {
       <div className="grid sm:grid-cols-2 gap-3">
         {FIELDS.map(([k, label, t]) => (
           <Field key={k} label={label}>
-            {t === "vt" ? (
+            {t === "bool" ? (
+              <select className="club-input" value={s[k] ? "1" : "0"} onChange={(e) => set(k, e.target.value === "1")}><option value="0">Apagado</option><option value="1">Prendido</option></select>
+            ) : t === "vt" ? (
               <select className="club-input" value={s[k]} onChange={(e) => set(k, e.target.value)}><option value="percent">% de descuento</option><option value="amount">$ de descuento</option></select>
             ) : (
               <input className="club-input" type={t} value={s[k] ?? ""} onChange={(e) => set(k, e.target.value)} />
@@ -50,6 +55,26 @@ function SettingsForm({ init }: { init: Row }) {
       <Field label="Dirección para las respuestas (pégala en Twilio → “A message comes in”)">
         <input className="club-input" readOnly value={hook} onFocus={(e) => e.target.select()} />
       </Field>
+    </div>
+  );
+}
+
+/** Days the salon is closed: online booking skips them. */
+function ClosedDates({ init, reload }: { init: Row; reload: () => void }) {
+  const [d, setD] = useState("");
+  const dates: string[] = [...(init.closed_dates ?? [])].map((x: string) => x.slice(0, 10)).sort();
+  const put = (closed_dates: string[]) => save("settings", "id", init, { closed_dates }, reload);
+  const label = (x: string) => new Intl.DateTimeFormat("es-PR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${x}T12:00:00Z`));
+  return (
+    <div className="club-card space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {dates.length === 0 && <Empty>No hay días cerrados.</Empty>}
+        {dates.map((x) => <button key={x} type="button" className="club-chip" aria-label={`Quitar ${label(x)}`} onClick={() => put(dates.filter((y) => y !== x))}>{label(x)} ✕</button>)}
+      </div>
+      <div className="flex gap-2">
+        <input className="club-input" type="date" aria-label="Día cerrado" value={d} onChange={(e) => setD(e.target.value)} />
+        <button className="club-btn" disabled={!d} onClick={() => { put([...new Set([...dates, d])]); setD(""); }}>Añadir</button>
+      </div>
     </div>
   );
 }
@@ -117,7 +142,13 @@ function ServiceRow({ init, reload }: { init: Row; reload: () => void }) {
         <Field label="Volver en (días)"><input className="club-input" type="number" min={1} value={r.rebook_after_days} onChange={(e) => set("rebook_after_days", e.target.value)} /></Field>
         <label className="flex items-center gap-1 text-sm pb-3" style={{ color: "var(--ink-mid)" }}><input type="checkbox" checked={r.active} onChange={(e) => set("active", e.target.checked)} /> Activo</label>
       </div>
-      <button className="club-btn club-btn-sm" onClick={() => save("services", "id", r, { name_es: r.name_es, name_en: r.name_en, category: r.category, rebook_after_days: Number(r.rebook_after_days), active: r.active }, reload)}>Guardar</button>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+        <Field label="Dura (minutos)"><input className="club-input" type="number" min={5} max={480} step={5} value={r.duration_min ?? ""} onChange={(e) => set("duration_min", e.target.value)} /></Field>
+        <Field label="Depósito ($)"><input className="club-input" type="number" min={0} step={1} value={r.deposit_amount ?? 0} onChange={(e) => set("deposit_amount", e.target.value)} /></Field>
+        <Field label="Precio que se ve"><input className="club-input" placeholder="Desde $65" value={r.price_label ?? ""} onChange={(e) => set("price_label", e.target.value)} /></Field>
+        <label className="flex items-center gap-1 text-sm pb-3" style={{ color: "var(--ink-mid)" }}><input type="checkbox" checked={!!r.online} onChange={(e) => set("online", e.target.checked)} /> Se reserva en la página</label>
+      </div>
+      <button className="club-btn club-btn-sm" onClick={() => save("services", "id", r, { duration_min: r.duration_min ? Number(r.duration_min) : null, deposit_amount: Number(r.deposit_amount) || 0, price_label: String(r.price_label ?? "").trim() || null, online: !!r.online, name_es: r.name_es, name_en: r.name_en, category: r.category, rebook_after_days: Number(r.rebook_after_days), active: r.active }, reload)}>Guardar</button>
     </div>
   );
 }
@@ -152,7 +183,7 @@ function TeamAccounts({ admins, reload }: { admins: Row[]; reload: () => void })
   return (
     <div className="space-y-2">
       <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
-        La dueña entra a este panel y al del equipo. La empleada solo entra al panel del equipo: ve clientas, citas y premios, pero no los ajustes ni los textos.
+        La dueña entra a este panel y al del equipo. La empleada solo entra al panel del equipo: ve las citas, los nombres, las fórmulas y los premios, pero no ve teléfonos, precios, ajustes ni textos.
       </p>
       {admins.map((a) => {
         const lastOwner = a.role === "owner" && owners <= 1;
@@ -217,6 +248,9 @@ export default function Ajustes() {
       <H>Ajustes</H>
       <SettingsForm init={data.settings} />
 
+      <H>Días cerrados</H>
+      <ClosedDates init={data.settings} reload={reload} />
+
       <H>Placa NFC y código QR</H>
       <NfcBlock init={data.settings.stamp_tag_key} />
 
@@ -237,7 +271,7 @@ export default function Ajustes() {
         </div>
       </div>
 
-      <Fold id="services" title="Servicios y días para volver">
+      <Fold id="services" title="Servicios, duración y depósitos">
         <div className="space-y-3">
           {data.services.map((s: Row) => <ServiceRow key={s.id} init={s} reload={reload} />)}
           <button className="club-btn club-btn-ghost" onClick={() => run(db.from("services").insert({ name_es: "Nuevo servicio", name_en: "New service", category: "cut", sort_order: data.services.length + 1 }))}>+ Añadir servicio</button>

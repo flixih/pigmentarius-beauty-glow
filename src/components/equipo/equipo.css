@@ -268,3 +268,9 @@
 @keyframes g-in-prev { from { opacity: 0.4; transform: translateX(-28px); } }
 .g-scroll, .g-month-grid { touch-action: pan-x pan-y; }
 @media (prefers-reduced-motion: reduce) { .g-page[data-dir] { animation: none; } }
+
+/* Time off and personal events: hatched, behind the appointments. */
+.g-off span { position: sticky; top: 6px; }
+.g-off { position: absolute; left: 0; right: 0; display: flex; align-items: flex-start; padding: 6px 8px; overflow: hidden; background: repeating-linear-gradient(135deg, rgba(120, 100, 112, 0.2) 0 8px, rgba(120, 100, 112, 0.08) 8px 16px); font-size: 12px; font-weight: 600; color: var(--ink-mid); text-align: left; }
+.g-off[data-part] { left: auto; width: 34%; border-left: 2px solid var(--ink-light); }
+.g-moff { background: var(--cream-alt); color: var(--ink-mid); }

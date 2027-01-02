@@ -18,8 +18,7 @@ export default function CardRequests({ onCount, onChange }: { onCount?: (n: numb
   const team = useContext(TeamMode);
   const [busy, setBusy] = useState("");
   const { data, reload } = useLoad(() =>
-    q(db.from("card_requests")
-      .select("id, first_name, last_name, phone, created_at, existing_client_id, existing:clients!existing_client_id(first_name, last_name)")
+    q(db.from("team_card_requests").select("*")
       .eq("status", "pending").gte("created_at", new Date(Date.now() - HOURS_12).toISOString()).order("created_at").limit(100)));
   useAutoRefresh(reload, 5000);
   const list: Row[] = data ?? [];
@@ -44,10 +43,10 @@ export default function CardRequests({ onCount, onChange }: { onCount?: (n: numb
           <div key={r.id} className="club-card">
             <p className="font-serif text-2xl" style={{ color: "var(--ink)" }}>{fullName(r)}</p>
             <p className="text-sm mt-1 tnum" style={{ color: "var(--ink-mid)" }}>
-              Teléfono termina en {String(r.phone ?? "").replace(/\D/g, "").slice(-4)} · {ago(r.created_at)}
+              Teléfono termina en {r.phone_last4} · {ago(r.created_at)}
             </p>
             {r.existing_client_id && (
-              <p className="mt-2"><span className="club-chip club-chip-ok" style={{ fontSize: 14 }}>Ya es clienta: {r.existing ? fullName(r.existing) : "sí"}</span></p>
+              <p className="mt-2"><span className="club-chip club-chip-ok" style={{ fontSize: 14 }}>Ya es clienta: {r.existing_first_name ? fullName({ first_name: r.existing_first_name, last_name: r.existing_last_name }) : "sí"}</span></p>
             )}
             <div className="grid grid-cols-2 gap-3 mt-4">
               <button className="club-btn club-btn-ok" style={{ minHeight: 56 }} disabled={busy === r.id} onClick={() => decide(r, "card_request_approve")}>Aprobar</button>

@@ -1,6 +1,7 @@
 // Timed flows, called every 15 minutes by the scheduler.
 import { authenticateCronRequest } from '../_shared/cron-auth.ts'
 import { db, json, getSettings, sendSms, flushQueue, createReward, canMarket, fmtDate, fmtTime, fmtValue, serviceName, prNow, prMinutes } from '../_shared/sms.ts'
+import { sweepHolds } from '../_shared/pay.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -16,6 +17,12 @@ Deno.serve(async (req) => {
     const s = await getSettings(d)
     const now = Date.now()
 
+    // Deposits of online bookings: confirm the paid ones, free the times nobody paid for
+    out.holds = await sweepHolds(d, s)
+
+    // Texts are off: nothing is sent, and no reminder or birthday gift is marked as given.
+    if (!s.texts_enabled) return json({ ok: true, ...out, texts: 'off' })
+
     // D. 24h reminders
     const { data: due } = await d.from('appointments').select('*, clients(*), services(*)')
       .eq('status', 'confirmed').is('reminder_sent_at', null)
@@ -29,7 +36,8 @@ Deno.serve(async (req) => {
     out.reminders = due?.length ?? 0
 
     // F. "How did it go?" one hour after the visit
-    const { data: done } = await d.from('appointments').select('*, clients(*)')
+    // (off unless the owner turns it on in Ajustes)
+    const { data: done } = !s.review_ask_enabled ? { data: [] } : await d.from('appointments').select('*, clients(*)')
       .eq('status', 'completed').is('review_request_sent_at', null)
       .lte('completed_at', iso(now - 3600e3)).gt('completed_at', iso(now - 24 * 3600e3)).limit(100)
     for (const a of done ?? []) {
@@ -39,7 +47,7 @@ Deno.serve(async (req) => {
     out.reviews = done?.length ?? 0
 
     // G. second-visit reward expiring in 7 days
-    const { data: exp } = await d.from('rewards').select('*, clients(*)')
+    const { data: exp } = !s.promos_enabled ? { data: [] } : await d.from('rewards').select('*, clients(*)')
       .eq('type', 'second_visit').is('redeemed_at', null).is('reminder_sent_at', null)
       .gt('expires_at', iso(now)).lte('expires_at', iso(now + 7 * 86400e3)).limit(100)
     for (const r of exp ?? []) {
@@ -51,7 +59,7 @@ Deno.serve(async (req) => {
 
     // Daily flows run once, in the 10:00 AM window (Puerto Rico time)
     const m = prMinutes()
-    if (m >= 600 && m < 615) {
+    if (s.promos_enabled && m >= 600 && m < 615) {
       const { data: fut } = await d.from('appointments').select('client_id, start_at, status').in('status', ['requested', 'confirmed', 'rescheduling'])
       const hasFuture = new Set((fut ?? []).filter((a: Row) => !a.start_at || new Date(a.start_at).getTime() > now).map((a: Row) => a.client_id))
 

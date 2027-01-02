@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { callFn, dayRange, db, fmtDateTime, fmtTime, fullName, q, Row, todayPR, WINDOWS } from "@/lib/club";
+import { APPT_SEL as SEL, askedFor, callFn, dayRange, db, fmtDateTime, fmtTime, fullName, q, Row, todayPR } from "@/lib/club";
 import AppointmentForm, { ApptCard } from "./AppointmentForm";
 import { ConvBadge, Empty, H, oops, ok, useLoad } from "./ui";
 import CardRequests from "./CardRequests";
-
-const SEL = "*, clients(*), services(*), staff(*)";
 
 export default function Hoy() {
   const [edit, setEdit] = useState<Row | null>(null);
   const { data, reload } = useLoad(async () => {
     const [a, b] = dayRange(todayPR());
     const [requests, today, moving, low, checkins] = await Promise.all([
-      q(db.from("appointments").select(SEL).eq("status", "requested").order("created_at")),
+      q(db.from("appointments").select(SEL).eq("status", "requested").is("hold_until", null).order("created_at")),
       q(db.from("appointments").select(SEL).neq("status", "requested").gte("start_at", a).lte("start_at", b).order("start_at")),
       q(db.from("appointments").select(SEL).eq("status", "rescheduling").order("start_at")),
       q(db.from("feedback").select("*, clients(*)").lte("rating", 3).eq("owner_followed_up", false).order("created_at", { ascending: false })),
@@ -94,7 +92,7 @@ export default function Hoy() {
             <div key={a.id} className="club-card">
               <p className="font-serif text-xl" style={{ color: "var(--ink)" }}>{fullName(a.clients)}</p>
               <p className="text-sm mt-1" style={{ color: "var(--ink-mid)" }}>
-                {a.services?.name_es ?? "—"} · {a.preferred_date ?? "—"} · {WINDOWS[a.preferred_window]?.es ?? "—"} · <a href={`tel:${a.clients?.phone}`} style={{ color: "var(--pink)" }}>{a.clients?.phone}</a>
+                {a.services?.name_es ?? "—"} · {askedFor(a)} · <a href={`tel:${a.clients?.phone}`} style={{ color: "var(--pink)" }}>{a.clients?.phone}</a>
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-3">
                 <ConvBadge v={a.clients?.wants_conversation} />

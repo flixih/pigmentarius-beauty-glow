@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { withQuery } from "@/lib/query";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { callFn, CATEGORIES, Row } from "@/lib/club";
 import { Answers, answeredIds, DAYS, DURATIONS, Q, SECTIONS, withPrefill } from "@/lib/intake";
+import { MENSAJES } from "@/lib/intake-mensajes";
 import "./preguntas.css";
 
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) => (
@@ -104,6 +105,8 @@ function Question({ q, value, onChange, services }: { q: Q; value: unknown; onCh
     <div className="pq-q">
       <p className="pq-q-label">{q.label}</p>
       {q.hint && <p className="pq-hint">{q.hint}</p>}
+      {q.sms?.map((m) => <p key={m} className="pq-sms">{m}</p>)}
+      {(q.rec || q.why) && <p className="pq-tip">{q.rec && <strong>Te recomiendo: {q.rec}. </strong>}{q.why}</p>}
       {(q.type === "text" || q.type === "tel" || q.type === "email") && (
         <input className="club-input" type={q.type} inputMode={q.type === "tel" ? "tel" : q.type === "email" ? "email" : undefined} autoComplete="off"
           maxLength={200} aria-label={q.label} placeholder={q.placeholder} value={text} onChange={(e) => onChange(e.target.value)} />
@@ -132,15 +135,17 @@ function Question({ q, value, onChange, services }: { q: Q; value: unknown; onCh
   );
 }
 
-const Shell = ({ children }: { children: React.ReactNode }) => (
+const Shell = ({ children, title = "Preguntas para la dueña" }: { children: React.ReactNode; title?: string }) => (
   <main id="main" className="pq"><div className="pq-wrap">
-    <p className="kicker" style={{ color: "var(--ink-mid)" }}>Pigmentarius · Preguntas para la dueña</p>
+    <p className="kicker" style={{ color: "var(--ink-mid)" }}>Pigmentarius · {title}</p>
     {children}
   </div></main>
 );
 
 const Preguntas = () => {
-  usePageMeta("Preguntas | Pigmentarius", "Formulario privado del salón.", "/preguntas", { noindex: true });
+  // /mensajes is the second questionnaire: texts, stamp card and discounts. Same private link key, same saved answers.
+  const msg = useLocation().pathname.startsWith("/mensajes");
+  usePageMeta(msg ? "Mensajes y descuentos | Pigmentarius" : "Preguntas | Pigmentarius", "Formulario privado del salón.", msg ? "/mensajes" : "/preguntas", { noindex: true });
   const [sp, setSp] = useSearchParams();
   const k = sp.get("k") ?? "";
   const { data, error, isLoading, refetch, isFetching } = useQuery({
@@ -150,14 +155,15 @@ const Preguntas = () => {
   });
   const [answers, setAnswers] = useState<Answers | null>(null);
   const [done, setDone] = useState(false);
-  useEffect(() => { if (data && !answers) setAnswers(withPrefill((data.answers as Answers) ?? {})); }, [data, answers]);
+  useEffect(() => { if (data && !answers) setAnswers(msg ? ((data.answers as Answers) ?? {}) : withPrefill((data.answers as Answers) ?? {})); }, [data, answers, msg]);
   // Questions answered on an earlier visit are skipped, so she only sees what is still missing.
   const sections = useMemo(() => {
+    if (msg) return MENSAJES;
     const done = answeredIds(((data?.answers as Answers) ?? {}));
     const left = SECTIONS.map((s) => ({ ...s, questions: s.questions.filter((q) => !done.has(q.id)) })).filter((s) => s.questions.length);
     return left.length ? left : SECTIONS;
-  }, [data]);
-  const save = useMutation({ mutationFn: (submit: boolean) => callFn("club-public", { action: "intake_save", k, answers: answers ?? {}, submit }) });
+  }, [data, msg]);
+  const save = useMutation({ mutationFn: (submit: boolean) => callFn("club-public", { action: "intake_save", k, answers: { ...(answers ?? {}), ...(msg && submit ? { m_enviado: new Date().toISOString() } : {}) }, submit }) });
 
   const total = sections.length;
   const step = Math.min(total - 1, Math.max(0, (Number(sp.get("p")) || 1) - 1));
@@ -191,13 +197,16 @@ const Preguntas = () => {
   };
 
   return (
-    <Shell>
+    <Shell title={msg ? "Mensajes y descuentos" : undefined}>
       <p className="pq-step mt-4" aria-live="polite">Parte {step + 1} de {total}</p>
       <div className="pq-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={step + 1} aria-label="Progreso"><span style={{ width: `${((step + 1) / total) * 100}%` }} /></div>
       <h1 className="display" style={{ fontSize: "2.4rem" }}>{sec.title}</h1>
       <p className="mt-2" style={{ color: "var(--ink-mid)" }}>{sec.intro} Todas las preguntas son opcionales: salta la que quieras.</p>
-      {step === 0 && data?.submitted_at && <p className="pq-hint mt-3">Ya enviaste este formulario. Puedes cambiar lo que quieras y enviarlo otra vez.</p>}
+      {step === 0 && (msg ? answers.m_enviado : data?.submitted_at) && <p className="pq-hint mt-3">Ya enviaste este formulario. Puedes cambiar lo que quieras y enviarlo otra vez.</p>}
 
+      {sec.learn?.map((l) => (
+        <section key={l.title} className="pq-learn"><h2>{l.title}</h2><p>{l.body}</p></section>
+      ))}
       {sec.questions.filter((q) => !q.show || q.show(answers)).map((q) => (
         <Question key={q.id} q={q} value={answers[q.id]} services={(data?.services as Row[]) ?? []} onChange={(v) => setAnswers((a) => ({ ...(a ?? {}), [q.id]: v }))} />
       ))}

@@ -16,8 +16,12 @@ export type Q = {
   placeholder?: string;
   /** Only ask this when the earlier answer calls for it. */
   show?: (a: Answers) => boolean;
+  /** The option we recommend, the reason, and example texts shown above the choices. */
+  rec?: string;
+  why?: string;
+  sms?: string[];
 };
-export type Section = { key: string; title: string; intro: string; questions: Q[] };
+export type Section = { key: string; title: string; intro: string; questions: Q[]; learn?: { title: string; body: string }[] };
 export type Answers = Record<string, unknown>;
 
 export const DAYS: [string, string][] = [["dom", "Domingo"], ["lun", "Lunes"], ["mar", "Martes"], ["mie", "Miércoles"], ["jue", "Jueves"], ["vie", "Viernes"], ["sab", "Sábado"]];

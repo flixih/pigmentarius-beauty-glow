@@ -27,3 +27,11 @@
 .pq-foot .club-btn { min-height: 54px; font-size: 14px; }
 .pq-link { min-height: 48px; padding: 0 6px; font-size: 15px; text-decoration: underline; color: var(--ink-mid); }
 @media (prefers-reduced-motion: reduce) { .pq-bar > span { transition: none; } }
+
+/* Teaching notes, example texts and the recommendation (/mensajes). */
+.pq-learn { margin-top: 14px; padding: 16px; border-radius: 10px; background: var(--cream-alt); }
+.pq-learn h2 { font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.pq-learn p { margin-top: 6px; font-size: 16px; line-height: 1.5; color: var(--ink-mid); }
+.pq-sms { max-width: 420px; margin-top: 10px; padding: 11px 14px; border-radius: 18px 18px 18px 5px; background: #E6E1E4; color: #221a1f; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.pq-tip { margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--ink-mid); }
+.pq-tip strong { color: var(--berry); }

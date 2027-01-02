@@ -1,5 +1,5 @@
 import { FormEvent, useContext, useState } from "react";
-import { apptsOverlap, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, prDate, q, Row, STATUS, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
+import { apptsOverlap, askedFor, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, prDate, q, Row, STATUS, todayPR, toLocalInput } from "@/lib/club";
 import { ChevronRight, UserRound, X } from "lucide-react";
 import { inkOn, svcColor, svcMinutes } from "@/lib/look";
 import { dayWarnings } from "@/lib/limits";
@@ -32,7 +32,7 @@ export const ApptCard = ({ a, onChange, onEdit, showDay, clash }: { a: Row; onCh
             {showDay ? `${fmtDay(a.start_at)} · ` : ""}{fmtTime(a.start_at)} · {fullName(a.clients)}
           </p>
           <p className="text-sm mt-1" style={{ color: "var(--ink-mid)" }}>
-            {a.services?.name_es ?? "Sin servicio"} · {a.staff?.name ?? "Sin asignar"} · <a href={`tel:${a.clients?.phone}`} style={{ color: "var(--pink)" }}>{a.clients?.phone}</a>
+            {a.services?.name_es ?? "Sin servicio"} · {a.staff?.name ?? "Sin asignar"}{a.clients?.phone && <> · <a href={`tel:${a.clients.phone}`} style={{ color: "var(--pink)" }}>{a.clients.phone}</a></>}{a.price?.price ? ` · $${Number(a.price.price)}` : ""}
           </p>
         </div>
         <button className={team ? "club-btn club-btn-sm club-btn-ghost flex-shrink-0" : "text-xs underline flex-shrink-0"} style={{ color: "var(--ink-light)" }} onClick={() => onEdit(a)}>Editar</button>
@@ -40,6 +40,7 @@ export const ApptCard = ({ a, onChange, onEdit, showDay, clash }: { a: Row; onCh
       <div className="flex flex-wrap gap-2 mt-3">
         <ConvBadge v={a.clients?.wants_conversation} />
         <StatusChip s={a.status} />
+        {a.payments?.[0] && <span className="club-chip club-chip-ok">Depósito pagado{a.payments[0].amount ? ` · $${Number(a.payments[0].amount)}` : ""} · {a.payments[0].provider === "stripe" ? "tarjeta" : "ATH Móvil"}</span>}
         {clash && <span className="club-chip club-chip-bad">Se cruza con otra cita</span>}
         {a.status === "confirmed" && (
           <span className={`club-chip ${a.confirmed_by_client ? "club-chip-ok" : urgent ? "club-chip-bad" : ""}`}>
@@ -94,7 +95,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
     ? (sameDay ?? []).filter((o) => o.id !== appt?.id && apptsOverlap(mine, o)) : [];
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   // Picking a service fills in its usual length, as Goldie does.
-  const pickService = (id: string) => setF((p) => ({ ...p, service_id: id, duration: (!appt?.start_at && svcMinutes(id)) || p.duration }));
+  const pickService = (id: string) => setF((p) => ({ ...p, service_id: id, duration: (!appt?.start_at && (opts?.services.find((s: Row) => s.id === id)?.duration_min ?? svcMinutes(id))) || p.duration }));
   const [adding, setAdding] = useState(false);
   const endLabel = (() => {
     const s = Date.parse(`${f.start}:00-04:00`);
@@ -106,7 +107,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
     const s = cleanSearch(search);
     if (!s) return;
     try {
-      setFound(await q(db.from("clients").select("*").or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`).limit(8)));
+      setFound(await q(db.from("team_clients").select("*").or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`).limit(8)));
     } catch (e) { oops(e); }
   };
 
@@ -120,8 +121,13 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
       // The owner's limits (brows per day, latest start, rest time): warn, and let the person decide.
       if (!walkIn) {
         const [from, to] = dayRange(prDate(start_at));
-        const day = await q(db.from("appointments").select("id, service_id, staff_id, start_at, end_at, status").gte("start_at", from).lte("start_at", to).limit(300));
+        const [day, off] = await Promise.all([
+          q(db.from("appointments").select("id, service_id, staff_id, start_at, end_at, status").gte("start_at", from).lte("start_at", to).limit(300)),
+          q(db.from("time_off").select("staff_id").lt("start_at", end_at).gt("end_at", start_at).limit(50)),
+        ]);
         const warn = dayWarnings({ id: appt?.id, service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at }, day as Row[]);
+        if ((off as Row[]).some((o) => !o.staff_id)) warn.push("El salón está marcado como cerrado a esa hora.");
+        else if (f.staff_id && (off as Row[]).some((o) => o.staff_id === f.staff_id)) warn.push("Esa estilista tiene tiempo libre a esa hora.");
         if (warn.length && !window.confirm(`${warn.join("\n")}\n\n¿Guardar la cita de todos modos?`)) { setBusy(false); return; }
       }
       await callFn("admin-api", {
@@ -143,7 +149,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
       <p className="g-sec">Clienta</p>
       {appt?.status === "requested" && (
         <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
-          Pidió: {appt.preferred_date ?? "—"} · {WINDOWS[appt.preferred_window]?.es ?? "—"}
+          Pidió: {askedFor(appt)}
         </p>
       )}
       {client ? (
@@ -173,18 +179,18 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
         </button>
       ) : (
         <div className="space-y-2">
-          <Field label="Buscar por nombre o teléfono">
+          <Field label="Buscar clienta">
             <div className="flex gap-2">
               <input className="club-input" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } }} />
               <button type="button" className="club-btn club-btn-ghost" onClick={doSearch}>Buscar</button>
             </div>
           </Field>
           {found?.map((c) => (
-            <button type="button" key={c.id} className="club-option" onClick={() => setClient(c)}>{fullName(c)} · {c.phone}</button>
+            <button type="button" key={c.id} className="club-option" onClick={() => setClient(c)}>{fullName(c)}{c.phone ? ` · ${c.phone}` : c.last_visit_at ? ` · última visita ${fmtDay(c.last_visit_at)}` : ""}</button>
           ))}
           {found && found.length === 0 && <p className="text-sm" style={{ color: "var(--ink-light)" }}>No aparece.</p>}
           <button type="button" className="text-sm underline" style={{ color: "var(--pink)" }}
-            onClick={() => setNc({ first_name: "", last_name: "", phone: search, wants_conversation: "depends", sms_opt_in: false, source: "walk-in" })}>
+            onClick={() => setNc({ first_name: "", last_name: "", phone: /\d{3}/.test(search) ? search : "", wants_conversation: "depends", sms_opt_in: false, source: "walk-in" })}>
             + Crear clienta nueva
           </button>
         </div>

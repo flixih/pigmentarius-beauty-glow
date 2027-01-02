@@ -2,19 +2,20 @@
 // ☰ menu, month at the top, stylists across, hours down, coloured blocks, "Hoy" and a round "+" at the bottom.
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bell, Check, ChevronDown, ChevronLeft, ChevronRight, Gift, Menu, Plus, Search, SlidersHorizontal, StickyNote, UserX, X } from "lucide-react";
-import { addDays, callFn, dayRange, db, fmtTime, fullName, prDate, q, Row, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
+import { Bell, Check, CircleDollarSign, ChevronDown, ChevronLeft, ChevronRight, Gift, Menu, Plus, Search, SlidersHorizontal, StickyNote, UserX, X } from "lucide-react";
+import { addDays, askedFor, callFn, dayRange, db, fmtDateTime, fmtTime, fullName, prDate, q, Row, TEAM_APPT_SEL as SEL, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
 import { inkOn, svcColor } from "@/lib/look";
 import { ApptCard } from "@/components/admin/AppointmentForm";
 import { LoadState, oops, useAutoRefresh, useLoad } from "@/components/admin/ui";
+import Formulas from "@/components/admin/Formulas";
 import { useTeamUI } from "./context";
+import TiempoLibre from "./TiempoLibre";
 
 const noon = (d: string) => new Date(`${d}T12:00:00-04:00`);
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-PR", { timeZone: "America/Puerto_Rico", ...o }).format(noon(d));
 const long = (d: string) => fmt(d, { weekday: "long", day: "numeric", month: "long" });
 const DOW = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 const VIEWS = [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"]] as const;
-const SEL = "*, clients(*), services(*), staff(*)";
 const OFF = ["cancelled", "no_show"];
 const RING = [330, 205, 150, 35, 265, 12, 180, 95];
 
@@ -68,7 +69,16 @@ function useSwipe(onSwipe: (dir: 1 | -1) => void) {
   };
 }
 
-type Col = { key: string; date: string; staffId?: string; label: string; head: ReactNode; onHead?: () => void; today: boolean; list: Row[] };
+type Col = { key: string; date: string; staffId?: string; label: string; head: ReactNode; onHead?: () => void; today: boolean; list: Row[]; off: Row[] };
+
+const offLabel = (o: Row) => o.note || (o.kind === "personal" ? "Evento personal" : o.staff_id ? "Tiempo libre" : "Salón cerrado");
+/** The part of a time-off block that falls on this day, in minutes, or null. */
+const offSpan = (o: Row, d: string): [number, number] | null => {
+  const [a, b] = dayRange(d).map((x) => new Date(x).getTime());
+  const s = new Date(o.start_at).getTime();
+  const e = new Date(o.end_at).getTime();
+  return s > b || e <= a ? null : [s <= a ? 0 : mins(o.start_at), e > b ? 24 * 60 : mins(o.end_at)];
+};
 
 /** Appointments that share time sit side by side, like in Goldie. */
 function place(list: Row[]) {
@@ -95,7 +105,8 @@ function Block({ a, style, gift, onPick }: { a: Row; style: CSSProperties; gift:
       style={{ ...style, ...look }} onClick={onPick}
       aria-label={`${fmtTime(a.start_at)}, ${name}, ${a.services?.name_es ?? "sin servicio"}${off ? (a.status === "cancelled" ? ", cancelada" : ", no vino") : ""}`}>
       <span className="g-ev-icons" aria-hidden="true">
-        {a.status === "requested" && <span className="g-new">NUEVA</span>}
+        {a.status === "requested" && <span className="g-new">{a.hold_until ? "PAGANDO" : "NUEVA"}</span>}
+        {a.payments?.length > 0 && <CircleDollarSign size={14} />}
         {a.status === "cancelled" && <X size={14} />}
         {a.status === "no_show" && <UserX size={14} />}
         {a.confirmed_by_client && !off && <Check size={14} />}
@@ -108,7 +119,7 @@ function Block({ a, style, gift, onPick }: { a: Row; style: CSSProperties; gift:
   );
 }
 
-function Grid({ cols, ppm, gifts, onSlot, onPick, corner, swipe }: { cols: Col[]; ppm: number; gifts: Set<string>; corner?: ReactNode; swipe: ReturnType<typeof useSwipe>; onSlot: (c: Col, t: string) => void; onPick: (a: Row) => void }) {
+function Grid({ cols, ppm, gifts, onSlot, onPick, onOff, corner, swipe }: { cols: Col[]; ppm: number; gifts: Set<string>; corner?: ReactNode; swipe: ReturnType<typeof useSwipe>; onSlot: (c: Col, t: string) => void; onPick: (a: Row) => void; onOff: (o: Row) => void }) {
   let startH = 8;
   let endH = 18;
   cols.forEach((c) => c.list.forEach((a) => {
@@ -165,6 +176,19 @@ function Grid({ cols, ppm, gifts, onSlot, onPick, corner, swipe }: { cols: Col[]
                 <button key={m} className="g-slot" data-hour={m % 60 === 0 || undefined} style={{ height: 30 * ppm }}
                   aria-label={`Nueva cita: ${c.label}, ${hhmm(m)}`} onClick={() => onSlot(c, hhmm(m))} />
               ))}
+              {c.off.map((o) => {
+                const span = offSpan(o, c.date);
+                if (!span) return null;
+                const s = Math.max(span[0], startH * 60);
+                const e = Math.min(span[1], endH * 60);
+                if (e <= s) return null;
+                return (
+                  <button key={o.id} className="g-off" data-part={(o.staff_id && !c.staffId) || undefined} style={{ top: (s - startH * 60) * ppm, height: (e - s) * ppm }} onClick={() => onOff(o)}
+                    aria-label={`${offLabel(o)}${o.staff?.name ? `, ${o.staff.name}` : ""}, ${c.label}`}>
+                    <span>{o.staff?.name && !c.staffId ? `${o.staff.name} · ` : ""}{offLabel(o)}</span>
+                  </button>
+                );
+              })}
               {items.map(({ a, s, e, lane }) => (
                 <Block key={a.id} a={a} gift={gifts.has(a.client_id)} onPick={() => onPick(a)} style={{
                   top: (s - startH * 60) * ppm + 1, height: Math.max(26, (Math.min(e, endH * 60) - s) * ppm - 2),
@@ -184,6 +208,8 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
   const { openAppt, tick, bump } = useTeamUI();
   const [sp, setSp] = useSearchParams();
   const [pick, setPick] = useState<string | null>(null);
+  const [offPick, setOffPick] = useState<Row | null>(null);
+  const [block, setBlock] = useState<"time_off" | "personal" | null>(null);
   const [pop, setPop] = useState<"view" | "add" | null>(null);
   const [busy, setBusy] = useState(false);
   const today = todayPR();
@@ -204,23 +230,26 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
   const swipe = useSwipe((n) => move(n));
 
   const { data, error, reload } = useLoad(async () => {
-    const [timed, asked, staff, gifts] = await Promise.all([
+    const [timed, asked, staff, gifts, off] = await Promise.all([
       q(db.from("appointments").select(SEL).not("start_at", "is", null).gte("start_at", dayRange(from)[0]).lte("start_at", dayRange(to)[1]).order("start_at").limit(1500)),
       q(db.from("appointments").select(SEL).eq("status", "requested").is("start_at", null).gte("preferred_date", from).lte("preferred_date", to).order("created_at").limit(300)),
       q(db.from("staff").select("id, name").eq("active", true).order("name")),
       // Clients with a Club reward waiting: a gift icon on their block, so it gets used at the visit.
       q(db.from("rewards").select("client_id").is("redeemed_at", null).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).limit(2000)),
+      q(db.from("time_off").select("*, staff(name)").lte("start_at", dayRange(to)[1]).gt("end_at", dayRange(from)[0]).order("start_at").limit(300)),
     ]);
-    return { appts: [...asked, ...timed] as Row[], staff: staff as Row[], gifts: new Set((gifts as Row[]).map((r) => r.client_id as string)) };
+    // A booking nobody paid for in time no longer holds its place.
+    const live = (timed as Row[]).filter((a) => !a.hold_until || new Date(a.hold_until).getTime() > Date.now());
+    return { appts: [...asked, ...live] as Row[], off: off as Row[], staff: staff as Row[], gifts: new Set((gifts as Row[]).map((r) => r.client_id as string)) };
   }, [from, to, tick]);
   useAutoRefresh(reload);
 
   useEffect(() => {
-    if (!pick && !pop) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setPick(null); setPop(null); } };
+    if (!pick && !pop && !offPick && !block) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setPick(null); setPop(null); setOffPick(null); setBlock(null); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pick, pop]);
+  }, [pick, pop, offPick, block]);
 
   const all = data?.appts ?? [];
   const staff = data?.staff ?? [];
@@ -228,6 +257,7 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
   const ring = new Map(staff.map((s, i) => [s.id as string, RING[i % RING.length]]));
   const mine = (a: Row) => (who === "" ? true : who === "none" ? !a.staff_id : a.staff_id === who);
   const on = (d: string) => all.filter((a) => dayOf(a) === d && mine(a));
+  const offs = (d: string) => (data?.off ?? []).filter((o) => offSpan(o, d) && (!o.staff_id || who === "" || o.staff_id === who));
   const picked = pick ? all.find((a) => a.id === pick) ?? null : null;
   const newAt = (c: Col, time: string) => openAppt({ date: c.date, time, staffId: c.staffId });
 
@@ -235,18 +265,18 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
     const list = on(date);
     const isToday = date === today;
     const cols: Col[] = staff.filter((s) => who === "" || who === s.id).map((s) => ({
-      key: s.id, date, staffId: s.id, label: `${s.name}, ${long(date)}`, today: isToday, list: list.filter((a) => a.staff_id === s.id),
+      key: s.id, date, staffId: s.id, label: `${s.name}, ${long(date)}`, today: isToday, list: list.filter((a) => a.staff_id === s.id), off: offs(date).filter((o) => !o.staff_id || o.staff_id === s.id),
       head: <><span className="g-avatar" style={{ "--h": ring.get(s.id) } as CSSProperties}>{initials(s.name)}</span><span className="g-name">{s.name}</span></>,
     }));
     const rest = list.filter((a) => !a.staff_id || !ring.has(a.staff_id));
     if ((who === "" || who === "none") && (rest.length > 0 || cols.length === 0)) {
-      cols.push({ key: "none", date, label: `sin asignar, ${long(date)}`, today: isToday, list: rest,
+      cols.push({ key: "none", date, label: `sin asignar, ${long(date)}`, today: isToday, list: rest, off: offs(date).filter((o) => !o.staff_id),
         head: <><span className="g-avatar g-avatar-none">?</span><span className="g-name">Sin asignar</span></> });
     }
     return cols;
   };
   const weekCols = (): Col[] => Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => ({
-    key: d, date: d, label: long(d), today: d === today, list: on(d), onHead: () => set({ d, v: "dia" }),
+    key: d, date: d, label: long(d), today: d === today, list: on(d), off: offs(d), onHead: () => set({ d, v: "dia" }),
     head: <><strong className="g-daynum">{Number(d.slice(8))}</strong><span className="g-dow">{DOW[dow(d)]}</span></>,
   }));
 
@@ -256,6 +286,15 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
     try {
       await callFn("admin-api", { action: "set_status", id: a.id, status: "cancelled" });
       setPick(null);
+      bump();
+    } catch (e) { oops(e); } finally { setBusy(false); }
+  };
+
+  const dropOff = async (o: Row) => {
+    setBusy(true);
+    try {
+      await callFn("admin-api", { action: "time_off_delete", id: o.id });
+      setOffPick(null);
       bump();
     } catch (e) { oops(e); } finally { setBusy(false); }
   };
@@ -301,8 +340,8 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
 
       <div key={`${view}|${date}`} className="g-page" data-dir={dir || undefined}>
       <LoadState data={data} error={error} reload={reload}>
-        {view === "dia" && <Grid swipe={swipe} ppm={1.6} corner={<span className="g-datechip" data-today={date === today || undefined}><strong>{Number(date.slice(8))}</strong>{DOW[dow(date)]}</span>} gifts={gifts} onPick={(a) => setPick(a.id)} onSlot={newAt} cols={dayCols()} />}
-        {view === "semana" && <Grid swipe={swipe} ppm={1.1} gifts={gifts} onPick={(a) => setPick(a.id)} onSlot={newAt} cols={weekCols()} />}
+        {view === "dia" && <Grid swipe={swipe} ppm={1.6} corner={<span className="g-datechip" data-today={date === today || undefined}><strong>{Number(date.slice(8))}</strong>{DOW[dow(date)]}</span>} gifts={gifts} onPick={(a) => setPick(a.id)} onOff={setOffPick} onSlot={newAt} cols={dayCols()} />}
+        {view === "semana" && <Grid swipe={swipe} ppm={1.1} gifts={gifts} onPick={(a) => setPick(a.id)} onOff={setOffPick} onSlot={newAt} cols={weekCols()} />}
         {view === "mes" && (
           <div className="g-month-grid" {...swipe}>
             {["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"].map((d) => <div key={d} className="g-mdow">{d}</div>)}
@@ -312,6 +351,7 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
                 <button key={d} className="g-mcell" data-out={d.slice(0, 7) !== date.slice(0, 7) || undefined} data-today={d === today || undefined}
                   onClick={() => set({ d, v: "dia" })} aria-label={`${long(d)}: ${list.length === 1 ? "1 cita" : `${list.length} citas`}`}>
                   <span className="g-mnum">{Number(d.slice(8))}</span>
+                  {offs(d).slice(0, 2).map((o) => <span key={o.id} className="g-mbar g-moff">{o.staff?.name ? `${o.staff.name}: ` : ""}{offLabel(o)}</span>)}
                   {list.slice(0, 4).map((a) => {
                     const c = svcColor(a.service_id);
                     return <span key={a.id} className="g-mbar" style={{ background: c, color: inkOn(c) }}>{a.clients?.first_name ?? "Cita"}</span>;
@@ -335,6 +375,8 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
           <div className="g-pop g-pop-add" role="menu">
             <button role="menuitem" className="g-pop-row" onClick={() => { setPop(null); openAppt({ date: view === "dia" ? date : today }); }}>Cita</button>
             <button role="menuitem" className="g-pop-row" onClick={() => { setPop(null); openAppt({ walkIn: true }); }}>Llegó sin cita</button>
+            <button role="menuitem" className="g-pop-row" onClick={() => { setPop(null); setBlock("time_off"); }}>Tiempo libre</button>
+            <button role="menuitem" className="g-pop-row" onClick={() => { setPop(null); setBlock("personal"); }}>Evento personal</button>
           </div>
         )}
         <button className="g-plus" aria-label="Añadir" aria-expanded={pop === "add"} onClick={() => setPop(pop === "add" ? null : "add")}><Plus size={30} /></button>
@@ -348,13 +390,13 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
               <div className="club-card space-y-3">
                 <p className="font-serif text-xl leading-tight" style={{ color: "var(--ink)" }}>Solicitud · {fullName(picked.clients)}</p>
                 <p className="text-sm" style={{ color: "var(--ink-mid)" }}>
-                  {picked.services?.name_es ?? "Sin servicio"} · pidió {picked.preferred_date ? long(picked.preferred_date) : "—"}{picked.preferred_window ? `, ${WINDOWS[picked.preferred_window]?.es?.toLowerCase() ?? ""}` : ""}
+                  {picked.services?.name_es ?? "Sin servicio"} · pidió {askedFor(picked)}
                 </p>
-                <p><a href={`tel:${picked.clients?.phone}`} style={{ color: "var(--pink-dark)" }}>Llamar: {picked.clients?.phone}</a></p>
-                <div className="team-actions">
+                {picked.clients?.phone && <p><a href={`tel:${picked.clients.phone}`} style={{ color: "var(--pink-dark)" }}>Llamar: {picked.clients.phone}</a></p>}
+                {picked.hold_until ? <p className="text-sm" style={{ color: "var(--ink-mid)" }}>Está pagando el depósito ahora. Si no paga, el espacio se libera solo en unos minutos.</p> : <div className="team-actions">
                   <button className="club-btn club-btn-sm" disabled={busy} onClick={() => { setPick(null); openAppt({ appt: picked }); }}>Confirmar</button>
                   <button className="club-btn club-btn-sm club-btn-ghost" disabled={busy} onClick={() => reject(picked)}>Rechazar</button>
-                </div>
+                </div>}
               </div>
             ) : (
               <>
@@ -367,8 +409,33 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
                 )}
               </>
             )}
+            {picked.client_id && (
+              <div className="club-card space-y-3">
+                <p className="g-sec" style={{ marginTop: 0 }}>Fórmulas</p>
+                <Formulas clientId={picked.client_id} limit={3} />
+                <button className="club-btn club-btn-sm club-btn-ghost w-full" onClick={() => set({ tab: "clientas", cid: picked.client_id })}>Ver su perfil</button>
+              </div>
+            )}
             <button className="club-btn club-btn-ghost w-full" onClick={() => setPick(null)}>Cerrar</button>
           </div>
+        </div>
+      )}
+
+      {offPick && (
+        <div className="team-sheet" role="dialog" aria-modal="true" aria-label={offLabel(offPick)} onClick={(e) => { if (e.target === e.currentTarget) setOffPick(null); }}>
+          <div className="team-sheet-box space-y-3">
+            <div className="club-card space-y-3">
+              <p className="font-serif text-xl" style={{ color: "var(--ink)" }}>{offLabel(offPick)}</p>
+              <p className="text-sm" style={{ color: "var(--ink-mid)" }}>{offPick.staff?.name ?? "Todo el salón"} · {fmtDateTime(offPick.start_at)} a {fmtDateTime(offPick.end_at)}</p>
+              <button className="club-btn club-btn-ghost w-full" disabled={busy} onClick={() => dropOff(offPick)}>Quitar y abrir ese tiempo</button>
+            </div>
+            <button className="club-btn club-btn-ghost w-full" onClick={() => setOffPick(null)}>Cerrar</button>
+          </div>
+        </div>
+      )}
+      {block && (
+        <div className="team-sheet" role="dialog" aria-modal="true" aria-label="Bloquear tiempo">
+          <div className="team-sheet-box"><TiempoLibre kind={block} date={view === "dia" ? date : today} staff={staff} onDone={() => { setBlock(null); bump(); }} onCancel={() => setBlock(null)} /></div>
         </div>
       )}
     </div>

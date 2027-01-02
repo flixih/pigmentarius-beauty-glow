@@ -1,5 +1,6 @@
 import { FormEvent, useContext, useState } from "react";
 import { callFn, cleanSearch, CONV, db, fmtDateTime, fmtDay, fmtValue, fullName, q, REWARD_TYPES, Row, STATUS } from "@/lib/club";
+import Formulas from "./Formulas";
 import { ConvBadge, Empty, Field, H, LoadState, TeamMode, oops, ok, useAutoRefresh, useLoad } from "./ui";
 
 const isActive = (r: Row) => !r.redeemed_at && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now());
@@ -11,8 +12,8 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
   const team = useContext(TeamMode);
   const { data, error, reload } = useLoad(async () => {
     const [client, appts, rewards, sms, ctx] = await Promise.all([
-      q<Row>(db.from("clients").select("*").eq("id", id).single()),
-      q(db.from("appointments").select("*, services(name_es), staff(name)").eq("client_id", id).order("start_at", { ascending: false, nullsFirst: true }).limit(30)),
+      q<Row>(db.from(team ? "team_clients" : "clients").select("*").eq("id", id).single()),
+      q(db.from("appointments").select(team ? "*, services(name_es), staff(name)" : "*, services(name_es), staff(name), price:appointment_prices(price)").eq("client_id", id).order("start_at", { ascending: false, nullsFirst: true }).limit(30)),
       q(db.from("rewards").select("*").eq("client_id", id).order("created_at", { ascending: false })),
       // Texts are for owners only; the team dashboard never asks for them.
       team ? Promise.resolve([] as Row[]) : q(db.from("sms_messages").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(40)),
@@ -38,10 +39,9 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
   };
   const save = () => run(async () => {
     const client: Row = {
-      first_name: c.first_name, last_name: c.last_name ?? "", language: c.language, notes: c.notes ?? "",
-      wants_conversation: c.wants_conversation, birthday_month: c.birthday_month ? Number(c.birthday_month) : null,
+      first_name: c.first_name, last_name: c.last_name ?? "", language: c.language, wants_conversation: c.wants_conversation,
     };
-    if (!team) client.email = c.email ?? "";
+    if (!team) Object.assign(client, { email: c.email ?? "", notes: c.notes ?? "", birthday_month: c.birthday_month ? Number(c.birthday_month) : null });
     await callFn("admin-api", { action: "update_client", client_id: id, client });
     setEdit(null);
   }, "Guardado");
@@ -64,7 +64,7 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
         <span className="club-chip">⭐ {data.client.stamps} de {data.goal}</span>
         <span className="club-chip">{data.client.visit_count} visitas</span>
         <span className={`club-chip ${optedIn ? "club-chip-ok" : "club-chip-bad"}`}>{optedIn ? "Recibe textos" : "Sin textos"}</span>
-        <a className="club-chip" href={`tel:${data.client.phone}`}>{data.client.phone}</a>
+        {data.client.phone && <a className="club-chip" href={`tel:${data.client.phone}`}>{data.client.phone}</a>}
         {data.client.referral_code && <span className="club-chip" title="Su código para invitar amigas">Invita con {data.client.referral_code}</span>}
         {data.client.wants_openings && <span className="club-chip">Quiere avisos de espacios</span>}
       </div>
@@ -93,13 +93,16 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
             <option value="es">Español</option><option value="en">English</option>
           </select></Field>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {!team && <Field label="Email"><input className="club-input" type="email" value={c.email ?? ""} onChange={(e) => set("email", e.target.value)} /></Field>}
+        {!team && <div className="grid grid-cols-2 gap-2">
+          <Field label="Email"><input className="club-input" type="email" value={c.email ?? ""} onChange={(e) => set("email", e.target.value)} /></Field>
           <Field label="Mes de cumpleaños"><input className="club-input" type="number" inputMode="numeric" min={1} max={12} value={c.birthday_month ?? ""} onChange={(e) => set("birthday_month", e.target.value)} /></Field>
-        </div>
-        <Field label="Notas"><textarea className="club-input" value={c.notes ?? ""} onChange={(e) => set("notes", e.target.value)} /></Field>
+        </div>}
+        {!team && <Field label="Notas (solo las ves tú)"><textarea className="club-input" value={c.notes ?? ""} onChange={(e) => set("notes", e.target.value)} /></Field>}
         {edit && <button className="club-btn club-btn-sm" onClick={save}>Guardar cambios</button>}
       </div>
+
+      <H>Fórmulas</H>
+      <Formulas clientId={id} />
 
       <H right={!team && <button className="club-btn club-btn-sm club-btn-ghost" onClick={() => setGift({ description: "", value: 10, value_type: "percent", valid_days: 30, notify: true })}>+ Regalo</button>}>{team ? "Premios" : "Recompensas"}</H>
       {gift && (
@@ -136,7 +139,7 @@ function Profile({ id, onBack }: { id: string; onBack: () => void }) {
         <div className="space-y-2">
           {data.appts.map((a: Row) => (
             <div key={a.id} className="club-card text-sm" style={{ color: "var(--ink-mid)" }}>
-              {a.start_at ? fmtDateTime(a.start_at) : `Pidió ${a.preferred_date ?? ""}`} · {a.services?.name_es ?? "—"} · {a.staff?.name ?? "—"} · {STATUS[a.status]}
+              {a.start_at ? fmtDateTime(a.start_at) : `Pidió ${a.preferred_date ?? ""}`} · {a.services?.name_es ?? "—"} · {a.staff?.name ?? "—"} · {STATUS[a.status]}{a.price?.price ? ` · $${Number(a.price.price)}` : ""}
             </div>
           ))}
         </div>
@@ -175,7 +178,7 @@ export default function Clientes({ initialSearch = "", initialId = "" }: { initi
     const s = cleanSearch(search);
     let qq = away
       ? db.from("clients").select("*").lt("last_visit_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("last_visit_at", { ascending: false }).limit(300)
-      : db.from("clients").select("*").order("created_at", { ascending: false }).limit(50);
+      : db.from(team ? "team_clients" : "clients").select("*").order("last_visit_at", { ascending: false, nullsFirst: false }).limit(50);
     if (s) qq = qq.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`);
     return q(qq);
   }, [search, away]);
@@ -218,7 +221,7 @@ export default function Clientes({ initialSearch = "", initialId = "" }: { initi
         </form>
       )}
       <form className="flex gap-2 mb-4" onSubmit={(e) => { e.preventDefault(); setSearch(term); }}>
-        <input className="club-input" placeholder="Nombre o teléfono" value={term} onChange={(e) => setTerm(e.target.value)} />
+        <input className="club-input" aria-label="Buscar clienta" placeholder={team ? "Nombre" : "Nombre o teléfono"} value={term} onChange={(e) => setTerm(e.target.value)} />
         <button className="club-btn club-btn-ghost">Buscar</button>
       </form>
       {!team && (
@@ -233,7 +236,7 @@ export default function Clientes({ initialSearch = "", initialId = "" }: { initi
           <div className="space-y-2">
             {data?.map((c: Row) => (
               <button key={c.id} className="club-option flex items-center justify-between gap-3" onClick={() => setSel(c.id)}>
-                <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone} · {c.visit_count} visitas · ⭐ {c.stamps}{away && c.last_visit_at ? ` · última: ${fmtDay(c.last_visit_at)}` : ""}</span></span>
+                <span><span style={{ color: "var(--ink)" }}>{fullName(c)}</span><br /><span className="text-sm" style={{ color: "var(--ink-light)" }}>{c.phone ? `${c.phone} · ` : ""}{c.visit_count} visitas · ⭐ {c.stamps}{away && c.last_visit_at ? ` · última: ${fmtDay(c.last_visit_at)}` : ""}</span></span>
                 <ConvBadge v={c.wants_conversation} />
               </button>
             ))}
