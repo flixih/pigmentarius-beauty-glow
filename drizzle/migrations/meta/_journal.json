@@ -57,6 +57,13 @@
       "when": 1798911397634,
       "tag": "0007_booking_payments_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798914925707,
+      "tag": "0008_promos",
+      "breakpoints": true
     }
   ]
 }

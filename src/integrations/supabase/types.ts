@@ -253,6 +253,7 @@ export type Database = {
           notes: string | null
           preferred_date: string | null
           preferred_window: string | null
+          promo_id: string | null
           reminder_sent_at: string | null
           review_request_sent_at: string | null
           service_id: string | null
@@ -275,6 +276,7 @@ export type Database = {
           notes?: string | null
           preferred_date?: string | null
           preferred_window?: string | null
+          promo_id?: string | null
           reminder_sent_at?: string | null
           review_request_sent_at?: string | null
           service_id?: string | null
@@ -296,6 +298,7 @@ export type Database = {
           notes?: string | null
           preferred_date?: string | null
           preferred_window?: string | null
+          promo_id?: string | null
           reminder_sent_at?: string | null
           review_request_sent_at?: string | null
           service_id?: string | null
@@ -317,6 +320,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "team_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_promo_id_fkey"
+            columns: ["promo_id"]
+            isOneToOne: false
+            referencedRelation: "promos"
             referencedColumns: ["id"]
           },
           {
@@ -692,6 +702,52 @@ export type Database = {
           id?: string
           submitted_at?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      promos: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          days: number[]
+          ends_on: string | null
+          id: string
+          once_per_client: boolean
+          service_ids: string[]
+          starts_on: string | null
+          title: string
+          value: number
+          value_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          days?: number[]
+          ends_on?: string | null
+          id?: string
+          once_per_client?: boolean
+          service_ids?: string[]
+          starts_on?: string | null
+          title: string
+          value: number
+          value_type?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          days?: number[]
+          ends_on?: string | null
+          id?: string
+          once_per_client?: boolean
+          service_ids?: string[]
+          starts_on?: string | null
+          title?: string
+          value?: number
+          value_type?: string
         }
         Relationships: []
       }
