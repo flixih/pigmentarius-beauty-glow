@@ -5,6 +5,7 @@ import { db, json, requireTeam, getSettings, sendSms, flushQueue, createReward, 
 import { syncWallet as syncGoogle } from '../_shared/wallet.ts'
 import { syncApple } from '../_shared/apple.ts'
 import { getCard } from '../_shared/card.ts'
+import { findPromo, PROMO_ES, promoProblem, promoUsed } from '../_shared/promo.ts'
 import { cardGet, cardImage, cardSave } from './card.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -117,6 +118,7 @@ async function recipients(d: Row, p: Row) {
   let q = d.from('clients').select('id, first_name, phone, language, last_visit_at').eq('sms_opt_in', true).is('sms_opted_out_at', null).limit(3000)
   const nv = Number(p.not_visited_days)
   if (nv > 0) q = q.or(`last_visit_at.is.null,last_visit_at.lt."${days(-nv)}"`)
+  if (p.visits === 'once') q = q.eq('visit_count', 1)
   let list: Row[] = (await q).data ?? []
   if (p.category) {
     const { data } = await d.from('appointments').select('client_id, services!inner(category)').eq('status', 'completed').eq('services.category', p.category)
@@ -203,7 +205,19 @@ Deno.serve(async (req) => {
         if (!clientId) throw new Error('Falta la clienta')
         if (!b.start_at || isNaN(Date.parse(b.start_at))) throw new Error('Falta la fecha y hora')
         const prev = b.id ? (await d.from('appointments').select('*').eq('id', b.id).single()).data : null
+        // A promo already on the appointment stays as it was given; a new one has to fit the service, the day and the client.
+        let promoId: string | null = prev?.promo_id ?? null
+        if (typeof b.promo_code === 'string') {
+          const promo = b.promo_code ? await findPromo(d, b.promo_code) : null
+          if (b.promo_code && promo?.id !== promoId) {
+            const date = new Date(Date.parse(b.start_at) - 4 * 3600e3).toISOString().slice(0, 10)
+            const problem = promoProblem(promo, { service_id: b.service_id, date }) || (await promoUsed(d, promo!, clientId, b.id) ? 'used' : '')
+            if (problem) throw new Error(PROMO_ES[problem])
+          }
+          promoId = promo?.id ?? null
+        }
         const row = {
+          promo_id: promoId,
           client_id: clientId, service_id: b.service_id || null, staff_id: b.staff_id || null,
           start_at: b.start_at, end_at: b.end_at || null, notes: b.notes || null,
           status: b.status === 'completed' ? (prev?.status ?? 'confirmed') : b.status, hold_until: null,

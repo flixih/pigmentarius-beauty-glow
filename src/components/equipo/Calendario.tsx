@@ -2,7 +2,7 @@
 // ☰ menu, month at the top, stylists across, hours down, coloured blocks, "Hoy" and a round "+" at the bottom.
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bell, Check, CircleDollarSign, ChevronDown, ChevronLeft, ChevronRight, Gift, Menu, Plus, Search, SlidersHorizontal, StickyNote, UserX, X } from "lucide-react";
+import { Bell, Check, CircleDollarSign, Tag, ChevronDown, ChevronLeft, ChevronRight, Gift, Menu, Plus, Search, SlidersHorizontal, StickyNote, UserX, X } from "lucide-react";
 import { addDays, askedFor, callFn, dayRange, db, fmtDateTime, fmtTime, fullName, prDate, q, Row, TEAM_APPT_SEL as SEL, todayPR, toLocalInput, WINDOWS } from "@/lib/club";
 import { inkOn, svcColor } from "@/lib/look";
 import { ApptCard } from "@/components/admin/AppointmentForm";
@@ -106,6 +106,7 @@ function Block({ a, style, gift, onPick }: { a: Row; style: CSSProperties; gift:
       aria-label={`${fmtTime(a.start_at)}, ${name}, ${a.services?.name_es ?? "sin servicio"}${off ? (a.status === "cancelled" ? ", cancelada" : ", no vino") : ""}`}>
       <span className="g-ev-icons" aria-hidden="true">
         {a.status === "requested" && <span className="g-new">{a.hold_until ? "PAGANDO" : "NUEVA"}</span>}
+        {a.promo && <Tag size={14} />}
         {a.payments?.length > 0 && <CircleDollarSign size={14} />}
         {a.status === "cancelled" && <X size={14} />}
         {a.status === "no_show" && <UserX size={14} />}
@@ -401,7 +402,7 @@ export default function Calendario({ onMenu, onBell, onSearch, bell }: { onMenu:
             ) : (
               <>
                 <ApptCard a={picked} showDay onChange={bump} onEdit={(x) => { setPick(null); openAppt({ appt: x }); }} />
-                {gifts.has(picked.client_id) && <p className="club-card text-sm" style={{ color: "var(--ink)" }}><Gift size={16} className="inline mr-1" aria-hidden="true" />Tiene un premio del Club sin usar. Búscalo en su perfil para aplicarlo hoy.</p>}
+                {gifts.has(picked.client_id) && <p className="club-card text-sm" style={{ color: "var(--ink)" }}><Gift size={16} className="inline mr-1" aria-hidden="true" />Tiene un premio del Club sin usar. {picked.promo ? "Ya usa un código en esta cita: es un descuento por visita." : "Búscalo en su perfil para aplicarlo hoy."}</p>}
                 {OFF.includes(picked.status) && (
                   <button className="club-btn club-btn-ghost w-full" onClick={() => { setPick(null); openAppt({ date: prDate(picked.start_at), time: hhmm(mins(picked.start_at)), staffId: picked.staff_id ?? undefined }); }}>
                     Crear otra cita en este espacio

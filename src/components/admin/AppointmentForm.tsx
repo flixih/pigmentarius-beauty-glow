@@ -1,5 +1,5 @@
 import { FormEvent, useContext, useState } from "react";
-import { apptsOverlap, askedFor, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fromLocalInput, fullName, prDate, q, Row, STATUS, todayPR, toLocalInput } from "@/lib/club";
+import { apptsOverlap, askedFor, callFn, cleanSearch, CONV, dayRange, db, fmtDay, fmtTime, fmtValue, fromLocalInput, fullName, prDate, q, Row, STATUS, todayPR, toLocalInput } from "@/lib/club";
 import { ChevronRight, UserRound, X } from "lucide-react";
 import { inkOn, svcColor, svcMinutes } from "@/lib/look";
 import { dayWarnings } from "@/lib/limits";
@@ -41,6 +41,7 @@ export const ApptCard = ({ a, onChange, onEdit, showDay, clash }: { a: Row; onCh
         <ConvBadge v={a.clients?.wants_conversation} />
         <StatusChip s={a.status} />
         {a.payments?.[0] && <span className="club-chip club-chip-ok">Depósito pagado{a.payments[0].amount ? ` · $${Number(a.payments[0].amount)}` : ""} · {a.payments[0].provider === "stripe" ? "tarjeta" : "ATH Móvil"}</span>}
+        {a.promo && <span className="club-chip club-chip-ok">Código {a.promo.code} · {fmtValue(a.promo.value, a.promo.value_type)} menos</span>}
         {clash && <span className="club-chip club-chip-bad">Se cruza con otra cita</span>}
         {a.status === "confirmed" && (
           <span className={`club-chip ${a.confirmed_by_client ? "club-chip-ok" : urgent ? "club-chip-bad" : ""}`}>
@@ -66,6 +67,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
   const { data: opts } = useLoad(async () => ({
     services: await q(db.from("services").select("*").eq("active", true).order("sort_order")),
     staff: await q(db.from("staff").select("*").eq("active", true).order("name")),
+    promos: await q(db.from("promos").select("*").eq("active", true).or(`ends_on.is.null,ends_on.gte.${todayPR()}`).order("code")),
   }));
   const [client, setClient] = useState<Row | null>(appt?.clients ?? null);
   const [search, setSearch] = useState("");
@@ -73,7 +75,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
   const [nc, setNc] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState<Row>({
-    service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? staffId ?? "", notes: appt?.notes ?? "",
+    service_id: appt?.service_id ?? "", staff_id: appt?.staff_id ?? staffId ?? "", notes: appt?.notes ?? "", promo_code: appt?.promo?.code ?? "",
     start: walkIn ? toLocalInput(new Date().toISOString()) : appt?.start_at ? toLocalInput(appt.start_at) : appt?.preferred_date ? `${appt.preferred_date}T${HOUR[appt.preferred_window] ?? "09:00"}` : `${date ?? todayPR()}T${time ?? "09:00"}`,
     duration: appt?.start_at && appt?.end_at ? Math.round((new Date(appt.end_at).getTime() - new Date(appt.start_at).getTime()) / 60000) : svcMinutes(appt?.service_id) ?? 60,
     status: walkIn ? "arrived" : appt && appt.status !== "requested" ? appt.status : "confirmed",
@@ -132,7 +134,7 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
       }
       await callFn("admin-api", {
         action: "save_appointment", id: appt?.id, client_id: client?.id, new_client: client ? null : nc,
-        service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at, status: f.status, notes: f.notes,
+        service_id: f.service_id || null, staff_id: f.staff_id || null, start_at, end_at, status: f.status, notes: f.notes, promo_code: f.promo_code,
       });
       ok(walkIn ? "Visita guardada" : f.status === "confirmed" ? "Cita guardada. Se envía la confirmación por texto." : "Cita guardada");
       onDone();
@@ -227,6 +229,13 @@ export default function AppointmentForm({ appt, date, time, staffId, walkIn, onD
         <p role="status" className="club-card club-card-alert text-sm" style={{ color: "var(--ink)" }}>
           Ojo: esta estilista ya tiene a {clashes.map((o) => `${fullName(o.clients)} a las ${fmtTime(o.start_at)}`).join(", ")}. Puedes guardarla igual.
         </p>
+      )}
+      {((opts?.promos.length ?? 0) > 0 || f.promo_code) && (
+        <Field label="Código de promoción"><select className="club-input" value={f.promo_code} onChange={(e) => set("promo_code", e.target.value)}>
+          <option value="">Ninguno</option>
+          {f.promo_code && !opts?.promos.some((p: Row) => p.code === f.promo_code) && <option value={f.promo_code}>{f.promo_code}</option>}
+          {opts?.promos.map((p: Row) => <option key={p.id} value={p.code}>{p.code} · {fmtValue(p.value, p.value_type)} menos · {p.title}</option>)}
+        </select></Field>
       )}
       <p className="g-sec">Notas</p>
       <textarea className="club-input" aria-label="Notas" value={f.notes} onChange={(e) => set("notes", e.target.value)} />

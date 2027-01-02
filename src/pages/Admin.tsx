@@ -10,6 +10,7 @@ import Hoy from "@/components/admin/Hoy";
 import Citas from "@/components/admin/Citas";
 import Clientes from "@/components/admin/Clientes";
 import Recompensas from "@/components/admin/Recompensas";
+import Promos from "@/components/admin/Promos";
 import Mensajes from "@/components/admin/Mensajes";
 import Resultados from "@/components/admin/Resultados";
 import Ajustes from "@/components/admin/Ajustes";
@@ -17,7 +18,7 @@ import Tarjeta from "@/components/admin/Tarjeta";
 
 const TABS = [
   ["hoy", "Hoy", Hoy], ["citas", "Citas", Citas], ["clientes", "Clientes", Clientes], ["recompensas", "Recompensas", Recompensas],
-  ["mensajes", "Mensajes", Mensajes], ["resultados", "Resultados", Resultados], ["tarjeta", "Tarjeta Wallet", Tarjeta], ["ajustes", "Ajustes", Ajustes],
+  ["promos", "Promociones", Promos], ["mensajes", "Mensajes", Mensajes], ["resultados", "Resultados", Resultados], ["tarjeta", "Tarjeta Wallet", Tarjeta], ["ajustes", "Ajustes", Ajustes],
 ] as const;
 
 export default function Admin() {

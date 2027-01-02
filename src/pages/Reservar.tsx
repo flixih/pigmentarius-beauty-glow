@@ -4,8 +4,9 @@ import { CalendarCheck, CreditCard, MapPin, Phone, Smartphone, Star } from "luci
 import { useLanguage } from "@/contexts/LanguageContext";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ClubShell, PrefPicker, Consent, FieldError, useShowResult } from "@/components/club/ClubShell";
-import { callFn, CATEGORIES, todayPR, Row, phoneOk, errorField } from "@/lib/club";
+import { callFn, CATEGORIES, fmtValue, todayPR, Row, phoneOk, errorField } from "@/lib/club";
 import { getAttribution } from "@/lib/attribution";
+import { promoDays } from "@/lib/promo";
 import { FACTS, isOpenDate } from "@/lib/home-content";
 
 /** The next open days from today on, as YYYY-MM-DD, so most people pick a day with one tap. */
@@ -33,6 +34,18 @@ const localOf = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3600e3).
 const callSalon = (es: boolean) => (es
   ? <>Llama al salón al <a href={FACTS.tel} className="underline tnum" style={{ color: "var(--pink)" }}>{FACTS.phone}</a> para confirmar que tu servicio quedó puesto.</>
   : <>Please call the salon at <a href={FACTS.tel} className="underline tnum" style={{ color: "var(--pink)" }}>{FACTS.phone}</a> to confirm your service is on the calendar.</>);
+
+/** What to tell her about the code she typed, in her words. */
+const promoMsg = (r: Row, es: boolean): string => {
+  const p = r.promo;
+  if (!r.problem) return es ? `Código ${p.code}: ${fmtValue(p.value, p.value_type)} menos. Se aplica al pagar en el salón.` : `Code ${p.code}: ${fmtValue(p.value, p.value_type)} off. Applied when you pay at the salon.`;
+  if (r.problem === "day") return es ? `Ese código sirve solo los ${promoDays(p.days)}. Escoge uno de esos días.` : `That code only works on ${promoDays(p.days, false)}. Pick one of those days.`;
+  if (r.problem === "service") return es ? "Ese código no aplica a este servicio." : "That code doesn't apply to this service.";
+  if (r.problem === "expired") return es ? "Ese código ya venció para ese día." : "That code has expired for that day.";
+  if (r.problem === "not_started") return es ? "Ese código todavía no ha empezado ese día." : "That code hasn't started by that day.";
+  if (r.problem === "used") return es ? "Ya usaste ese código en otra cita." : "You already used that code for another visit.";
+  return es ? "No encontramos ese código. Revisa cómo está escrito." : "We couldn't find that code. Check the spelling.";
+};
 
 /** The last screen: the time is hers (deposit paid) or waits for the salon to approve it. */
 const Booked = ({ paid, service, start, es }: { paid: boolean; service: string; start: string; es: boolean }) => {
@@ -165,6 +178,9 @@ const Reservar = () => {
   const [slotTry, setSlotTry] = useState(0);
   const [otherDay, setOtherDay] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [promo, setPromo] = useState(() => (new URLSearchParams(window.location.search).get("codigo") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16));
+  const [promoOpen, setPromoOpen] = useState(!!promo);
+  const [promoRes, setPromoRes] = useState<Row | null>(null);
   const sending = useRef(false);
   const [done, setDone] = useState<{ service: string; start: string } | null>(null);
   const [err, setErr] = useState("");
@@ -204,6 +220,17 @@ const Reservar = () => {
     return () => { live = false; };
   }, [f.service_id, f.date, slotTry]);
 
+  // Checks the code again whenever the service or the day changes, since a promo can be for one day or one service.
+  useEffect(() => {
+    setPromoRes(null);
+    if (promo.length < 3) return;
+    let live = true;
+    const t = window.setTimeout(() => {
+      callFn("club-public", { action: "promo", code: promo, service_id: f.service_id, date: f.date }).then((r) => { if (live) setPromoRes(r); }).catch(() => { /* the booking checks it again */ });
+    }, 400);
+    return () => { live = false; window.clearTimeout(t); };
+  }, [promo, f.service_id, f.date]);
+
   const phoneMsg = es ? "Escribe tu número de 10 dígitos, por ejemplo (787) 555-1234." : "Enter your 10-digit number, for example (787) 555-1234.";
   const svc = services.find((s) => s.id === f.service_id);
   const deposit = svc && (payCfg.card || payCfg.ath) ? Number(svc.deposit_amount) || 0 : 0;
@@ -226,7 +253,7 @@ const Reservar = () => {
       const ref = new URLSearchParams(window.location.search).get("ref") || attribution?.ref || "";
       const r = await callFn("club-public", {
         action: "book_slot", ref, attribution, name: f.name, phone: f.phone, language: lang, wants_conversation: f.pref,
-        service_id: f.service_id, date: f.date, time, consent: f.consent, website: f.website,
+        service_id: f.service_id, date: f.date, time, promo, consent: f.consent, website: f.website,
       });
       // The key in the address lets her come back to pay, or see the result, after leaving for the payment page.
       if (r.must_pay) { setSp({ pago: r.key }); window.scrollTo(0, 0); }
@@ -238,7 +265,8 @@ const Reservar = () => {
         setSlotTry((n) => n + 1);
         setFieldErr({ date: es ? "Esa hora se acaba de ocupar. Escoge otra." : "That time was just taken. Please pick another." });
         dayRef.current?.scrollIntoView({ block: "center" });
-      } else if (m === "too_many") setErr(es ? "Ya tienes varias solicitudes pendientes. Llámanos para ayudarte." : "You already have several pending requests. Please call us.");
+      } else if (m.startsWith("promo_")) setPromoRes((p) => ({ problem: m.slice(6), promo: p?.promo ?? { days: [] } }));
+      else if (m === "too_many") setErr(es ? "Ya tienes varias solicitudes pendientes. Llámanos para ayudarte." : "You already have several pending requests. Please call us.");
       else if (field === "phone") { setFieldErr({ phone: phoneMsg }); phoneRef.current?.focus(); }
       else if (field === "name") setErr(es ? "Escribe tu nombre y apellido." : "Please enter your full name.");
       else setErr(es ? "No pudimos guardar tu cita. Intenta de nuevo o llámanos." : "We couldn't save your appointment. Try again or call us.");
@@ -325,6 +353,15 @@ const Reservar = () => {
               aria-invalid={!!fieldErr.phone} aria-describedby={fieldErr.phone ? "err-phone" : undefined} value={f.phone} onChange={(e) => set("phone", e.target.value)} />
             {fieldErr.phone && <FieldError id="err-phone">{fieldErr.phone}</FieldError>}
           </label>
+          <div aria-live="polite">
+            {!promoOpen ? <button type="button" className="text-sm underline" style={{ color: "var(--ink-mid)", minHeight: 44 }} onClick={() => setPromoOpen(true)}>{es ? "¿Tienes un código de descuento?" : "Have a discount code?"}</button> : (
+              <>
+                <label className="block"><span className="club-label">{es ? "Código de descuento" : "Discount code"}</span>
+                  <input className="club-input" autoCapitalize="characters" autoCorrect="off" autoComplete="off" maxLength={16} placeholder={es ? "Opcional" : "Optional"} value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></label>
+                {promoRes && (promoRes.problem ? <FieldError>{promoMsg(promoRes, es)}</FieldError> : <p className="text-sm mt-2 font-semibold" style={{ color: "var(--ink)" }}>{promoMsg(promoRes, es)}</p>)}
+              </>
+            )}
+          </div>
           <PrefPicker value={f.pref} onChange={(v) => set("pref", v)} />
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={(e) => set("website", e.target.value)} style={{ position: "absolute", left: "-9999px" }} />
           <Consent optional checked={f.consent} onChange={(v) => set("consent", v)} />

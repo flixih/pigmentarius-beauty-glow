@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { callFn, CATEGORIES, db, fmtDateTime, fullName, q, Row, todayPR } from "@/lib/club";
+import { promoText } from "@/lib/promo";
 import { Empty, Field, H, oops, ok, useLoad } from "./ui";
 
 const TABS: [string, string][] = [["in", "Respuestas"], ["queued", "En cola"], ["log", "Registro"], ["campaign", "Campaña"], ["opening", "Espacio libre"]];
 
 function Campaign() {
-  const [f, setF] = useState<Row>({ date: "", message: "Hola {{name}}, este {{date}} tenemos espacios disponibles. Reserva: {{link}} -Pigmentarius", category: "", not_visited_days: "" });
+  const [f, setF] = useState<Row>({ date: "", message: "Hola {{name}}, este {{date}} tenemos espacios disponibles. Reserva: {{link}} -Pigmentarius", category: "", not_visited_days: "", visits: "" });
+  const { data: promos } = useLoad(async () => {
+    const [list, services] = await Promise.all([
+      q(db.from("promos").select("*").eq("active", true).or(`ends_on.is.null,ends_on.gte.${todayPR()}`).order("code")),
+      q(db.from("services").select("id, name_es")),
+    ]);
+    return list.map((p: Row) => ({ ...p, text: promoText(p, services.filter((s: Row) => p.service_ids.includes(s.id)).map((s: Row) => s.name_es)) }));
+  });
   const [preview, setPreview] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: string) => { setF({ ...f, [k]: v }); setPreview(null); };
@@ -22,6 +30,12 @@ function Campaign() {
   };
   return (
     <div className="club-card space-y-4">
+      {(promos?.length ?? 0) > 0 && (
+        <Field label="Usar una promoción"><select className="club-input" value="" onChange={(e) => { const p = promos?.find((x: Row) => x.id === e.target.value); if (p) set("message", p.text); }}>
+          <option value="">Escoge para escribir el mensaje…</option>
+          {promos?.map((p: Row) => <option key={p.id} value={p.id}>{p.code} · {p.title}</option>)}
+        </select></Field>
+      )}
       <Field label="Día de la oferta"><input className="club-input" type="date" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
       <Field label="Mensaje"><textarea className="club-input" maxLength={500} value={f.message} onChange={(e) => set("message", e.target.value)} /></Field>
       <p className="text-xs" style={{ color: "var(--ink-light)" }}>Puedes usar {"{{name}}"}, {"{{date}}"}, {"{{link}}"} y {"{{phone}}"}. Se añade “Responde STOP…” al final.</p>
@@ -33,6 +47,7 @@ function Campaign() {
         </select></Field>
         <Field label="Sin visitar en (días)"><input className="club-input" type="number" min={0} value={f.not_visited_days} onChange={(e) => set("not_visited_days", e.target.value)} /></Field>
       </div>
+      <Field label="¿Quiénes?"><select className="club-input" value={f.visits} onChange={(e) => set("visits", e.target.value)}><option value="">Todas las que aceptan textos</option><option value="once">Solo las que vinieron una vez</option></select></Field>
       <button className="club-btn club-btn-ghost w-full" disabled={busy} onClick={() => call("campaign_preview")}>Ver destinatarias</button>
       {preview && (
         <div className="space-y-3">

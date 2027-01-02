@@ -9,6 +9,7 @@ import { getCard, imageBytes, validImagePath } from '../_shared/card.ts'
 import { renderStampPng } from '../_shared/stamp-art.ts'
 import { dayStart, loadDay, openTimes } from '../_shared/booking.ts'
 import { payConfig } from '../_shared/pay.ts'
+import { findPromo, promoProblem, promoUsed } from '../_shared/promo.ts'
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>
@@ -41,6 +42,7 @@ const BookSlot = z.object({
   ...base, ...Slot.shape,
   consent: z.boolean().optional().default(false), // texts are optional: she can book without them
   time: z.number().int().min(0).max(1440),
+  promo: z.string().max(40).optional(),
 })
 const Intake = z.object({ answers: z.record(z.unknown()), submit: z.boolean().optional() })
 const StampArtQuery = z.object({
@@ -106,6 +108,14 @@ Deno.serve(async (req) => {
       return ok({ times: openTimes(q.data.date, svc, await getSettings(d), await loadDay(d, q.data.date)).times })
     }
 
+    // Does this promo code work for what she picked so far?
+    if (b.action === 'promo') {
+      const p = await findPromo(d, b.code)
+      const problem = promoProblem(p, { service_id: typeof b.service_id === 'string' ? b.service_id : null, date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.date ?? '')) ? b.date : null })
+      if (!p || problem === 'not_found') return ok({ problem: 'not_found' })
+      return ok({ problem, promo: { code: p.code, value: p.value, value_type: p.value_type, days: p.days, service_ids: p.service_ids, ends_on: p.ends_on } })
+    }
+
     if (b.action === 'book_slot') {
       const q = BookSlot.safeParse(b)
       if (!q.success) return bad(q.error.flatten().fieldErrors)
@@ -117,6 +127,12 @@ Deno.serve(async (req) => {
       if (!svc) return bad({ service_id: ['invalid'] })
       const before = openTimes(p.date, svc, s, await loadDay(d, p.date))
       if (!before.times.includes(p.time)) return bad('slot_taken', 409)
+
+      const promo = p.promo?.trim() ? await findPromo(d, p.promo) : null
+      if (p.promo?.trim()) {
+        const problem = promoProblem(promo, { service_id: svc.id, date: p.date })
+        if (problem) return bad(`promo_${problem}`)
+      }
 
       const now = new Date().toISOString()
       const attr = attribution(p.attribution)
@@ -146,6 +162,8 @@ Deno.serve(async (req) => {
         client = ins.data
       }
 
+      if (promo && await promoUsed(d, promo, client.id)) return bad('promo_used')
+
       const cfg = payConfig()
       const deposit = Number(svc.deposit_amount) || 0
       const mustPay = deposit > 0 && (cfg.card || cfg.ath)
@@ -155,7 +173,7 @@ Deno.serve(async (req) => {
         client_id: client.id, service_id: svc.id, staff_id: before.staffId, status: 'requested', created_by: 'client',
         start_at: new Date(start).toISOString(), end_at: new Date(start + (Number(svc.duration_min) || 60) * 60e3).toISOString(),
         preferred_date: p.date, preferred_window: p.time < 660 ? 'morning' : p.time < 840 ? 'midday' : 'afternoon',
-        source: { ...(attr ?? {}), online: true }, booking_key: key,
+        source: { ...(attr ?? {}), online: true }, booking_key: key, promo_id: promo?.id ?? null,
         hold_until: mustPay ? new Date(Date.now() + 15 * 60e3).toISOString() : null,
       }).select('id').single()
       if (error) throw new Error(error.message)
