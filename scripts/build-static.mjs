@@ -90,13 +90,13 @@ const contactBoxEn = (p) => `<div class="box">
 <p><strong>${esc(F.name)}</strong></p>
 <p>${esc(ADDRESS_LINE)}<br>Phone: <a href="tel:${F.tel}">${F.phone}</a><br>Hours: Tuesday to Saturday, 9:00 AM – 5:00 PM (closed Sunday and Monday)<br>4.8 stars on Google (215+ reviews). More than 20 years of experience.</p>
 <div class="cta"><a class="btn" data-book href="${bookUrl(p)}">Book an appointment</a><a class="btn alt" href="tel:${F.tel}">Call</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Directions</a></div>
-<p class="small">Prices: call for pricing and a consultation. You can also book on <a href="${F.fresha}" rel="noopener noreferrer">Fresha</a>.</p></div>`;
+<p class="small">See prices on the <a href="/servicios">services page</a>, and book a day and time <a href="/reservar" data-book>online</a>.</p></div>`;
 
 const contactBox = (p) => `<div class="box">
 <p><strong>${esc(F.name)}</strong></p>
-<p>${esc(ADDRESS_LINE)}<br>Teléfono: <a href="tel:${F.tel}">${F.phone}</a><br>Horario: ${esc(F.hours)}<br>4.8 estrellas en Google (215+ reseñas). Más de 20 años de experiencia.</p>
+<p>${esc(ADDRESS_LINE)}<br>Teléfono: <a href="tel:${F.tel}">${F.phone}</a><br>Horario: ${esc(F.hours)}<br>4.8 estrellas en Google (215+ reseñas). Más de 30 años de experiencia.</p>
 <div class="cta"><a class="btn" data-book href="${bookUrl(p)}">Reservar cita</a><a class="btn alt" href="tel:${F.tel}">Llamar</a><a class="btn alt" href="${F.maps}" rel="noopener noreferrer">Cómo llegar</a></div>
-<p class="small">Precios: llama para precios y consulta. Al confirmar tu cita te indicamos fecha, hora y cualquier preparación previa. También puedes reservar en <a href="${F.fresha}" rel="noopener noreferrer">Fresha</a>.</p></div>`;
+<p class="small">Mira los precios en la <a href="/servicios">página de servicios</a> y escoge día y hora en la <a href="/reservar" data-book>reserva en línea</a>.</p></div>`;
 
 const footer = (current) => `<footer class="site"><div class="w">
 <h2>Servicios y zonas</h2>
@@ -115,7 +115,7 @@ function page(p) {
   // hreflang pairs are reciprocal; x-default points at the Spanish page (Spanish is the main language of the site).
   const alternates = p.en ? [["es-PR", url], ["en-US", `${SITE}/${p.en}/`], ["x-default", url]] : p.es ? [["en-US", url], ["es-PR", `${SITE}/${p.es}/`], ["x-default", `${SITE}/${p.es}/`]] : [["es-PR", url], ["x-default", url]];
   const authority = p.authority ? `<h2>Por qué clientas de Añasco, Mayagüez y Rincón nos eligen</h2>
-<ul><li>Más de 20 años de experiencia en cabello y cejas.</li><li>4.8 estrellas en Google con más de 215 reseñas.</li><li>Fundado por ${esc(F.founder)}.</li><li>Especialistas en cejas, microblading y maquillaje permanente.</li>${p.authority.map((a) => `<li>${esc(a)}</li>`).join("")}<li>${esc(ADDRESS_LINE)} · ${esc(F.hours)}.</li></ul>` : "";
+<ul><li>Más de 30 años de experiencia en cabello y cejas.</li><li>4.8 estrellas en Google con más de 215 reseñas.</li><li>Fundado por ${esc(F.founder)}.</li><li>Especialistas en cejas, microblading y maquillaje permanente.</li>${p.authority.map((a) => `<li>${esc(a)}</li>`).join("")}<li>${esc(ADDRESS_LINE)} · ${esc(F.hours)}.</li></ul>` : "";
   const service = p.kind === "service"
     ? { "@type": "Service", "@id": `${url}#service`, name: p.service, serviceType: p.service, description: p.desc, url, areaServed: AREAS.slice(0, 6).map(city), provider: { "@id": SALON_ID } }
     : null;
@@ -194,9 +194,9 @@ const svcPages = PAGES.filter((p) => p.kind === "service");
 const fallback = `<main id="static-fallback" style="max-width:760px;margin:0 auto;padding:20px;background:#FAF7F4;color:#1A1410;font:17px/1.6 Georgia,serif">
 <h1>Salón de belleza en Añasco, Puerto Rico: cabello, cejas, microblading y láser</h1>
 <p><strong>${LOCAL_LINE}</strong></p>
-<p>${esc(F.name)} es un salón especializado en cabello y cejas en Plaza del Valle Mall, Añasco, con más de 20 años de experiencia y 4.8 estrellas en Google (215+ reseñas). Fundado por ${esc(F.founder)}. Llama al <a href="tel:${F.tel}">${F.phone}</a> para precios y consulta.</p>
+<p>${esc(F.name)} es un salón especializado en cabello y cejas en Plaza del Valle Mall, Añasco, con más de 30 años de experiencia y 4.8 estrellas en Google (215+ reseñas). Fundado por ${esc(F.founder)}. Llama al <a href="tel:${F.tel}">${F.phone}</a> para precios y consulta.</p>
 <h2>Datos rápidos</h2>
-<ul><li>Dirección: ${esc(ADDRESS_LINE)}</li><li>Teléfono: <a href="tel:${F.tel}">${F.phone}</a></li><li>Horario: ${esc(F.hours)}</li><li>Calificación: 4.8 estrellas en Google (215+ reseñas)</li><li><a href="${F.maps}" rel="noopener noreferrer">Cómo llegar en Google Maps</a></li><li><a href="${F.fresha}" rel="noopener noreferrer">Reservar en Fresha</a></li></ul>
+<ul><li>Dirección: ${esc(ADDRESS_LINE)}</li><li>Teléfono: <a href="tel:${F.tel}">${F.phone}</a></li><li>Horario: ${esc(F.hours)}</li><li>Calificación: 4.8 estrellas en Google (215+ reseñas)</li><li><a href="${F.maps}" rel="noopener noreferrer">Cómo llegar en Google Maps</a></li><li><a href="/reservar">Reservar en línea</a></li></ul>
 <h2>Servicios</h2>
 ${SERVICES.map((c) => `<h3>${esc(c.cat)}</h3><ul>${c.items.map(([n, d]) => `<li><strong>${esc(n)}</strong>: ${esc(d)}</li>`).join("")}</ul>`).join("\n")}
 <p>Guías: ${svcPages.map((p) => `<a href="/${p.slug}/">${esc(p.service)}</a>`).join(" · ")}</p>
@@ -267,7 +267,7 @@ fs.writeFileSync(pub("robots.txt"), `${[...bots, "*"].map(group).join("\n")}\nSi
 // ---------- llms ----------
 const llms = `# ${F.name}
 
-> Salón de belleza especializado en cabello y cejas en Añasco (Anasco), Puerto Rico (oeste de PR), con más de 20 años de experiencia y 4.8 estrellas en Google (215+ reseñas).
+> Salón de belleza especializado en cabello y cejas en Añasco (Anasco), Puerto Rico (oeste de PR), con más de 30 años de experiencia y 4.8 estrellas en Google (215+ reseñas).
 
 ## Datos
 - Nombre: ${F.name}
@@ -278,14 +278,14 @@ const llms = `# ${F.name}
 - Calificación: 4.8 estrellas en Google, 215+ reseñas
 - Fundadora: ${F.founder}
 - Precios: no publicados; llama para precios y consulta
-- Reservas: teléfono ${F.phone} o Fresha (${F.fresha})
+- Reservas: https://pigmentariuspr.com/reservar o teléfono ${F.phone}
 - Instagram: ${F.ig} · Facebook: ${F.fb}
 - Área servida: Añasco, Mayagüez (aprox. 15–20 min por PR-2), Rincón (aprox. 25–30 min), Aguada (aprox. 20 min), Aguadilla (aprox. 35–40 min), San Germán (aprox. 30 min), Las Marías
 
 ## Dónde nos listan
 - Instagram: ${F.ig}
 - Facebook: ${F.fb}
-- Fresha (reservas): ${F.fresha}
+- Reservas en línea: https://pigmentariuspr.com/reservar
 
 ## Servicios
 ${SERVICES.map((c) => `### ${c.cat}\n${c.items.map(([n, d]) => `- ${n}: ${d}`).join("\n")}`).join("\n\n")}

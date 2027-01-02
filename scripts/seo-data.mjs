@@ -70,9 +70,9 @@ export const HOME_FAQ = [
   ["¿Cómo funciona la depilación láser y cuántas sesiones necesito?", "El láser actúa sobre el folículo del vello en fase de crecimiento, por eso se necesitan varias sesiones. La cantidad varía por persona y por zona; la evaluamos en tu consulta."],
   ["¿Hacen keratina y botox capilar?", "Sí, ofrecemos keratina, botox capilar, Brazilian blowout y tratamiento reparador. Te recomendamos el más adecuado tras evaluar tu cabello."],
   ["¿Están cerca de Mayagüez, Rincón o Aguadilla? ¿Cómo llego?", "Estamos en Añasco. Desde Mayagüez son aprox. 15–20 minutos por la PR-2; desde Rincón aprox. 25–30 minutos; desde Aguadilla aprox. 35–40 minutos. Usa el enlace de Google Maps para direcciones."],
-  ["¿Cómo reservo?", `Llama al ${F.phone} o reserva en línea a través de Fresha.`],
+  ["¿Cómo reservo?", `Escoge el servicio, el día y la hora en pigmentariuspr.com/reservar, o llama al ${F.phone}.`],
   ["¿Quién es la dueña y cuánto tiempo llevan?", `El salón fue fundado por ${F.founder} y cuenta con más de 30 años de experiencia en cabello y cejas.`],
-  ["¿Cuánto cuestan los servicios?", "No publicamos precios porque dependen de cada caso. Llama para precios y consulta."],
+  ["¿Cuánto cuestan los servicios?", "Los precios de cada servicio están en pigmentariuspr.com/servicios. Algunos dicen “desde” porque dependen del largo y del cabello. Para una consulta, llama al salón."],
 ];
 
 // Review excerpts shown on the site (same texts as src/lib/home-content.ts). Shown as "Reseña de Google".
@@ -106,7 +106,7 @@ export const PAGES = [
       ...MEJOR_FAQ,
       ["¿Dónde queda exactamente el salón?", `En ${ADDRESS_LINE}.`],
       ["¿Qué días abren?", "De martes a sábado de 9:00 AM a 5:00 PM. Domingo y lunes cerrado."],
-      ["¿Necesito cita?", `Sí, recomendamos reservar llamando al ${F.phone} o por Fresha.`],
+      ["¿Necesito cita?", `Sí, recomendamos reservar en pigmentariuspr.com/reservar o llamando al ${F.phone}.`],
       ["¿Cuánto cuesta un servicio?", "Los precios dependen de cada caso. Llama para precios y consulta."],
     ],
     related: ["salon-de-belleza-mayaguez", "microblading-puerto-rico", "depilacion-laser-anasco"] },
@@ -126,7 +126,7 @@ export const PAGES = [
       ["¿Están en Mayagüez?", "No, estamos en Añasco, a aprox. 15–20 minutos de Mayagüez por la PR-2."],
       ["¿Hay estacionamiento?", "Sí, el estacionamiento de Plaza del Valle Mall."],
       ["¿Qué horario tienen?", "Martes a sábado de 9:00 AM a 5:00 PM. Domingo y lunes cerrado."],
-      ["¿Cómo reservo?", `Llama al ${F.phone} o reserva por Fresha.`],
+      ["¿Cómo reservo?", `Reserva en pigmentariuspr.com/reservar o llama al ${F.phone}.`],
     ],
     related: ["salon-de-belleza-anasco", "salon-de-belleza-rincon", "keratina-y-botox-capilar-anasco"] },
 
@@ -145,7 +145,7 @@ export const PAGES = [
       ["¿Están en Rincón?", "No, estamos en Añasco, a aprox. 25–30 minutos de Rincón."],
       ["¿Qué tratamiento ayuda con el frizz por la humedad?", "La keratina, el botox capilar y el Brazilian blowout ayudan a controlar el frizz. Te recomendamos uno tras evaluar tu cabello."],
       ["¿Qué horario tienen?", "Martes a sábado de 9:00 AM a 5:00 PM."],
-      ["¿Cómo reservo?", `Llama al ${F.phone} o reserva por Fresha.`],
+      ["¿Cómo reservo?", `Reserva en pigmentariuspr.com/reservar o llama al ${F.phone}.`],
     ],
     related: ["salon-de-belleza-anasco", "balayage-y-color-anasco", "keratina-y-botox-capilar-anasco"] },
 
@@ -304,7 +304,7 @@ export const PAGES = [
       ["Do you speak English?", "We welcome bilingual and English-speaking clients; call us to book and tell us your preferred language."],
       ["What are your hours?", "Tuesday to Saturday, 9:00 AM–5:00 PM. Closed Sunday and Monday."],
       ["How much do services cost?", "Prices are not published because they depend on each case. Call for pricing and a consultation."],
-      ["How do I book?", `Call ${F.phone} or book on Fresha.`],
+      ["How do I book?", `Book at pigmentariuspr.com/reservar or call ${F.phone}.`],
     ],
     related: ["salon-de-belleza-anasco", "microblading-puerto-rico", "depilacion-laser-anasco"] },
 ];
